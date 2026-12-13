@@ -365,9 +365,9 @@ final class GeocodingService {
     }
 
     /// Transient failures worth another try. Nominatim 429/5xx arrive as
-    /// `GeoError.retryable`. Tests still inject `kCLErrorNetwork`.
+    /// `GeoError.Retryable`. Tests still inject `kCLErrorNetwork`.
     static func isRetryable(_ error: Error) -> Bool {
-        if let geo = error as? GeoError, case .retryable = geo { return true }
+        if let geo = error as? GeoError, case .Retryable = geo { return true }
         let ns = error as NSError
         if error is LookupError { return true }
         if ns.domain == kCLErrorDomain {

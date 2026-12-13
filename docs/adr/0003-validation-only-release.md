@@ -1,6 +1,6 @@
 # ADR 0003: Validation-only tagged builds
 
-- Status: Accepted
+- Status: Accepted; decisions 1 and 2 superseded by [ADR 0006](0006-testflight.md)
 - Date: 2026-09-09
 
 ## Context

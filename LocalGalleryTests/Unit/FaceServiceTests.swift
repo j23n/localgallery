@@ -439,8 +439,11 @@ final class FaceServiceTests: XCTestCase {
         let faces = await service.faces(inCluster: cluster.id)
         XCTAssertGreaterThanOrEqual(faces.count, 3, "need two faces to split off")
 
-        XCTAssertTrue(await service.split(cluster: cluster.id, faces: [faces[0].key]))
-        XCTAssertTrue(await service.split(cluster: cluster.id, faces: [faces[1].key]))
+        let ok1 = await service.split(cluster: cluster.id, faces: [faces[0].key])
+
+        XCTAssertTrue(ok1)
+        let ok2 = await service.split(cluster: cluster.id, faces: [faces[1].key])
+        XCTAssertTrue(ok2)
         let absorbed = service.allClusters
             .filter { $0.id != cluster.id && $0.state == .unlabeled && $0.size == 1 }
             .map(\.id)
@@ -448,7 +451,8 @@ final class FaceServiceTests: XCTestCase {
 
         var rescans = 0
         service.onSidecarsWritten = { rescans += 1 }
-        XCTAssertTrue(await service.merge(into: cluster.id, absorbing: absorbed))
+        let ok3 = await service.merge(into: cluster.id, absorbing: absorbed)
+        XCTAssertTrue(ok3)
         XCTAssertEqual(service.allClusters.first { $0.id == cluster.id }?.size, cluster.size)
         XCTAssertTrue(
             absorbed.allSatisfy { id in service.allClusters.contains { $0.id == id } == false },
@@ -474,9 +478,12 @@ final class FaceServiceTests: XCTestCase {
         )
         let faces = await service.faces(inCluster: cluster.id)
         XCTAssertGreaterThanOrEqual(faces.count, 3)
-        XCTAssertTrue(await service.split(cluster: cluster.id, faces: [faces[0].key]))
-        XCTAssertTrue(await service.split(cluster: cluster.id, faces: [faces[1].key]))
-        XCTAssertTrue(await service.name(cluster: cluster.id, as: "Ada"))
+        let ok4 = await service.split(cluster: cluster.id, faces: [faces[0].key])
+        XCTAssertTrue(ok4)
+        let ok5 = await service.split(cluster: cluster.id, faces: [faces[1].key])
+        XCTAssertTrue(ok5)
+        let ok6 = await service.name(cluster: cluster.id, as: "Ada")
+        XCTAssertTrue(ok6)
 
         let absorbed = service.allClusters
             .filter { $0.id != cluster.id && $0.state == .unlabeled && $0.size == 1 }
@@ -485,7 +492,8 @@ final class FaceServiceTests: XCTestCase {
 
         var rescans = 0
         service.onSidecarsWritten = { rescans += 1 }
-        XCTAssertTrue(await service.merge(into: cluster.id, absorbing: absorbed))
+        let ok7 = await service.merge(into: cluster.id, absorbing: absorbed)
+        XCTAssertTrue(ok7)
         XCTAssertEqual(rescans, 1, "named n-way merge should rescan once, not per group")
         XCTAssertEqual(service.allClusters.first { $0.id == cluster.id }?.name, "Ada")
         XCTAssertNil(service.lastError)

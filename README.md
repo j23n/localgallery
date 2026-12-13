@@ -44,7 +44,11 @@ are described in [docs/storage.md](docs/storage.md). Image bytes are
 not rewritten by the core.
 
 Places is the only product network egress: Nominatim (injectable
-endpoint). There is no LocalGallery account or telemetry backend.
+endpoint). On iOS, people and memories preferences (hidden, featured
+and "me" people by tag path, cover photos by relative path, hidden and
+seen memory ids) also sync through your own iCloud key-value store, see
+[docs/storage.md](docs/storage.md). There is no LocalGallery account or
+telemetry backend.
 
 ## Requirements
 

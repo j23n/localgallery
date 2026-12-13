@@ -36,7 +36,10 @@ final class MemoryCoordinator {
 
     /// Memory IDs the user has hidden ("Don't show this memory").
     private(set) var hiddenMemories: Set<String> = [] {
-        didSet { defaults.set(Array(hiddenMemories), forKey: "hiddenMemories") }
+        didSet {
+            defaults.set(Array(hiddenMemories), forKey: "hiddenMemories")
+            onSyncedStateChange?(.hiddenMemories)
+        }
     }
 
     /// Memory IDs the user has tapped into (opened the slideshow). Keyed by
@@ -49,6 +52,7 @@ final class MemoryCoordinator {
         didSet {
             guard let data = try? JSONEncoder().encode(seenMemoryIDs) else { return }
             defaults.set(data, forKey: "seenMemoryIDs")
+            onSyncedStateChange?(.seenMemories)
         }
     }
 
@@ -71,6 +75,7 @@ final class MemoryCoordinator {
         didSet {
             guard oldValue != birthdaysEnabled else { return }
             defaults.set(birthdaysEnabled, forKey: "birthdayMemoriesEnabled")
+            onSyncedStateChange?(.birthdaysEnabled)
             // Force a regenerate so today's rail reflects the toggle change
             // immediately rather than waiting for the daily gate.
             forceRegenerate()
@@ -127,6 +132,9 @@ final class MemoryCoordinator {
     /// Set by the Store: fired after a generation publishes, so the widget
     /// snapshot can refresh.
     @ObservationIgnored var onMemoriesPublished: (() -> Void)?
+    /// Set by the Store when iCloud sync is on; see `PeopleStore`'s
+    /// property of the same name.
+    @ObservationIgnored var onSyncedStateChange: ((SyncedStateKey) -> Void)?
 
     init(
         defaults: UserDefaults,
@@ -151,8 +159,7 @@ final class MemoryCoordinator {
            let dict = try? JSONDecoder().decode([String: Date].self, from: data) {
             // Drop entries older than the engine's scoring window so the dict
             // can't grow unbounded across years of use.
-            let cutoff = Calendar.current.date(byAdding: .month, value: -12, to: clock.now()) ?? .distantPast
-            seenMemoryIDs = dict.filter { $0.value > cutoff }
+            seenMemoryIDs = Self.pruneSeen(dict, now: clock.now())
         }
         if let data = defaults.data(forKey: "surfacedClusters"),
            let dict = try? JSONDecoder().decode([String: Date].self, from: data) {
@@ -213,6 +220,41 @@ final class MemoryCoordinator {
 
     func markSeen(_ id: String) {
         seenMemoryIDs[id] = clock.now()
+    }
+
+    /// Adopt values another device wrote (via `CloudStateSync`). A `nil`
+    /// argument leaves that key alone.
+    ///
+    /// Seen dates are *merged*, never replaced: each device only ever adds
+    /// or advances an entry, so the later date per id is the true answer and
+    /// nothing a peer sends can make the rail forget what this device showed.
+    func applySynced(
+        hiddenMemories: Set<String>? = nil,
+        seenMemoryIDs remoteSeen: [String: Date]? = nil,
+        birthdaysEnabled: Bool? = nil
+    ) {
+        if let hiddenMemories, hiddenMemories != self.hiddenMemories {
+            self.hiddenMemories = hiddenMemories
+            onMemoriesPublished?()
+        }
+        if let remoteSeen {
+            let merged = Self.pruneSeen(
+                seenMemoryIDs.merging(remoteSeen) { max($0, $1) },
+                now: clock.now()
+            )
+            if merged != seenMemoryIDs { seenMemoryIDs = merged }
+        }
+        if let birthdaysEnabled {
+            // The didSet already ignores an unchanged value.
+            self.birthdaysEnabled = birthdaysEnabled
+        }
+    }
+
+    /// Drop seen entries older than the engine's scoring window so the map
+    /// can't grow unbounded across years of use (or across devices).
+    static func pruneSeen(_ seen: [String: Date], now: Date) -> [String: Date] {
+        let cutoff = Calendar.current.date(byAdding: .month, value: -12, to: now) ?? .distantPast
+        return seen.filter { $0.value > cutoff }
     }
 
     /// Wipe the disk cache without touching in-memory state. The Store calls

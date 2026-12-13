@@ -52,6 +52,17 @@ If you sync with Syncthing (or SyncTrain on iOS), include sidecars.
 Exclude `gallery-cache.sqlite` if you sync the same folder the app
 uses as a library — the cache is per-device.
 
+## iCloud key-value sync (iOS)
+
+People and memories decisions that are not in sidecars (hidden,
+featured and "me" people, cover photos, hidden memories, seen dates,
+the birthdays toggle) are mirrored through iCloud's key-value store,
+so an iPhone and a Mac on the same Apple Account agree. Cover photos
+are stored as paths relative to the library folder, so both devices
+need the same folder picked. Contact links, sort order and download
+settings stay per device. Nothing else is uploaded; without iCloud the
+app behaves as before.
+
 ## File-provider folders (iOS)
 
 Non-local items stay placeholders until opened. Sidecars can be

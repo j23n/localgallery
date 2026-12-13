@@ -60,6 +60,13 @@ Device builds need a signing team in Xcode (or `DEVELOPMENT_TEAM` in
 a simulator build compiles `ios-arm64-simulator`. From the CLI with no
 `--sdk`, both slices are produced.
 
+**TestFlight** (ADR 0006, `docs/release.md`): a `v*` tag on `main` runs
+`.github/workflows/testflight.yml` → j23n/apple-ci's shared workflow →
+`make testflight` (the root `Makefile` over `.apple-ci/apple.mk`, a copy:
+refresh with `make update-apple-ci`, never edit). iOS only; Macs run it as
+an iPad app. Releases stage a tagging-only pack or none — never the face
+models. Agents never run `make archive`/`make testflight` or push a tag.
+
 `CFBundleVersion` is `git rev-list --count HEAD`, stamped onto the built
 app and widget by `scripts/set_build_number.sh` (same rule as
 j23n/localcontacts). Settings shows it as `1.0.0 (N)`. Source Info.plists

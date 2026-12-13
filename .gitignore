@@ -24,3 +24,7 @@ __pycache__/
 
 # macOS
 .DS_Store
+
+# j23n/apple-ci build outputs (archives, exports, DerivedData) and the owner-only signing file
+.build/
+Signing.xcconfig

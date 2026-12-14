@@ -437,9 +437,13 @@ final class FaceSessionTests: XCTestCase {
 
         // Name only the group that stayed, so the split-off photo has nothing.
         _ = try session.nameCluster(clusterId: cluster.id, name: "Ada", rootPrefix: nil)
+        // The scan leaves a `CoreFacePack` stamp on every photo, so the
+        // sidecar exists either way; what matters is that it names nobody.
         let name = URL(fileURLWithPath: target).lastPathComponent
+        let before = FileManager.default.fileExists(atPath: sidecar(name).path)
+            ? try parsed(name).rawTags : []
         XCTAssertFalse(
-            FileManager.default.fileExists(atPath: sidecar(name).path),
+            before.contains("People/Ada"),
             "the split-off photo was named before the merge"
         )
 

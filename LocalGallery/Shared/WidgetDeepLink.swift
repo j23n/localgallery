@@ -5,10 +5,13 @@ import Foundation
 /// Schemes:
 ///   localgallery://memory/<id>
 ///   localgallery://folder/<id>
-///   localgallery://tags?paths=<urlencoded>&paths=<urlencoded>...
+///   localgallery://tags?v=2&paths=<urlencoded>&paths=<urlencoded>...
 ///
 /// Tag paths use repeated query items rather than a comma-joined value so a
-/// literal comma in any path round-trips intact.
+/// literal comma in any path round-trips intact. `v=2` marks that form: only
+/// a URL without it is a legacy comma-joined one, because a single repeated
+/// item ("Places/Buenos Aires, AR") is otherwise indistinguishable from a
+/// legacy join of two paths.
 enum WidgetDeepLink: Equatable {
     case memory(id: String)
     case folder(id: String)
@@ -34,7 +37,8 @@ enum WidgetDeepLink: Equatable {
         case .tags(let paths):
             guard !paths.isEmpty else { return nil }
             c.host = "tags"
-            c.queryItems = paths.map { URLQueryItem(name: "paths", value: $0) }
+            c.queryItems = [URLQueryItem(name: "v", value: "2")]
+                + paths.map { URLQueryItem(name: "paths", value: $0) }
         }
         return c.url
     }
@@ -54,11 +58,12 @@ enum WidgetDeepLink: Equatable {
             // form so widgets installed on an older snapshot continue to work
             // until the user replaces them.
             let comps = URLComponents(url: url, resolvingAgainstBaseURL: false)
-            let items = comps?.queryItems?.filter { $0.name == "paths" } ?? []
+            let query = comps?.queryItems ?? []
+            let isLegacy = !query.contains { $0.name == "v" && $0.value == "2" }
             var paths: [String] = []
-            for item in items {
+            for item in query where item.name == "paths" {
                 guard let v = item.value, !v.isEmpty else { continue }
-                if v.contains(",") {
+                if isLegacy, v.contains(",") {
                     paths.append(contentsOf: v.split(separator: ",").map(String.init))
                 } else {
                     paths.append(v)

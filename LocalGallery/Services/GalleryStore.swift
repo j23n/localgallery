@@ -265,6 +265,9 @@ final class GalleryStore {
     @ObservationIgnored let defaults: UserDefaults
     @ObservationIgnored let clock: any Clock
     @ObservationIgnored private let contactsService: any ContactsServicing
+    /// Mirrors people and memories decisions through iCloud's key-value
+    /// store. Nil unless the app passes a store (tests never do).
+    @ObservationIgnored private(set) var cloudSync: CloudStateSync?
     /// NotificationCenter observer tokens. Set once in `init()` (on main),
     /// read once in `deinit` (on whatever thread released the last reference).
     /// `@ObservationIgnored` so the `@Observable` macro doesn't synthesize
@@ -285,7 +288,8 @@ final class GalleryStore {
         paths: GalleryPaths = .production,
         defaults: UserDefaults = .standard,
         clock: any Clock = SystemClock(),
-        contactsService: any ContactsServicing = LiveContactsService()
+        contactsService: any ContactsServicing = LiveContactsService(),
+        cloudStore: (any CloudKeyValueStore)? = nil
     ) {
         self.defaults = defaults
         self.clock = clock
@@ -441,6 +445,7 @@ final class GalleryStore {
             guard let self else { return }
             self.allTags = tags
             self.people.updateTopPeople(people)
+            self.cloudSync?.libraryDidChange()
             self.exportWidgetSnapshot()
         }
         self.memories.onMemoriesPublished = { [weak self] in
@@ -474,6 +479,21 @@ final class GalleryStore {
         // URLs are accessible before the first SwiftUI render
         if loadCache(), let url = resolveBookmark() {
             startAccessingFolder(url)
+        }
+
+        // After the cache load, so a cached library root is already known
+        // and cover photos from another device can resolve straight away.
+        if let cloudStore {
+            let sync = CloudStateSync(
+                cloud: cloudStore,
+                defaults: defaults,
+                people: people,
+                memories: memories
+            )
+            sync.relativePath = { [weak self] id in self?.libraryRelativePath(forPhotoID: id) }
+            sync.photoID = { [weak self] rel in self?.photoID(forLibraryRelativePath: rel) }
+            cloudSync = sync
+            sync.start()
         }
         // Note: no eager exportWidgetSnapshot() here. Tag aggregation runs in
         // a Task.detached off rebuildSortAndIndex() and triggers its own
@@ -699,6 +719,23 @@ final class GalleryStore {
         // Birthdays hang off the contact link and trip titles off the "me"
         // person, so both halves of what just moved feed memory generation.
         memories.forceRegenerate()
+    }
+
+    /// A photo's path below the library root, the form cover photos take in
+    /// iCloud: ids are derived from absolute paths, which differ per device.
+    func libraryRelativePath(forPhotoID id: UUID) -> String? {
+        guard let rootPath = rootFolder?.url.standardized.path,
+              let photoPath = index.photo(byID: id)?.url.standardized.path,
+              photoPath.hasPrefix(rootPath + "/") else { return nil }
+        return String(photoPath.dropFirst(rootPath.count + 1))
+    }
+
+    /// The id this device derives for a library-relative path — the same
+    /// derivation `CoreScanner` falls back to, so it matches what a scan
+    /// assigns. Nil while no library is loaded.
+    func photoID(forLibraryRelativePath rel: String) -> UUID? {
+        guard let rootPath = rootFolder?.url.standardized.path, !rel.isEmpty else { return nil }
+        return PhotoFile.stableID(for: CoreScanner.fileURL(rootPath + "/" + rel))
     }
 
     /// Backing store for the `personContactLinks` didSet. PersonLink is an

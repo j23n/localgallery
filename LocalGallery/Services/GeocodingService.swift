@@ -136,7 +136,7 @@ final class GeocodingService {
     nonisolated static func isEligible(_ photo: PhotoFile, force: Bool = false) -> Bool {
         guard isCandidate(photo) else { return false }
         if force { return true }
-        return placesStillNeeded(tags: placeTags(for: photo).map(\.fullPath))
+        return LocalGallery.placesStillNeeded(tags: placeTags(for: photo).map(\.fullPath))
     }
 
     /// Downloaded still with GPS. No sidecar I/O — safe on the main actor
@@ -156,12 +156,19 @@ final class GeocodingService {
     nonisolated static func needsLibraryPlaces(_ photo: PhotoFile, force: Bool = false) -> Bool {
         guard isCandidate(photo) else { return false }
         if force { return true }
-        return placesNeeded(tags: photo.placeTags.map(\.fullPath), force: force)
+        // Looser than the write path's depth rule (`Places/<Country>/
+        // <Region>/<City>`): any name below the country counts as placed.
+        // The geocoder often returns country + city with no region, so the
+        // strict rule put every `Places/France/Paris` photo back up for
+        // places on every scan. A bare country still queues, so a later pass
+        // can add the city.
+        let deepest = photo.placeTags.map { $0.fullPath.split(separator: "/").count }.max() ?? 0
+        return deepest < 3
     }
 
     /// Sidecar has no finished `Places/…/City` path. Reads the file.
     nonisolated static func placesStillNeeded(_ photo: PhotoFile) -> Bool {
-        placesStillNeeded(tags: placeTags(for: photo).map(\.fullPath))
+        LocalGallery.placesStillNeeded(tags: placeTags(for: photo).map(\.fullPath))
     }
 
     /// Places tags from the sidecar. No sidecar ⇒ none, so a write-path
@@ -365,9 +372,9 @@ final class GeocodingService {
     }
 
     /// Transient failures worth another try. Nominatim 429/5xx arrive as
-    /// `GeoError.retryable`. Tests still inject `kCLErrorNetwork`.
+    /// `GeoError.Retryable`. Tests still inject `kCLErrorNetwork`.
     static func isRetryable(_ error: Error) -> Bool {
-        if case .retryable = error as? GeoError { return true }
+        if let geo = error as? GeoError, case .Retryable = geo { return true }
         let ns = error as NSError
         if error is LookupError { return true }
         if ns.domain == kCLErrorDomain {

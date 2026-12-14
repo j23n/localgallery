@@ -157,24 +157,72 @@ final class PhotoMaterializer {
     /// Wait on `task` but give up after `coordinationTimeout`. Does not
     /// cancel `task` — the file coordinator cannot be interrupted, and a
     /// subsequent `ensureMaterialized` for the same id must join it.
+    ///
+    /// Not a task group: a group awaits every child before it returns, and
+    /// the child awaiting `task.value` cannot be cancelled, so a group-based
+    /// timeout fired on time but returned only once the download finished —
+    /// by which point the shared attempt was gone and a retry started a
+    /// second coordinated read. Whichever of the two racers resolves first
+    /// resumes the caller; the loser's late result is dropped.
     private func awaitMaterialization(
         _ task: Task<URL, Error>,
         timeout: Duration? = nil
     ) async throws -> URL {
         let timeout = timeout ?? coordinationTimeout
-        return try await withThrowingTaskGroup(of: URL.self) { group in
-            group.addTask {
-                try await task.value
+        let gate = ResumeOnce()
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<URL, Error>) in
+                gate.install(continuation)
+                let timer = Task {
+                    try? await Task.sleep(for: timeout)
+                    gate.resume(.failure(MaterializationError.timeout))
+                }
+                Task {
+                    let result = await task.result
+                    timer.cancel()
+                    gate.resume(result)
+                }
             }
-            group.addTask {
-                try await Task.sleep(for: timeout)
-                throw MaterializationError.timeout
+        } onCancel: {
+            gate.resume(.failure(CancellationError()))
+        }
+    }
+
+    /// Resumes a continuation at most once, from whichever racer gets there
+    /// first. A resume that arrives before `install` (cancellation can) is
+    /// held and delivered on install.
+    private final class ResumeOnce: Sendable {
+        private struct State {
+            var continuation: CheckedContinuation<URL, Error>?
+            var pending: Result<URL, Error>?
+            var done = false
+        }
+        private let state = OSAllocatedUnfairLock(initialState: State())
+
+        func install(_ continuation: CheckedContinuation<URL, Error>) {
+            let early: Result<URL, Error>? = state.withLockUnchecked { s in
+                if let pending = s.pending {
+                    s.pending = nil
+                    return pending
+                }
+                s.continuation = continuation
+                return nil
             }
-            defer { group.cancelAll() }
-            guard let result = try await group.next() else {
-                throw MaterializationError.timeout
+            if let early { continuation.resume(with: early) }
+        }
+
+        func resume(_ result: Result<URL, Error>) {
+            let target: CheckedContinuation<URL, Error>? = state.withLockUnchecked { s in
+                guard !s.done else { return nil }
+                s.done = true
+                guard let c = s.continuation else {
+                    s.pending = result
+                    return nil
+                }
+                s.continuation = nil
+                return c
             }
-            return result
+            target?.resume(with: result)
         }
     }
 

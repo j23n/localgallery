@@ -494,7 +494,9 @@ extension GalleryStore {
     /// surface tags/country codes without a manual rescan.
     func reapplySidecarMerges() {
         let merged = mergeCachedSidecars(into: allPhotos)
-        guard merged != allPhotos else { return }
+        // Not `merged != allPhotos`: `PhotoFile` equality is id-only, so that
+        // compared ids, always found them equal, and dropped every merge.
+        guard SidecarCacheMerge.changed(from: allPhotos, to: merged) else { return }
         apply(.sidecarsMerged(photos: merged))
         Log.cache.info("Re-applied sidecar merges to live photos")
     }
@@ -530,6 +532,19 @@ extension GalleryStore {
 /// so tests can pin replacement (including empty retraction) without
 /// standing up a scan.
 enum SidecarCacheMerge {
+    /// Whether `apply` moved any field it owns. Compared field by field
+    /// because `PhotoFile ==` is identity (id) only.
+    static func changed(from old: [PhotoFile], to new: [PhotoFile]) -> Bool {
+        guard old.count == new.count else { return true }
+        return zip(old, new).contains { a, b in
+            a.id != b.id
+                || a.hierarchicalTags != b.hierarchicalTags
+                || a.countryCode != b.countryCode
+                || a.faceRegions != b.faceRegions
+                || a.sidecarStatus != b.sidecarStatus
+        }
+    }
+
     static func apply(cached: SidecarCacheStore.CachedSidecar?, to photo: PhotoFile) -> PhotoFile {
         var photo = photo
         if let cached {

@@ -188,7 +188,7 @@ enum OrientationLock {
 @main
 struct LocalGalleryApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
-    @State private var store = GalleryStore()
+    @State private var store = GalleryStore(cloudStore: NSUbiquitousKeyValueStore.default)
     @State private var router = AppRouter()
     @AppStorage("crashReportingEnabled") private var crashReportingEnabled = false
 

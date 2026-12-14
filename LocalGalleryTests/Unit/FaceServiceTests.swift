@@ -217,8 +217,9 @@ final class FaceServiceTests: XCTestCase {
         XCTAssertEqual(summary.processed, photos.count)
         XCTAssertGreaterThan(summary.facesFound, 0)
         XCTAssertFalse(service.allClusters.isEmpty, "the run produced no clusters")
-        // The run itself names nobody, so nothing reached disk.
-        XCTAssertEqual(summary.sidecarsWritten, 0)
+        // The run names nobody, but it stamps `CoreFacePack` on every photo
+        // it scanned (`write_scan_sidecar`), so another reader can skip them.
+        XCTAssertEqual(summary.sidecarsWritten, photos.count)
         let refreshesAfterScan = refreshes
         XCTAssertGreaterThan(refreshesAfterScan, 0, "the end-of-run refresh did not fire")
 
@@ -439,8 +440,11 @@ final class FaceServiceTests: XCTestCase {
         let faces = await service.faces(inCluster: cluster.id)
         XCTAssertGreaterThanOrEqual(faces.count, 3, "need two faces to split off")
 
-        XCTAssertTrue(await service.split(cluster: cluster.id, faces: [faces[0].key]))
-        XCTAssertTrue(await service.split(cluster: cluster.id, faces: [faces[1].key]))
+        let ok1 = await service.split(cluster: cluster.id, faces: [faces[0].key])
+
+        XCTAssertTrue(ok1)
+        let ok2 = await service.split(cluster: cluster.id, faces: [faces[1].key])
+        XCTAssertTrue(ok2)
         let absorbed = service.allClusters
             .filter { $0.id != cluster.id && $0.state == .unlabeled && $0.size == 1 }
             .map(\.id)
@@ -448,7 +452,8 @@ final class FaceServiceTests: XCTestCase {
 
         var rescans = 0
         service.onSidecarsWritten = { rescans += 1 }
-        XCTAssertTrue(await service.merge(into: cluster.id, absorbing: absorbed))
+        let ok3 = await service.merge(into: cluster.id, absorbing: absorbed)
+        XCTAssertTrue(ok3)
         XCTAssertEqual(service.allClusters.first { $0.id == cluster.id }?.size, cluster.size)
         XCTAssertTrue(
             absorbed.allSatisfy { id in service.allClusters.contains { $0.id == id } == false },
@@ -474,9 +479,12 @@ final class FaceServiceTests: XCTestCase {
         )
         let faces = await service.faces(inCluster: cluster.id)
         XCTAssertGreaterThanOrEqual(faces.count, 3)
-        XCTAssertTrue(await service.split(cluster: cluster.id, faces: [faces[0].key]))
-        XCTAssertTrue(await service.split(cluster: cluster.id, faces: [faces[1].key]))
-        XCTAssertTrue(await service.name(cluster: cluster.id, as: "Ada"))
+        let ok4 = await service.split(cluster: cluster.id, faces: [faces[0].key])
+        XCTAssertTrue(ok4)
+        let ok5 = await service.split(cluster: cluster.id, faces: [faces[1].key])
+        XCTAssertTrue(ok5)
+        let ok6 = await service.name(cluster: cluster.id, as: "Ada")
+        XCTAssertTrue(ok6)
 
         let absorbed = service.allClusters
             .filter { $0.id != cluster.id && $0.state == .unlabeled && $0.size == 1 }
@@ -485,7 +493,8 @@ final class FaceServiceTests: XCTestCase {
 
         var rescans = 0
         service.onSidecarsWritten = { rescans += 1 }
-        XCTAssertTrue(await service.merge(into: cluster.id, absorbing: absorbed))
+        let ok7 = await service.merge(into: cluster.id, absorbing: absorbed)
+        XCTAssertTrue(ok7)
         XCTAssertEqual(rescans, 1, "named n-way merge should rescan once, not per group")
         XCTAssertEqual(service.allClusters.first { $0.id == cluster.id }?.name, "Ada")
         XCTAssertNil(service.lastError)
@@ -711,10 +720,12 @@ final class FaceServiceTests: XCTestCase {
         )
 
         // Every sidecar this cluster would write is blocked by a directory
-        // standing where the file has to go.
+        // standing where the file has to go. The scan already left a
+        // `CoreFacePack` stamp there, so that file goes first.
         let faces = await service.faces(inCluster: cluster.id)
         XCTAssertFalse(faces.isEmpty)
         for url in Set(faces.map(\.url)) {
+            try? FileManager.default.removeItem(at: url.appendingPathExtension("xmp"))
             try FileManager.default.createDirectory(
                 at: url.appendingPathExtension("xmp"), withIntermediateDirectories: true
             )

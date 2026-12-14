@@ -17,6 +17,7 @@ final class PeopleStore {
     private(set) var hiddenPeople: Set<String> = [] {
         didSet {
             defaults.set(Array(hiddenPeople), forKey: "hiddenPeople")
+            onSyncedStateChange?(.hiddenPeople)
             onMemoryAffectingChange?()
         }
     }
@@ -25,13 +26,17 @@ final class PeopleStore {
     /// People rail and decorated with a star. Stored under the legacy
     /// `pinnedPeople` key.
     private(set) var featuredPeople: [String] = [] {
-        didSet { defaults.set(featuredPeople, forKey: "pinnedPeople") }
+        didSet {
+            defaults.set(featuredPeople, forKey: "pinnedPeople")
+            onSyncedStateChange?(.featuredPeople)
+        }
     }
 
     /// Per-person featured photo ID. Keyed by person tag fullPath (case-sensitive).
     private(set) var featuredPhotoByPerson: [String: UUID] = [:] {
         didSet {
             defaults.set(featuredPhotoByPerson.mapValues { $0.uuidString }, forKey: "featuredPhotoByPerson")
+            onSyncedStateChange?(.featuredPhotos)
         }
     }
 
@@ -42,6 +47,7 @@ final class PeopleStore {
         didSet {
             guard oldValue != mePersonPath else { return }
             defaults.set(mePersonPath, forKey: "mePersonPath")
+            onSyncedStateChange?(.mePersonPath)
             // Trip titles depend on this — regenerate so the change surfaces
             // immediately instead of waiting for the daily gate.
             onMemoryAffectingChange?()
@@ -64,6 +70,11 @@ final class PeopleStore {
     @ObservationIgnored var onMemoryAffectingChange: (() -> Void)?
     /// Set by the Store: visibility changes affect the widget snapshot.
     @ObservationIgnored var onWidgetAffectingChange: (() -> Void)?
+    /// Set by the Store when iCloud sync is on: a persisted key changed
+    /// locally and should be pushed (`CloudStateSync`). Also fires while
+    /// `applySynced` writes a value that came *from* iCloud; the sync layer
+    /// ignores those echoes.
+    @ObservationIgnored var onSyncedStateChange: ((SyncedStateKey) -> Void)?
 
     init(
         defaults: UserDefaults,
@@ -235,6 +246,34 @@ final class PeopleStore {
             mePersonPath = new
         }
         onWidgetAffectingChange?()
+    }
+
+    /// Adopt values another device wrote (via `CloudStateSync`). A `nil`
+    /// argument leaves that key alone; an unchanged value is not reassigned,
+    /// so a no-op sync does not force a memories regeneration.
+    func applySynced(
+        hiddenPeople: Set<String>? = nil,
+        featuredPeople: [String]? = nil,
+        mePersonPath: String? = nil,
+        featuredPhotoByPerson: [String: UUID]? = nil
+    ) {
+        var widgetAffected = false
+        if let hiddenPeople, hiddenPeople != self.hiddenPeople {
+            self.hiddenPeople = hiddenPeople
+            widgetAffected = true
+        }
+        if let featuredPeople, featuredPeople != self.featuredPeople {
+            self.featuredPeople = featuredPeople
+            widgetAffected = true
+        }
+        if let mePersonPath, mePersonPath != self.mePersonPath {
+            self.mePersonPath = mePersonPath
+        }
+        if let featuredPhotoByPerson, featuredPhotoByPerson != self.featuredPhotoByPerson {
+            self.featuredPhotoByPerson = featuredPhotoByPerson
+            widgetAffected = true
+        }
+        if widgetAffected { onWidgetAffectingChange?() }
     }
 
     // MARK: Cover photo / face region

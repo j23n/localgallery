@@ -4,7 +4,9 @@ import XCTest
 /// Per-test temporary directory under `NSTemporaryDirectory()`. The dir is
 /// created on `make()` and removed on `teardown()`. Test classes hold on to
 /// the value as a stored property and call `teardown()` from `tearDown()`.
-final class TempDir {
+/// `Sendable` (it holds one immutable URL) so a nonisolated test case can
+/// capture it in `addTeardownBlock` under Swift 6 strict concurrency.
+final class TempDir: Sendable {
     let url: URL
 
     private init(url: URL) { self.url = url }

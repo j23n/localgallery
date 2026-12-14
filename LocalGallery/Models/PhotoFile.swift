@@ -150,6 +150,36 @@ struct PhotoFile: Identifiable, Hashable, Codable, Sendable {
         sidecarOnDisk = try c.decodeIfPresent(Bool.self, forKey: .sidecarOnDisk) ?? false
     }
 
+    /// Hand-written so the three fields added to v20 without a version bump
+    /// (`photoTools`, `faceDecisions`, `sidecarOnDisk`) are written only when
+    /// they carry something. At their defaults they are omitted, exactly as
+    /// `init(from:)` reads an absent key, so a photo without them encodes to
+    /// the same object the committed `library_snapshot_v20.json` and the Rust
+    /// `gallery_model::PhotoFile` (which has no such fields) produce. The
+    /// synthesized encoder wrote all three on every photo and broke both.
+    /// Everything else mirrors what synthesis did: optionals `IfPresent`.
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+        try c.encode(url, forKey: .url)
+        try c.encode(filename, forKey: .filename)
+        try c.encode(fileSize, forKey: .fileSize)
+        try c.encodeIfPresent(dateTaken, forKey: .dateTaken)
+        try c.encode(dateFromMetadata, forKey: .dateFromMetadata)
+        try c.encode(isVideo, forKey: .isVideo)
+        try c.encodeIfPresent(livePhotoVideoURL, forKey: .livePhotoVideoURL)
+        try c.encode(hierarchicalTags, forKey: .hierarchicalTags)
+        try c.encodeIfPresent(countryCode, forKey: .countryCode)
+        try c.encodeIfPresent(enrichedFileDate, forKey: .enrichedFileDate)
+        try c.encodeIfPresent(fileModificationDate, forKey: .fileModificationDate)
+        try c.encodeIfPresent(gpsLatitude, forKey: .gpsLatitude)
+        try c.encodeIfPresent(gpsLongitude, forKey: .gpsLongitude)
+        try c.encode(faceRegions, forKey: .faceRegions)
+        if !photoTools.isEmpty { try c.encode(photoTools, forKey: .photoTools) }
+        if !faceDecisions.isEmpty { try c.encode(faceDecisions, forKey: .faceDecisions) }
+        if sidecarOnDisk { try c.encode(sidecarOnDisk, forKey: .sidecarOnDisk) }
+    }
+
     static func == (lhs: PhotoFile, rhs: PhotoFile) -> Bool {
         lhs.id == rhs.id
     }

@@ -272,7 +272,14 @@ final class ThumbnailService {
 
     /// Cheap size/mtime/content-identifier read — the same keys
     /// `FileProviderDetector.sizeKeys` uses, without the ubiquitous probe.
+    ///
+    /// Reads past `URL`'s resource-value cache: a `URL` keeps the values it
+    /// fetched (until a later run-loop turn), so a file rewritten between two
+    /// reads through the same `URL` could report its old size and mtime and
+    /// pass as fresh.
     nonisolated static func sourceStamp(for url: URL) -> FileProviderDetector.ContentVersion {
+        var url = url
+        url.removeAllCachedResourceValues()
         let values = try? url.resourceValues(forKeys: [
             .fileContentIdentifierKey,
             .contentModificationDateKey,
@@ -290,7 +297,29 @@ final class ThumbnailService {
     private func isFresh(_ url: URL, stamp: FileProviderDetector.ContentVersion?) -> Bool {
         guard let stamp else { return false }
         if Self.sourceFileIsMissing(url) { return true }
-        return FileProviderDetector.ContentVersion.sameContent(stamp, Self.sourceStamp(for: url))
+        return Self.sameSource(stamp, Self.sourceStamp(for: url))
+    }
+
+    /// Stricter than `ContentVersion.sameContent`, which lets a matching
+    /// content identifier stand on its own. On a local APFS file that
+    /// identifier names the *data stream*, and an in-place rewrite (an editor
+    /// saving over the original, `CGImageDestination` to the same URL) keeps
+    /// it — so identifier-only freshness served the old bitmap forever. Here
+    /// the identifier, when both sides have one, is one more thing that must
+    /// agree, alongside size and mtime (compared at millisecond precision,
+    /// the resolution the disk stamp stores).
+    nonisolated static func sameSource(
+        _ cached: FileProviderDetector.ContentVersion,
+        _ live: FileProviderDetector.ContentVersion
+    ) -> Bool {
+        if let l = cached.contentIdentifier, let r = live.contentIdentifier, l != r {
+            return false
+        }
+        return cached.size == live.size && millis(cached.modificationDate) == millis(live.modificationDate)
+    }
+
+    private nonisolated static func millis(_ date: Date?) -> Int64? {
+        date.map { Int64(($0.timeIntervalSince1970 * 1000).rounded()) }
     }
 
     private nonisolated static func stampURL(nextTo diskPath: URL) -> URL {
@@ -321,13 +350,13 @@ final class ThumbnailService {
             let storedMs = parts.count > 1 ? Int64(parts[1]) : nil
             let contentID = parts.count > 2 && !parts[2].isEmpty ? parts[2] : nil
             let live = sourceStamp(for: source)
-            if let l = contentID, let r = live.contentIdentifier {
-                return l == r
+            // Same rule as `sameSource`: an identifier can veto, never vouch.
+            if let l = contentID, let r = live.contentIdentifier, l != r {
+                return false
             }
-            let liveMs = live.modificationDate.map { Int64(($0.timeIntervalSince1970 * 1000).rounded()) }
-            return size == live.size && storedMs == liveMs
+            return size == live.size && storedMs == millis(live.modificationDate)
         }
-        let sourceModDate = (try? source.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+        let sourceModDate = sourceStamp(for: source).modificationDate
         let cacheModDate = (try? diskPath.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
         if let src = sourceModDate, let cache = cacheModDate {
             return cache >= src

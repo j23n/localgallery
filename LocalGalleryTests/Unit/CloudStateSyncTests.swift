@@ -30,15 +30,15 @@ final class CloudStateSyncTests: XCTestCase {
 
     private let now = Date(timeIntervalSince1970: 1_718_107_200) // 2024-06-11 12:00 UTC
 
-    override func setUp() {
-        super.setUp()
+    override func setUp() async throws {
+        try await super.setUp()
         defaults = TestUserDefaults.make()
         tmp = TempDir.make()
         cloud = FakeCloudStore()
         makeStores()
     }
 
-    override func tearDown() {
+    override func tearDown() async throws {
         TestUserDefaults.cleanup(defaults)
         tmp.teardown()
         defaults = nil
@@ -46,7 +46,7 @@ final class CloudStateSyncTests: XCTestCase {
         cloud = nil
         people = nil
         memories = nil
-        super.tearDown()
+        try await super.tearDown()
     }
 
     private func makeStores() {

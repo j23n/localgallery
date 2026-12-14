@@ -272,7 +272,14 @@ final class ThumbnailService {
 
     /// Cheap size/mtime/content-identifier read — the same keys
     /// `FileProviderDetector.sizeKeys` uses, without the ubiquitous probe.
+    ///
+    /// Reads past `URL`'s resource-value cache: a `URL` keeps the values it
+    /// fetched (until a later run-loop turn), so a file rewritten between two
+    /// reads through the same `URL` could report its old size and mtime and
+    /// pass as fresh.
     nonisolated static func sourceStamp(for url: URL) -> FileProviderDetector.ContentVersion {
+        var url = url
+        url.removeAllCachedResourceValues()
         let values = try? url.resourceValues(forKeys: [
             .fileContentIdentifierKey,
             .contentModificationDateKey,
@@ -349,7 +356,7 @@ final class ThumbnailService {
             }
             return size == live.size && storedMs == millis(live.modificationDate)
         }
-        let sourceModDate = (try? source.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+        let sourceModDate = sourceStamp(for: source).modificationDate
         let cacheModDate = (try? diskPath.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
         if let src = sourceModDate, let cache = cacheModDate {
             return cache >= src

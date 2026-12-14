@@ -217,8 +217,9 @@ final class FaceServiceTests: XCTestCase {
         XCTAssertEqual(summary.processed, photos.count)
         XCTAssertGreaterThan(summary.facesFound, 0)
         XCTAssertFalse(service.allClusters.isEmpty, "the run produced no clusters")
-        // The run itself names nobody, so nothing reached disk.
-        XCTAssertEqual(summary.sidecarsWritten, 0)
+        // The run names nobody, but it stamps `CoreFacePack` on every photo
+        // it scanned (`write_scan_sidecar`), so another reader can skip them.
+        XCTAssertEqual(summary.sidecarsWritten, photos.count)
         let refreshesAfterScan = refreshes
         XCTAssertGreaterThan(refreshesAfterScan, 0, "the end-of-run refresh did not fire")
 
@@ -719,10 +720,12 @@ final class FaceServiceTests: XCTestCase {
         )
 
         // Every sidecar this cluster would write is blocked by a directory
-        // standing where the file has to go.
+        // standing where the file has to go. The scan already left a
+        // `CoreFacePack` stamp there, so that file goes first.
         let faces = await service.faces(inCluster: cluster.id)
         XCTAssertFalse(faces.isEmpty)
         for url in Set(faces.map(\.url)) {
+            try? FileManager.default.removeItem(at: url.appendingPathExtension("xmp"))
             try FileManager.default.createDirectory(
                 at: url.appendingPathExtension("xmp"), withIntermediateDirectories: true
             )

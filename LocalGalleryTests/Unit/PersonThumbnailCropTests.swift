@@ -39,7 +39,7 @@ final class PersonThumbnailCropTests: XCTestCase {
     }
 
     func testSourceDecodeIsCappedAndBigEnoughForTheCell() {
-        let region = FaceRegion(name: nil, centerX: 0.5, centerY: 0.5, width: 0.1, height: 0.12)
+        let region = FaceRegion(name: nil, centerX: 0.5, centerY: 0.5, width: 0.1, height: 0.08)
         let needed = PersonThumbnailView.sourcePixelSize(
             cellSize: 76, region: region, scale: 3
         )
@@ -49,6 +49,13 @@ final class PersonThumbnailCropTests: XCTestCase {
             cellSize: 18, region: region, scale: 3
         )
         XCTAssertEqual(tiny, 540, accuracy: 1)
+        // The face's *larger* extent is what has to fit the cell: a taller
+        // box needs proportionally less source (54 / 0.12 = 450).
+        let tall = FaceRegion(name: nil, centerX: 0.5, centerY: 0.5, width: 0.1, height: 0.12)
+        XCTAssertEqual(
+            PersonThumbnailView.sourcePixelSize(cellSize: 18, region: tall, scale: 3),
+            450, accuracy: 1
+        )
     }
 
     func testAFaceNearTheEdgeShiftsInsteadOfGoingOutOfBounds() {

@@ -85,7 +85,16 @@ struct ScannerFixtureTree: Decodable {
         for m in mutations {
             let path = rootURL.path + "/" + m.path
             switch m.op {
-            case "create", "rewrite":
+            case "create":
+                try Self.write(path, size: m.size ?? 0, fill: m.fill ?? "0", mtime: m.mtime)
+            case "rewrite":
+                // Replace, not truncate. APFS lowers a file's birth time to an
+                // earlier mtime and never raises it back, so an in-place
+                // rewrite keeps pass 1's birth time and `dateTaken` (min of
+                // birth and mtime) stays at the OLD mtime — while the Linux
+                // host that regenerates the fixture reports the new one. A
+                // fresh inode makes both platforms agree on the new mtime.
+                _ = path.withCString { unlink($0) }
                 try Self.write(path, size: m.size ?? 0, fill: m.fill ?? "0", mtime: m.mtime)
             case "delete":
                 try FileManager.default.removeItem(atPath: path)

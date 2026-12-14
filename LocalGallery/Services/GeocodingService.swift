@@ -156,7 +156,11 @@ final class GeocodingService {
     nonisolated static func needsLibraryPlaces(_ photo: PhotoFile, force: Bool = false) -> Bool {
         guard isCandidate(photo) else { return false }
         if force { return true }
-        return placesNeeded(tags: photo.placeTags.map(\.fullPath), force: force)
+        // Any name, not the depth rule: that one belongs to the write path,
+        // which reads the sidecar. Applied here it put every country/city
+        // photo (`Places/France/Paris`, no region) back up for places on
+        // every scan.
+        return photo.placeTags.isEmpty
     }
 
     /// Sidecar has no finished `Places/…/City` path. Reads the file.

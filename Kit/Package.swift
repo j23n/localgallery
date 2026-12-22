@@ -1,15 +1,42 @@
 // swift-tools-version: 6.2
+import Foundation
 import PackageDescription
+
+// Pinned by commit, because SyncKit has no releases yet. On Linux, where
+// Automerge has to be built first, tools/test-linux.sh sets SYNCKIT_PATH to a
+// prepared copy.
+let synckit: Package.Dependency = if let path = ProcessInfo.processInfo.environment["SYNCKIT_PATH"] {
+    .package(name: "synckit", path: path)
+} else {
+    .package(url: "https://github.com/j23n/synckit.git", revision: "91b72d0")
+}
 
 let package = Package(
     name: "Kit",
     platforms: [.iOS("26.0"), .macOS("26.0")],
     products: [
         .library(name: "GalleryModel", targets: ["GalleryModel"]),
+        .library(name: "GalleryLibrary", targets: ["GalleryLibrary"]),
+    ],
+    dependencies: [
+        synckit,
+        .package(url: "https://github.com/automerge/automerge-swift.git", exact: "0.7.2"),
+        .package(url: "https://github.com/apple/swift-crypto.git", from: "5.4.0"),
     ],
     targets: [
         // What the screens and the library agree on: value types and two
         // protocols. Foundation only, so it builds everywhere.
         .target(name: "GalleryModel"),
+        // The library on SyncKit: documents, pictures, conflicts, devices.
+        .target(
+            name: "GalleryLibrary",
+            dependencies: [
+                "GalleryModel",
+                .product(name: "SyncKit", package: "synckit"),
+                .product(name: "Automerge", package: "automerge-swift"),
+                .product(name: "Crypto", package: "swift-crypto"),
+            ]
+        ),
+        .testTarget(name: "GalleryLibraryTests", dependencies: ["GalleryLibrary"]),
     ]
 )

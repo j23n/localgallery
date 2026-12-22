@@ -1,0 +1,125 @@
+import Foundation
+import GalleryModel
+@testable import GalleryLibrary
+import SyncKit
+import Testing
+
+@Suite struct LibraryTests {
+    @Test func importsAndReadsBack() async throws {
+        let world = try World(), mac = try await world.first()
+        let a = try world.file("IMG_1.JPG", "photo one"), bad = try world.file("notes.jpg", "notes")
+        try world.file("IMG_1.JPG.xmp", """
+            <x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description xmlns:digiKam="http://www.digikam.org/ns/1.0/">
+            <digiKam:TagsList><rdf:Seq><rdf:li>Objects/Dog</rdf:li><rdf:li>People/Ada</rdf:li></rdf:Seq></digiKam:TagsList></rdf:Description></rdf:RDF></x:xmpmeta>
+            """)
+        let progress = try await mac.add(a.deletingLastPathComponent())
+        #expect(progress.done == 2 && progress.total == 2 && progress.added.count == 1)
+        #expect(progress.failed == [.init(name: bad.lastPathComponent, reason: "It isn’t a photo.")])
+        let state = await mac.state(), photo = try #require(state.photos.first)
+        #expect(photo.name == "IMG_1.JPG" && photo.tags == ["Objects/Dog"] && photo.onDevice == .all && photo.originalBytes == 9)
+        #expect(photo.taken?.offset == 7200)
+        #expect(state.people.map(\.name) == ["Ada"] && photo.people == state.people.map(\.id))
+        #expect(try await mac.text(photo.id) == "thumb of photo one")
+        let url = try await mac.original(of: photo.id)
+        #expect(url.lastPathComponent == "IMG_1.JPG")
+        #expect(try Data(contentsOf: url) == Data("photo one".utf8))
+        await mac.release(url)
+        #expect(!FileManager.default.fileExists(atPath: url.path))
+        // The same content under another name is the same photo.
+        #expect(try await mac.add(world.file("copy.jpg", "photo one")).added.isEmpty)
+        #expect(await mac.state().photos.count == 1)
+    }
+
+    @Test func opensAgain() async throws {
+        let world = try World(), secrets = MemorySecrets(), configuration = world.configuration("Mac", secrets: secrets)
+        let opener = SyncedLibraryOpener(configuration), mac = try await opener.startEmpty(savedCode: opener.newRecoveryCode()) as! SyncedLibrary
+        _ = try await mac.add(world.file("a.jpg", "photo a"))
+        await mac.close()
+        let again = try #require(try await SyncedLibraryOpener(configuration).open() as? SyncedLibrary)
+        #expect(await again.state().photos.map(\.name) == ["a.jpg"])
+    }
+
+    @Test func aPhoneGetsPicturesAndFetchesOriginals() async throws {
+        let world = try World(), mac = try await world.first()
+        let id = try #require(try await mac.add(world.file("a.jpg", "photo a")).added.first)
+        try await mac.sync()
+        let phone = try await world.join("Phone", to: mac)
+        try await world.settle(mac, phone)
+        let photo = try #require(await phone.state().photos.first)
+        #expect(photo.id == id && photo.onDevice == [.thumb, .preview])
+        #expect(await phone.state().devices.map(\.name).sorted() == ["Mac", "Phone"])
+        let url = try await phone.original(of: id)
+        #expect(try Data(contentsOf: url) == Data("photo a".utf8))
+        #expect(await phone.state().photos.first?.onDevice == .all)
+    }
+
+    @Test func twoDevicesImportOnePhoto() async throws {
+        let world = try World(), mac = try await world.first(), phone = try await world.join("Phone", to: mac)
+        let file = try world.file("a.jpg", "photo a")
+        _ = try await mac.add(file)
+        _ = try await phone.add(file)
+        try await world.settle(mac, phone)
+        for device in [mac, phone] {
+            let state = await device.state()
+            #expect(state.photos.count == 1 && state.reviews.isEmpty)
+        }
+    }
+
+    @Test func albums() async throws {
+        let world = try World(), mac = try await world.first(), phone = try await world.join("Phone", to: mac)
+        let a = try #require(try await mac.add(world.file("a.jpg", "photo a")).added.first)
+        let b = try #require(try await phone.add(world.file("b.jpg", "photo b")).added.first)
+        try await mac.perform(.makeAlbum(id: "album:11111111-1111-4111-8111-111111111111", name: "Trips", kind: .folder, parent: nil))
+        try await mac.perform(.makeAlbum(id: "album:22222222-2222-4222-8222-222222222222", name: "Rome", kind: .album, parent: "album:11111111-1111-4111-8111-111111111111"))
+        try await world.settle(mac, phone)
+        try await mac.perform(.addToAlbum("album:22222222-2222-4222-8222-222222222222", [a]))
+        world.clock.advance(1)
+        try await phone.perform(.addToAlbum("album:22222222-2222-4222-8222-222222222222", [b]))
+        try await world.settle(mac, phone)
+        for device in [mac, phone] {
+            let rome = await device.state().albums.first { $0.name == "Rome" }
+            #expect(rome?.photos == [a, b] && rome?.parent == "album:11111111-1111-4111-8111-111111111111")
+        }
+        try await mac.perform(.trash([a]))
+        #expect(await mac.state().albums.first { $0.name == "Rome" }?.photos == [b])
+        await #expect(throws: LibraryError.self) { try await mac.perform(.moveAlbum("album:11111111-1111-4111-8111-111111111111", parent: "album:11111111-1111-4111-8111-111111111111")) }
+        try await mac.perform(.deleteAlbum("album:11111111-1111-4111-8111-111111111111"))
+        #expect(await mac.state().albums.isEmpty)
+        #expect(await mac.state().photos.count == 2)
+    }
+
+    @Test func foldersMovedIntoEachOtherStayReachable() async throws {
+        let world = try World(), mac = try await world.first(), phone = try await world.join("Phone", to: mac)
+        let a = "album:11111111-1111-4111-8111-111111111111", b = "album:22222222-2222-4222-8222-222222222222"
+        for id in [a, b] { try await mac.perform(.makeAlbum(id: id, name: id, kind: .folder, parent: nil)) }
+        try await world.settle(mac, phone)
+        try await mac.perform(.moveAlbum(a, parent: b))
+        try await phone.perform(.moveAlbum(b, parent: a))
+        try await world.settle(mac, phone)
+        for device in [mac, phone] {
+            let state = await device.state()
+            #expect(state.albums.first { $0.id == a }?.parent == nil)
+            #expect(state.albums.first { $0.id == b }?.parent == a)
+        }
+    }
+
+    @Test func recentlyDeleted() async throws {
+        let world = try World(), mac = try await world.first(), phone = try await world.join("Phone", to: mac)
+        let file = try world.file("a.jpg", "photo a"), id = try #require(try await mac.add(file).added.first)
+        try await world.settle(mac, phone)
+        try await phone.perform(.trash([id]))
+        try await world.settle(phone, mac)
+        #expect(await mac.state().photos.first?.trashed != nil)
+        try await mac.perform(.restore([id]))
+        #expect(await mac.state().photos.first?.trashed == nil)
+        try await mac.perform(.trash([id]))
+        world.clock.advance(31 * 86400)
+        try await world.settle(mac, phone)
+        #expect(await mac.state().photos.isEmpty)
+        #expect(await phone.state().photos.isEmpty)
+        // It was erased, so the same file comes in as another photo.
+        let again = try #require(try await mac.add(file).added.first)
+        #expect(again != id)
+        #expect(await mac.state().photos.map(\.id) == [again])
+    }
+}

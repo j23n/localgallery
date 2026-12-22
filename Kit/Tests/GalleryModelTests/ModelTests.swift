@@ -28,6 +28,19 @@ import Testing
     #expect(try EditSteps(encoded: text) == steps)
 }
 
+@Test func fourTurnsComeBackToTheSameCrop() {
+    let steps = EditSteps(angle: .init(degrees: 2), crop: .init(x: 0.5, y: 0.125, width: 0.25, height: 0.5))
+    #expect(steps.turned.crop == .init(x: 0.375, y: 0.5, width: 0.5, height: 0.25))
+    #expect(steps.turned.turned.turned.turned == steps)
+}
+
+@Test func stepsThatChangeNothingAreCleanedAway() {
+    let steps = EditSteps(
+        angle: .init(), crop: .init(x: 0, y: 0, width: 1, height: 1), light: .init(), color: .init(warmth: 0.1),
+        mono: .init(strength: 0))
+    #expect(steps.cleaned.names == [.color])
+}
+
 @Test func aPhotoCountsToTheMonthOfItsOwnPlace() throws {
     // 2026-10-31 23:30 in Tokyo is still October there, whatever this computer's zone.
     let date = try #require(ISO8601DateFormatter().date(from: "2026-10-31T14:30:00Z"))

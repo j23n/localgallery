@@ -19,13 +19,13 @@ import UniformTypeIdentifiers
         context.fill(CGRect(x: 0, y: 0, width: 3000, height: 2000))
         let image = try #require(context.makeImage())
         let destination = try #require(CGImageDestinationCreateWithURL(url as CFURL, UTType.jpeg.identifier as CFString, 1, nil))
-        CGImageDestinationAddImage(destination, image, [
-            kCGImagePropertyOrientation: 6,
-            kCGImagePropertyExifDictionary: [kCGImagePropertyExifDateTimeOriginal: "2026:07:01 12:00:00", kCGImagePropertyExifOffsetTimeOriginal: "+02:00"],
-            kCGImagePropertyTIFFDictionary: [kCGImagePropertyTIFFMake: "FUJIFILM", kCGImagePropertyTIFFModel: "X100V"],
-            kCGImagePropertyGPSDictionary: [kCGImagePropertyGPSLatitude: 33.5, kCGImagePropertyGPSLatitudeRef: "S",
-                                            kCGImagePropertyGPSLongitude: 151.25, kCGImagePropertyGPSLongitudeRef: "E"],
-        ] as CFDictionary)
+        let exif: [CFString: Any] = [kCGImagePropertyExifDateTimeOriginal: "2026:07:01 12:00:00", kCGImagePropertyExifOffsetTimeOriginal: "+02:00"]
+        let tiff: [CFString: Any] = [kCGImagePropertyTIFFMake: "FUJIFILM", kCGImagePropertyTIFFModel: "X100V"]
+        let gps: [CFString: Any] = [kCGImagePropertyGPSLatitude: 33.5, kCGImagePropertyGPSLatitudeRef: "S",
+                                    kCGImagePropertyGPSLongitude: 151.25, kCGImagePropertyGPSLongitudeRef: "E"]
+        let all: [CFString: Any] = [kCGImagePropertyOrientation: 6, kCGImagePropertyExifDictionary: exif, kCGImagePropertyTIFFDictionary: tiff,
+                                    kCGImagePropertyGPSDictionary: gps]
+        CGImageDestinationAddImage(destination, image, all as CFDictionary)
         #expect(CGImageDestinationFinalize(destination))
         return url
     }

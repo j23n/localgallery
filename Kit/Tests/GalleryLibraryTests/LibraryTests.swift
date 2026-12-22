@@ -146,3 +146,29 @@ import Testing
         #expect(ExifText.camera(make: nil, model: nil) == nil)
     }
 }
+
+@Suite struct TestSetupTests {
+    @Test func opensAgainWithItsKeys() async throws {
+        let world = try World()
+        let configuration = LibraryConfiguration.test(profile: "a/b", home: world.folder, store: world.folder.appendingPathComponent("store"), deviceName: "Mac",
+                                                      deviceKind: .mac, reader: TextReader(), renderer: { base, _, _ in base })
+        let opener = SyncedLibraryOpener(configuration), mac = try await opener.startEmpty(savedCode: opener.newRecoveryCode()) as! SyncedLibrary
+        await mac.close()
+        #expect(try await SyncedLibraryOpener(configuration).open() != nil)
+    }
+
+    @Test func recovers() async throws {
+        let world = try World(), first = SyncedLibraryOpener(world.configuration("Mac")), code = await first.newRecoveryCode()
+        let mac = try await first.startEmpty(savedCode: code) as! SyncedLibrary
+        _ = try await mac.add(world.file("a.jpg", "photo a"))
+        try await mac.sync()
+        let second = SyncedLibraryOpener(world.configuration("New Mac"))
+        await #expect(throws: LibraryError.wrongCode) { _ = try await second.recover(code: "nonsense") }
+        let new = try await second.recover(code: code) as! SyncedLibrary
+        try await world.settle(new, mac)
+        for device in [mac, new] {
+            #expect(await device.state().photos.map(\.name) == ["a.jpg"])
+            #expect(await device.state().devices.count == 2)
+        }
+    }
+}

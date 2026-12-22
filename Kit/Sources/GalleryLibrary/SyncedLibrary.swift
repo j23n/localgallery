@@ -305,7 +305,7 @@ public actor SyncedLibrary: Library {
         case SyncError.unreadableCopy: "The library on this device can’t be opened, because its key is missing."
         case ObjectStoreError.unavailable(let reason): "The other devices can’t be reached: \(reason)"
         case let error as LibraryError: error.errorDescription ?? "Something went wrong."
-        default: "Syncing didn’t work: \(error)"
+        default: "Something went wrong: \(error)"
         }
     }
 
@@ -327,7 +327,9 @@ public actor SyncedLibrary: Library {
                     requests[id] = request
                     return GalleryModel.JoinRequest(id: id, device: request.name, deviceKind: Self.kind(request.kind), number: request.confirmation)
                 }
-            } catch SyncError.codeExpired { throw LibraryError.expired }
+            } catch SyncError.codeExpired { throw LibraryError.expired } catch is CancellationError { throw CancellationError() } catch {
+                throw LibraryError.failed(Self.sentence(error))
+            }
             try await Task.sleep(for: configuration.pollInterval)
         }
         throw LibraryError.expired
@@ -335,7 +337,9 @@ public actor SyncedLibrary: Library {
 
     public func approve(_ request: GalleryModel.JoinRequest) async throws {
         guard let known = requests[request.id], let offer else { throw LibraryError.expired }
-        do { try await engine.approve(known, for: offer.code, offeredAt: offer.at) } catch SyncError.codeExpired { throw LibraryError.expired }
+        do { try await engine.approve(known, for: offer.code, offeredAt: offer.at) } catch SyncError.codeExpired { throw LibraryError.expired } catch {
+            throw LibraryError.failed(Self.sentence(error))
+        }
         requests = [:]
         self.offer = nil
         await publish()

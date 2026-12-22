@@ -16,6 +16,8 @@ public struct LibraryConfiguration: Sendable {
     /// Whether every original is kept on this device. Otherwise it fetches one
     /// when it's opened.
     public var keepsOriginals: Bool
+    /// Whether this device's signing keys are made in the Secure Enclave.
+    public var usesEnclave = true
     /// How long to wait between two syncs.
     public var syncInterval: Duration = .seconds(5)
     /// How long to wait before looking again for the other device's answer.
@@ -49,7 +51,7 @@ public actor SyncedLibraryOpener: LibraryOpener {
         do {
             let new = try SyncEngine(app: Layout.app, folder: configuration.folder, store: configuration.store, secrets: configuration.secrets,
                                      deviceName: configuration.deviceName, deviceKind: SyncedLibrary.text(configuration.deviceKind),
-                                     clock: configuration.now)
+                                     usesEnclave: configuration.usesEnclave, clock: configuration.now)
             engine = new
             return new
         } catch { throw LibraryError.failed(SyncedLibrary.sentence(error)) }

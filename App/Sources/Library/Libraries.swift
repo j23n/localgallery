@@ -1,6 +1,11 @@
 import Foundation
+import GalleryLibrary
 import GalleryModel
 import GallerySample
+
+#if os(iOS)
+    import UIKit
+#endif
 
 /// The one place that decides which library the app opens.
 ///
@@ -9,16 +14,52 @@ import GallerySample
 ///   at the first launch without anything.
 /// - `-profile <name>` keeps a library of its own under that name, so a second
 ///   copy of the app on one Mac is a second device.
+/// - `-store <folder>` is where the devices meet.
+@MainActor
 enum Libraries {
     static var profile: String { UserDefaults.standard.string(forKey: "profile") ?? "main" }
 
     static func opener() -> any LibraryOpener {
         switch UserDefaults.standard.string(forKey: "library") {
         case "sample": SampleOpener(startsFilled: true, render: Renderer.jpeg)
-        default: SampleOpener(startsFilled: false, render: Renderer.jpeg)
+        case "sample-new": SampleOpener(startsFilled: false, render: Renderer.jpeg)
+        default: SyncedLibraryOpener(test)
         }
     }
 
     /// For the button on the first launch.
     static func sample() -> any LibraryOpener { SampleOpener(startsFilled: true, render: Renderer.jpeg) }
+
+    /// Until the app syncs through iCloud, its devices meet in a folder on the
+    /// Mac. The app in the simulator can use it too.
+    private static var test: LibraryConfiguration {
+        let home = URL.applicationSupportDirectory.appending(path: "LocalGallery Test", directoryHint: .isDirectory)
+        #if os(macOS) || targetEnvironment(simulator)
+            let shared = URL(filePath: "/Users/Shared/LocalGallery Test", directoryHint: .isDirectory)
+        #else
+            // Nobody else sees this one, so an iPhone is on its own for now.
+            let shared = home.appending(path: "Store", directoryHint: .isDirectory)
+        #endif
+        let store = UserDefaults.standard.string(forKey: "store").map { URL(filePath: $0, directoryHint: .isDirectory) }
+        return .test(
+            profile: profile, home: home, store: store ?? shared, deviceName: deviceName, deviceKind: deviceKind,
+            reader: SystemMediaReader(), renderer: Renderer.jpeg)
+    }
+
+    private static var deviceName: String {
+        #if os(macOS)
+            let name = Host.current().localizedName ?? "Mac"
+        #else
+            let name = UIDevice.current.name
+        #endif
+        return profile == "main" ? name : "\(name) (\(profile))"
+    }
+
+    private static var deviceKind: Device.Kind {
+        #if os(macOS)
+            .mac
+        #else
+            UIDevice.current.userInterfaceIdiom == .pad ? .pad : .phone
+        #endif
+    }
 }

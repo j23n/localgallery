@@ -8,7 +8,9 @@ extension SyncedLibrary {
     typealias Step = (id: DocumentID, change: @Sendable (Document) throws -> Void)
 
     public func perform(_ change: LibraryChange) async throws {
-        do { try await apply(change) } catch SyncError.deleted { throw LibraryError.notFound }
+        do { try await apply(change) } catch SyncError.deleted { throw LibraryError.notFound } catch let error as SyncError {
+            throw LibraryError.failed(Self.sentence(error))
+        }
         wake()
     }
 

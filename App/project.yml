@@ -39,6 +39,8 @@ targets:
         product: GalleryModel
       - package: Kit
         product: GallerySample
+      - package: Kit
+        product: GalleryLibrary
     settings:
       base:
         # Not the released app's, so both can be on one device.

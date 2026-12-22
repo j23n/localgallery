@@ -76,7 +76,7 @@ pub struct NominatimAddress {
     pub country_code: Option<String>,
 }
 
-/// Collapse Nominatim fields the same way Linux did: city fallbacks, then
+/// Collapse Nominatim fields: city fallbacks, then
 /// [`place_from_parts`].
 pub fn request_from_nominatim(addr: NominatimAddress) -> Option<PlaceWriteRequest> {
     let city = first_nonempty(&[

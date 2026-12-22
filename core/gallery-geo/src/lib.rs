@@ -1,6 +1,6 @@
 //! Reverse geocoding for `Places/*` sidecars.
 //!
-//! One source: Nominatim, English names, so iOS and Linux write the same
+//! One source: Nominatim, English names, so the app writes the same
 //! tree photo-tools does. [`gallery_meta`] still owns the XMP write;
 //! this crate only turns a coordinate into a [`PlaceWriteRequest`].
 //!

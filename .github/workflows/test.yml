@@ -58,12 +58,8 @@ jobs:
           toolchain: "1.97.1"
           components: rustfmt
 
-      - name: cargo fmt --check (core)
+      - name: cargo fmt --check
         working-directory: core
-        run: cargo fmt --all --check
-
-      - name: cargo fmt --check (linux)
-        working-directory: linux
         run: cargo fmt --all --check
 
   clippy:
@@ -81,26 +77,19 @@ jobs:
           toolchain: "1.97.1"
           components: clippy
 
-      - name: OS dependencies (OpenSSL, GTK)
+      - name: OS dependencies (OpenSSL)
         run: |
           sudo apt-get update
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
             build-essential \
             pkg-config \
             libssl-dev \
-            libgtk-4-dev \
-            libadwaita-1-dev \
-            libgdk-pixbuf-2.0-dev \
             locales
           sudo locale-gen en_US.UTF-8
 
-      - name: cargo clippy (core)
+      - name: cargo clippy
         working-directory: core
         run: cargo clippy --locked --workspace --all-targets -- -D warnings
-
-      - name: cargo clippy (linux)
-        working-directory: linux
-        run: cargo clippy --locked --all-targets --all-features -- -D warnings
 
   core-test:
     name: core tests
@@ -136,50 +125,6 @@ jobs:
         with:
           name: core-test-logs
           path: core-test.log
-          if-no-files-found: warn
-          retention-days: 7
-
-  linux-test:
-    name: linux headless tests
-    runs-on: ubuntu-24.04
-    env:
-      RUSTUP_TOOLCHAIN: "1.97.1"
-    steps:
-      - name: Checkout
-        uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
-
-      - name: Rust toolchain
-        uses: dtolnay/rust-toolchain@d1031067263f94b142dd6c0ce24c5eb9d02d52a0 # master 2026-09-03
-        with:
-          toolchain: "1.97.1"
-
-      - name: OS dependencies (OpenSSL, GTK)
-        run: |
-          sudo apt-get update
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-            build-essential \
-            pkg-config \
-            libssl-dev \
-            libgtk-4-dev \
-            libadwaita-1-dev \
-            libgdk-pixbuf-2.0-dev \
-            locales
-          sudo locale-gen en_US.UTF-8
-
-      - name: cargo test --locked --no-default-features
-        working-directory: linux
-        run: cargo test --locked --no-default-features --all-targets 2>&1 | tee "${GITHUB_WORKSPACE}/linux-test.log"
-
-      - name: cargo check --locked --features ui
-        working-directory: linux
-        run: cargo check --locked --features ui 2>&1 | tee -a "${GITHUB_WORKSPACE}/linux-test.log"
-
-      - name: Upload linux test logs
-        if: always()
-        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
-        with:
-          name: linux-test-logs
-          path: linux-test.log
           if-no-files-found: warn
           retention-days: 7
 
@@ -268,12 +213,8 @@ jobs:
       - name: Install cargo-audit
         run: cargo install cargo-audit --locked --version "${CARGO_AUDIT_VERSION}" --force
 
-      - name: cargo audit (core)
+      - name: cargo audit
         working-directory: core
-        run: cargo audit --file Cargo.lock
-
-      - name: cargo audit (linux)
-        working-directory: linux
         run: cargo audit --file Cargo.lock
 
       - name: Install cargo-deny
@@ -288,11 +229,8 @@ jobs:
           sudo install -m 0755 "${DENY_BIN}" /usr/local/bin/cargo-deny
           cargo deny --version
 
-      - name: cargo deny (core)
+      - name: cargo deny
         run: cargo deny --manifest-path core/Cargo.toml --config deny.toml check
-
-      - name: cargo deny (linux)
-        run: cargo deny --manifest-path linux/Cargo.toml --config deny.toml check
 
       - name: Verify model-pack direct-artifact inventory
         run: python3 scripts/build_model_pack/lock_requirements.py --check
@@ -337,7 +275,6 @@ jobs:
           name: audit-logs
           path: |
             core/Cargo.lock
-            linux/Cargo.lock
             scripts/build_model_pack/requirements.lock
             scripts/build_model_pack/taxonomy.lock.json
             sbom.cdx.json

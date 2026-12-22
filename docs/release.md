@@ -35,29 +35,17 @@ xcodebuild test -project LocalGallery.xcodeproj -scheme LocalGallery \
   -destination "platform=iOS Simulator,name=$(./scripts/pick_ios_simulator.sh)" \
   -testLanguage en -testRegion US
 cd core && cargo test --workspace
-cd ../linux && cargo test --no-default-features
 ```
 
 A tagging-only pack is the distribution default: the full pack's face
 models are research / non-commercial. Personal builds may stage
 `PACK_VARIANT=full`.
 
-## Linux
-
-```bash
-cd linux
-cargo test --no-default-features
-cargo build --release --features ml    # only if a pack will be installed
-```
-
-Do not upload the binary as a "release artifact" from tag CI. Package
-locally (see [linux/INSTALL.md](../linux/INSTALL.md)).
-
 ## Pack and license
 
 - App: [MPL-2.0](../LICENSE) ([ADR 0004](adr/0004-mpl-licensing.md)).
 - Model weights: separate. Do not ship `buffalo_sc` faces.
-- HEIC: ImageIO on iOS analysis; software path elsewhere. No libheif.
+- HEIC: ImageIO on iOS analysis; software path in `cargo test`. No libheif.
 
 ## Taxonomy provenance (manual gate)
 

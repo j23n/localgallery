@@ -1,7 +1,7 @@
 # Contributing
 
-LocalGallery is a folder-backed photo app: iOS (SwiftUI + UniFFI) and
-Linux (GTK4 / libadwaita) share the Rust core under `core/`.
+LocalGallery is a folder-backed photo app for iOS: SwiftUI, with a Rust
+core under `core/` that it reaches through UniFFI.
 
 ## Current-state docs
 
@@ -11,8 +11,8 @@ roadmap files to this repo. See [ADR 0005](docs/adr/0005-current-state-docs.md).
 
 ## License
 
-Contributions are [MPL-2.0](LICENSE). Keep Cargo `license` fields and
-AppStream `project_license` on `MPL-2.0`. Do not add LGPL image
+Contributions are [MPL-2.0](LICENSE). Keep Cargo `license` fields on
+`MPL-2.0`. Do not add LGPL image
 decoders to the shipping binary
 ([ADR 0004](docs/adr/0004-mpl-licensing.md)).
 
@@ -35,14 +35,13 @@ xcodebuild test -project LocalGallery.xcodeproj -scheme LocalGallery \
 Core** phase reruns `scripts/build_core.sh`. Locale flags are required:
 memories fixtures assert `en_US`.
 
-Rust core and Linux host tests:
+Rust core tests:
 
 ```bash
 cd core && cargo test --workspace
-cd linux && cargo test --no-default-features
 ```
 
-Linux UI: see [linux/INSTALL.md](linux/INSTALL.md). Model pack:
+Model pack:
 [scripts/build_model_pack/README.md](scripts/build_model_pack/README.md).
 
 ## What not to change in a docs-only change

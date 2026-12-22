@@ -76,13 +76,11 @@ def python_components(req: Path) -> list[dict]:
 
 def build_bom() -> dict:
     core_lock = ROOT / "core" / "Cargo.lock"
-    linux_lock = ROOT / "linux" / "Cargo.lock"
     req = ROOT / "scripts" / "build_model_pack" / "requirements.txt"
     components: list[dict] = []
     components.extend(cargo_components(core_lock))
-    components.extend(cargo_components(linux_lock))
     components.extend(python_components(req))
-    # Dedup by purl after merging workspaces (shared crates).
+    # Dedup by purl: a lockfile can list one crate more than once.
     uniq: dict[str, dict] = {}
     for comp in components:
         uniq[comp["bom-ref"]] = comp
@@ -104,10 +102,6 @@ def build_bom() -> dict:
                 {
                     "name": "localgallery:core-cargo-lock-sha256",
                     "value": _sha256_file(core_lock),
-                },
-                {
-                    "name": "localgallery:linux-cargo-lock-sha256",
-                    "value": _sha256_file(linux_lock),
                 },
                 {
                     "name": "localgallery:model-pack-requirements-sha256",

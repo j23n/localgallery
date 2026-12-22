@@ -1,0 +1,132 @@
+import GalleryModel
+import SwiftUI
+
+/// A scrolling grid of photos, in months or as one block.
+struct PhotoGrid<Header: View>: View {
+    struct Block: Identifiable {
+        let id: String
+        var title: String?
+        var photos: [Photo]
+    }
+
+    let blocks: [Block]
+    let source: PhotoSource
+    /// Nil opens a photo; otherwise a tap picks it.
+    @Binding var selection: Set<EntityID>?
+    @ViewBuilder var header: Header
+
+    @AppStorage("gridCell") private var cell = Self.standardCell
+    @State private var cellAtStart: Double?
+
+    var body: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 0) {
+                header
+                ForEach(blocks) { block in
+                    if let title = block.title {
+                        HStack(alignment: .firstTextBaseline) {
+                            Text(title).font(.headline)
+                            Spacer()
+                            Text(Words.photos(block.photos.count)).font(.caption).foregroundStyle(Design.ink2)
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.top, 18)
+                        .padding(.bottom, 8)
+                        .accessibilityAddTraits(.isHeader)
+                    }
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: cell), spacing: 3)], spacing: 3) {
+                        ForEach(block.photos) { photo in item(photo) }
+                    }
+                    .padding(.horizontal, Self.margin)
+                }
+            }
+            .padding(.bottom, 24)
+        }
+        .background(Design.background)
+        .simultaneousGesture(
+            MagnifyGesture()
+                .onChanged { value in
+                    let start = cellAtStart ?? cell
+                    cellAtStart = start
+                    cell = min(260, max(64, start * value.magnification))
+                }
+                .onEnded { _ in cellAtStart = nil }
+        )
+    }
+
+    @ViewBuilder private func item(_ photo: Photo) -> some View {
+        if selection != nil {
+            let isPicked = selection?.contains(photo.id) ?? false
+            Button {
+                if isPicked { selection?.remove(photo.id) } else { selection?.insert(photo.id) }
+            } label: {
+                GridCell(photo: photo)
+                    .overlay {
+                        if isPicked { Rectangle().strokeBorder(Design.accent, lineWidth: 4) }
+                    }
+                    .overlay(alignment: .bottomTrailing) {
+                        Image(systemName: isPicked ? "checkmark.circle.fill" : "circle")
+                            .symbolRenderingMode(.palette)
+                            .foregroundStyle(isPicked ? Design.ink : .white, isPicked ? Design.accent : .white)
+                            .font(.title3)
+                            .shadow(radius: 2)
+                            .padding(6)
+                    }
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(isPicked ? .isSelected : [])
+        } else {
+            NavigationLink(value: Route.photo(photo.id, source)) { GridCell(photo: photo) }
+                .buttonStyle(.plain)
+        }
+    }
+
+    #if os(macOS)
+        private static var standardCell: Double { 150 }
+        private static var margin: CGFloat { 16 }
+    #else
+        private static var standardCell: Double { 110 }
+        private static var margin: CGFloat { 0 }
+    #endif
+}
+
+private struct GridCell: View {
+    @Environment(LibraryModel.self) private var library
+    let photo: Photo
+
+    var body: some View {
+        ThumbView(photo: photo)
+            .overlay(alignment: .topTrailing) {
+                if library.state.reviews.contains(where: { $0.photo == photo.id }) {
+                    badge("square.on.square").background(Design.accent, in: .circle).foregroundStyle(Design.ink)
+                        .padding(5)
+                } else if photo.isFavorite {
+                    badge("heart.fill").background(.black.opacity(0.45), in: .circle).foregroundStyle(.white)
+                        .padding(5)
+                }
+            }
+            .overlay(alignment: .bottomLeading) {
+                if photo.kind == .video {
+                    Text(Duration.seconds(photo.duration ?? 0).formatted(.time(pattern: .minuteSecond)))
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.white)
+                        .shadow(radius: 2)
+                        .padding(6)
+                }
+            }
+            .accessibilityElement()
+            .accessibilityLabel(label)
+    }
+
+    private func badge(_ symbol: String) -> some View {
+        Image(systemName: symbol).font(.system(size: 11, weight: .semibold)).frame(width: 24, height: 24)
+    }
+
+    private var label: String {
+        var parts = [photo.kind == .video ? "Video" : "Photo"]
+        if !photo.caption.isEmpty { parts.append(photo.caption) }
+        if let taken = photo.taken { parts.append(Words.day(taken)) }
+        if photo.isFavorite { parts.append("favorite") }
+        return parts.joined(separator: ", ")
+    }
+}

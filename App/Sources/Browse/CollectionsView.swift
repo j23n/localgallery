@@ -1,0 +1,155 @@
+import GalleryModel
+import SwiftUI
+
+/// The start page: what needs an answer, people, albums, and the rest.
+struct CollectionsView: View {
+    @Environment(LibraryModel.self) private var library
+    @State private var showsSync = false
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 28) {
+                if !library.state.reviews.isEmpty { reviews }
+                if library.isLoaded, library.state.photos.isEmpty { EmptyLibrary().padding(.top, 40) }
+                if !recent.isEmpty {
+                    row("Recent Days", link: nil) {
+                        ForEach(recent) { month in
+                            NavigationLink(value: Route.photo(month.photos[0].id, .all)) { MonthCard(month: month) }
+                        }
+                    }
+                }
+                if !library.visiblePeople.isEmpty {
+                    row("People", link: .people) {
+                        ForEach(library.visiblePeople.prefix(12)) { person in
+                            NavigationLink(value: Route.person(person.id)) { PersonCard(person: person) }
+                                .frame(width: 124)
+                        }
+                    }
+                }
+                if !albums.isEmpty {
+                    row("Albums", link: nil) {
+                        ForEach(albums) { album in
+                            NavigationLink(value: Route.album(album.id)) { AlbumCard(album: album) }
+                                .frame(width: 168)
+                        }
+                    }
+                }
+                if !library.state.photos.isEmpty { more }
+            }
+            .buttonStyle(.plain)
+            .padding(.vertical, 12)
+        }
+        .background(Design.background)
+        .navigationTitle("Collections")
+        .toolbar {
+            #if os(iOS)
+                ToolbarItem {
+                    Button("Sync and Devices", systemImage: "gearshape") { showsSync = true }
+                }
+            #endif
+        }
+        .sheet(isPresented: $showsSync) {
+            NavigationStack {
+                SyncView()
+                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { showsSync = false } } }
+            }
+        }
+    }
+
+    private var recent: [PhotoMonth] { Array(library.index.months.filter { !$0.photos.isEmpty }.prefix(8)) }
+
+    private var albums: [Album] {
+        library.state.albums.filter { $0.kind == .album }.sorted { newest($0) > newest($1) }
+    }
+
+    private func newest(_ album: Album) -> Date {
+        album.photos.compactMap { library.index.photos[$0]?.sortDate }.max() ?? .distantPast
+    }
+
+    private var reviews: some View {
+        NavigationLink(value: Route.reviews) {
+            HStack(spacing: 12) {
+                Image(systemName: "square.on.square").foregroundStyle(Design.accentText)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(Words.things(library.state.reviews.count)).font(.headline)
+                    Text("Your devices made different changes").font(.subheadline).foregroundStyle(Design.ink2)
+                }
+                Spacer()
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Design.ink3)
+            }
+            .padding(14)
+            .background(Design.soft, in: .rect(cornerRadius: Design.cardRadius))
+            .contentShape(.rect)
+        }
+        .padding(.horizontal, 16)
+    }
+
+    private func row(_ title: String, link: Route?, @ViewBuilder content: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text(title).font(.title3.bold()).accessibilityAddTraits(.isHeader)
+                Spacer()
+                if let link {
+                    NavigationLink("See All", value: link).font(.subheadline.weight(.medium))
+                        .foregroundStyle(Design.accentText)
+                }
+            }
+            .padding(.horizontal, 16)
+            ScrollView(.horizontal) {
+                LazyHStack(alignment: .top, spacing: 12) { content() }
+                    .padding(.horizontal, 16)
+            }
+            .scrollIndicators(.hidden)
+        }
+    }
+
+    private var more: some View {
+        VStack(spacing: 0) {
+            link("Favorites", "heart", .grid(.favorites))
+            Divider().padding(.leading, 52)
+            link("Hidden", "eye.slash", .grid(.hidden))
+            Divider().padding(.leading, 52)
+            link("Recently Deleted", "trash", .grid(.trashed))
+        }
+        .card()
+        .padding(.horizontal, 16)
+    }
+
+    private func link(_ title: String, _ symbol: String, _ route: Route) -> some View {
+        NavigationLink(value: route) {
+            HStack(spacing: 14) {
+                Image(systemName: symbol).foregroundStyle(Design.accentText).frame(width: 24)
+                Text(title)
+                Spacer()
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Design.ink3)
+            }
+            .padding(.horizontal, 14)
+            .frame(minHeight: 48)
+            .contentShape(.rect)
+        }
+    }
+}
+
+private struct MonthCard: View {
+    let month: PhotoMonth
+
+    var body: some View {
+        Color.clear
+            .frame(width: 220, height: 260)
+            .overlay { PictureView(key: PictureKey(month.photos[0], size: .preview), placeholder: .thumb) }
+            .overlay(alignment: .bottomLeading) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(Words.month(month)).font(.system(.title2, design: .serif)).italic()
+                    Text(Words.photos(month.photos.count)).font(.caption)
+                }
+                .foregroundStyle(.white)
+                .padding(14)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(
+                    LinearGradient(colors: [.clear, .black.opacity(0.6)], startPoint: .top, endPoint: .bottom))
+            }
+            .clipShape(.rect(cornerRadius: 20))
+            .contentShape(.rect(cornerRadius: 20))
+            .accessibilityElement(children: .combine)
+    }
+}

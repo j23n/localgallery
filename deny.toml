@@ -1,4 +1,4 @@
-# cargo-deny policy for core/ and linux/. License *fields* on our crates
+# cargo-deny policy for core/. License *fields* on our crates
 # stay MPL-2.0 (do not edit those). This file only lints the graph.
 
 [graph]

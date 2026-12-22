@@ -16,7 +16,7 @@
 //!        │
 //!  skip if sidecar TaggerVersion == pack (unless stale / force)
 //!        │
-//!  CLIP: sidecar (same model) → sqlite → encode
+//!  CLIP: sidecar (same model, unless stale) → sqlite → encode
 //!        │
 //!  score → gallery_meta::write_tags (always, prefix-replace Objects/Scenes)
 //!        │
@@ -566,7 +566,15 @@ impl TaggingEngine {
 
         let model_key = self.pack.embedding_model_key();
         let dim = self.pack.manifest.model.embedding_dim;
-        let (embedding, cache_hit, hash) = if let Some(v) = self.sidecar_clip(path, dim) {
+        // A stale row's file may have changed since its sidecar was written, and
+        // the sidecar doesn't say which bytes its embedding came from. The
+        // embedding cache is keyed on the bytes, so it stays safe to use.
+        let from_sidecar = if item.state == WorkState::Stale {
+            None
+        } else {
+            self.sidecar_clip(path, dim)
+        };
+        let (embedding, cache_hit, hash) = if let Some(v) = from_sidecar {
             self.cache.put_embedding(&probe, &model_key, &v)?;
             (v, true, probe)
         } else {

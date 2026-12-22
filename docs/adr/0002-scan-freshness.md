@@ -12,15 +12,13 @@ edits. Persisting the sidecar manifest inside the library snapshot avoids
 re-probing every `.xmp` on each launch without a schema bump that would
 force a full rescan.
 
-Linux reuses a snapshot whenever one exists, so a "trust cache forever"
-rule can hide edits indefinitely.
+A "trust cache forever" rule can hide edits indefinitely.
 
 ## Decision
 
-1. **The scanner reports the tree; hosts own policy.** Light / auto /
+1. **The scanner reports the tree; the app owns policy.** Light / auto /
    full, the 48-hour promotion, request dedupe, and post-scan sidecar
-   sync stay in the iOS store. Linux opens from the snapshot and
-   watches the folder.
+   sync stay in the app's store.
 2. **Provider attributes are the only Swift VFS callback.** List, stat,
    and read are POSIX under an already-active security scope. The probe
    runs per directory, in batches, and only for files a pass will
@@ -45,4 +43,3 @@ rule can hide edits indefinitely.
   or an explicit full rescan.
 - File-provider folders work without downloading every original: sidecar
   rows carry content versions; photos materialize on demand.
-- Linux must not treat "snapshot exists" as "never look at disk again."

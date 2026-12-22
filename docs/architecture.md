@@ -9,7 +9,6 @@ Current layout and what is allowed to cross each edge. Decisions:
 
 ```
 LocalGallery/          iOS shell: bookmarks, File Provider, UI, widgets
-linux/                 GTK4 / libadwaita shell (outside the Cargo workspace)
 core/                  Cargo workspace — engines and XMP
   gallery-model        photo / folder / snapshot types, stable ids
   gallery-vfs          Vfs + atomic write
@@ -19,24 +18,23 @@ core/                  Cargo workspace — engines and XMP
   gallery-memories     memory selection and 7-day horizon
   gallery-ml           tagging, faces, HEIC software decode, cache DB
   gallery-geo          Nominatim reverse geocode + haversine cache
-  gallery-session      shared Scan Photos order, pack roots, Places, mute
-  gallery-ffi          UniFFI surface (iOS only)
+  gallery-ffi          UniFFI surface
 scripts/               build_core.sh, prepare_pack.sh, model-pack builder
 ```
 
-iOS talks to the core through UniFFI (`GalleryCore`). Linux links the
-crates in-process. Neither shell reaches past `gallery-ffi` /
-`gallery-session` into engine internals for product policy.
+The app talks to the core through UniFFI (`GalleryCore`) and reaches
+nothing past `gallery-ffi`. Product policy, such as the order of Scan
+Photos, stays in the app.
 
 ## Trust boundaries
 
 | Boundary | Inside | Outside |
 |---|---|---|
-| Library folder | User-selected tree (security-scoped bookmark on iOS; a path on Linux) | The rest of the filesystem. Sidecar writes and move/delete/create stay under that root. |
+| Library folder | User-selected tree (security-scoped bookmark) | The rest of the filesystem. Sidecar writes and move/delete/create stay under that root. |
 | Image bytes | Never rewritten by the core | Sidecars (`.xmp`), caches, exports the user asked for |
 | `gallery-cache.sqlite` | Work queues, embeddings, face clusters | Not portable truth; wipe is safe |
 | File Provider (iOS) | Probe + on-demand download | Provider XPC; placeholders have no bytes for tagging |
-| Nominatim | English reverse-geocode of GPS | **Exact coordinates leave the device** over HTTPS to the injected endpoint (default public OSM). Not a product backend. Override: `LOCALGALLERY_NOMINATIM` (Linux) or the iOS env equivalent. |
+| Nominatim | English reverse-geocode of GPS | **Exact coordinates leave the device** over HTTPS to the injected endpoint (default public OSM). Not a product backend. Override: the environment variable `LOCALGALLERY_NOMINATIM`. |
 | Model pack | Local ONNX + labels, hash-verified | Optional. Missing pack disables tagging and faces only. |
 | Crash reports | MetricKit + redacted logs on disk | Shared only when the user exports them |
 | Widgets (iOS) | App Group snapshots | Deep links back into the app |
@@ -45,11 +43,11 @@ crates in-process. Neither shell reaches past `gallery-ffi` /
 
 - **iOS tagging/faces:** ImageIO (hardware) for HEIC; JPEG/PNG stay on
   the pinned Rust preprocess path.
-- **`cargo test` and Linux:** software HEVC (`heif-oxide` + `rust_h265`)
+- **`cargo test`:** software HEVC (`heif-oxide` + `rust_h265`)
   for HEIC; same JPEG/PNG crates. A host ImageIO decoder is never
   installed on those builds.
 - Display pixels (grid, viewer) are a separate path. Tagging does not
-  read Freedesktop or QuickLook thumbs.
+  read QuickLook thumbs.
 
 ## FFI rules (iOS)
 

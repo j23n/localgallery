@@ -1,11 +1,11 @@
 # Mutations, storage, and backup
 
-What the apps write, where it lives, and what to copy if you care
+What the app writes, where it lives, and what to copy if you care
 about the library.
 
 ## Library folder (source of truth)
 
-Photos and videos stay ordinary files. The apps also:
+Photos and videos stay ordinary files. The app also:
 
 | Action | What happens |
 |---|---|
@@ -31,12 +31,12 @@ written to the sidecar.
 
 | Store | Typical location | Contents |
 |---|---|---|
-| `gallery-cache.sqlite` | iOS Application Support; Linux XDG data | ML queues, embeddings, face clusters |
+| `gallery-cache.sqlite` | Application Support | ML queues, embeddings, face clusters |
 | Library snapshot JSON | App cache | Last tree + optional sidecar manifest (v20) |
 | Memories cache | App cache | Generated rail; evicted if the library snapshot version mismatches |
 | Sidecar parse cache (iOS) | App cache | Parsed XMP for evicted provider files |
-| Thumbnails | iOS disk cache; Linux Freedesktop `thumbnails/large` and `x-large` | Display only |
-| Geo cache | App support / XDG | Nominatim results by coordinates |
+| Thumbnails | Disk cache | Display only |
+| Geo cache | Application Support | Nominatim results by coordinates |
 | Widget snapshots (iOS) | App Group | Pre-rendered tiles and deep-link ids |
 
 Deleting caches does not delete photos or sidecars. The next scan or
@@ -45,7 +45,7 @@ analysis rebuilds them.
 ## Backup
 
 Copy the **library folder**, including every `.xmp`. That is the
-portable gallery. Application Support / XDG caches are optional; they
+portable gallery. Application Support caches are optional; they
 only save time.
 
 If you sync with Syncthing (or SyncTrain on iOS), include sidecars.

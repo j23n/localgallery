@@ -7,8 +7,8 @@ import os
 /// Reverse-geocode GPS into photo-tools `Places/*` tags and IPTC location
 /// fields, the same shape `photo-tools tag --gps` writes.
 ///
-/// The lookup is Nominatim in the Rust core (English names), same source
-/// Linux uses. Coordinates leave the device. The *output* is one nested
+/// The lookup is Nominatim in the Rust core (English names).
+/// Coordinates leave the device. The *output* is one nested
 /// `Places/<Country>[/<Region>[/<City>[/<Neighborhood>]]]` keyword plus
 /// `photoshop:City/State/Country`, `Iptc4xmpCore:CountryCode/Location`, and
 /// `phototools:CountryCode`.

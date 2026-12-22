@@ -1,6 +1,5 @@
 # Linux toolchain for the parts of LocalGallery that are not Apple-only.
-# GTK headers are included so `cd linux && cargo test --no-default-features`
-# and a host UI build can run. The image does not produce an iOS IPA.
+# The image does not produce an iOS IPA.
 #
 #   docker build -t localgallery-dev .
 #   docker run --rm -it -v "$PWD":/work -w /work localgallery-dev
@@ -66,9 +65,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         sudo \
         unzip \
         xz-utils \
-        libgtk-4-dev \
-        libadwaita-1-dev \
-        libgdk-pixbuf-2.0-dev \
         locales \
         shellcheck \
     && sed -i 's/^# *\(en_US.UTF-8 UTF-8\)/\1/' /etc/locale.gen \

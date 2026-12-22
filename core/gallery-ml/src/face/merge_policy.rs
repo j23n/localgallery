@@ -1,8 +1,7 @@
 //! Which of two face groups survives a user merge.
 //!
 //! The write (`merge_clusters(into, from)`) is directional and carries no
-//! policy. Every UI — iOS review, Linux review, naming onto an existing
-//! person — has to pick the same survivor or the same pair merges
+//! policy. Every UI — review, naming onto an existing person — has to pick the same survivor or the same pair merges
 //! differently depending on where the user tapped.
 
 /// The cluster that keeps its id and the one that disappears.

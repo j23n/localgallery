@@ -193,7 +193,7 @@ pub fn places_still_needed(tags: Vec<String>) -> bool {
 /// Queue + write skip. `force` always returns true.
 #[uniffi::export]
 pub fn places_needed(tags: Vec<String>, force: bool) -> bool {
-    gallery_session::places_needed(tags, force)
+    force || gallery_meta::places_still_needed(tags)
 }
 
 /// Why a Nominatim lookup failed.
@@ -256,8 +256,12 @@ pub fn nominatim_lookup(
     }))
 }
 
-/// Watch debounce, milliseconds. Hosts implement the OS watcher.
+/// Watch debounce. Tight enough that a Syncthing delete appears while
+/// Collections is on screen; wide enough that a burst is one rescan.
+const REFRESH_INTERVAL: std::time::Duration = std::time::Duration::from_millis(1500);
+
+/// Watch debounce, milliseconds. The app implements the OS watcher.
 #[uniffi::export]
 pub fn library_watch_refresh_interval_ms() -> u64 {
-    gallery_session::REFRESH_INTERVAL.as_millis() as u64
+    REFRESH_INTERVAL.as_millis() as u64
 }

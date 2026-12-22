@@ -1,0 +1,168 @@
+import Foundation
+
+/// The library on this device. It works with or without a connection.
+public protocol Library: Sendable {
+    /// The state now, and again after each change here or on another device.
+    /// Every call makes a stream of its own.
+    func updates() -> AsyncStream<LibraryState>
+
+    func perform(_ change: LibraryChange) async throws
+
+    /// A picture's data. It's fetched first when it isn't on this device.
+    /// - Parameter edit: The version, or nil for the original.
+    func picture(of photo: EntityID, edit: EditID?, size: PictureSize) async throws -> Data
+
+    /// A readable copy of the original, or of the edit's finished file. It may
+    /// have to be downloaded, so this can take a while. Call `release(_:)` when
+    /// done with it.
+    func original(of photo: EntityID) async throws -> URL
+    func release(_ url: URL) async
+
+    /// Copies files, and what's in folders, into the library. The stream ends when it's done.
+    func importFiles(_ urls: [URL]) -> AsyncThrowingStream<ImportProgress, any Error>
+
+    func sync() async throws
+
+    // MARK: Devices
+
+    /// A code to type or scan on a new device.
+    func pairingCode() async throws -> PairingCode
+    /// Waits until a device asks to join with the last code. Cancel the task to stop.
+    func joinRequest() async throws -> JoinRequest
+    /// Lets the device in, after the person compared the numbers.
+    func approve(_ request: JoinRequest) async throws
+    func decline(_ request: JoinRequest) async
+    func removeDevice(_ id: String) async throws
+}
+
+/// Opens this device's library, or gets it one.
+public protocol LibraryOpener: Sendable {
+    /// The library this device already has, or nil on the first launch.
+    func open() async throws -> (any Library)?
+
+    /// A new recovery code, for the person to save before `startEmpty(savedCode:)`.
+    func newRecoveryCode() async -> String
+    func startEmpty(savedCode: String) async throws -> any Library
+
+    /// Asks to join with a code from another device. Returns the number that
+    /// both devices show.
+    func requestToJoin(code: String) async throws -> String
+    /// Joins, once the person said that the numbers match and the other device
+    /// approved. It waits for that.
+    func confirmJoin() async throws -> any Library
+
+    func recover(code: String) async throws -> any Library
+}
+
+public struct PairingCode: Hashable, Sendable {
+    public var text: String
+    public var expires: Date
+
+    public init(text: String, expires: Date) {
+        self.text = text
+        self.expires = expires
+    }
+}
+
+public struct JoinRequest: Identifiable, Hashable, Sendable {
+    public let id: String
+    public var device: String
+    public var deviceKind: Device.Kind
+    /// Both devices show it, such as `482 913`.
+    public var number: String
+
+    public init(id: String, device: String, deviceKind: Device.Kind, number: String) {
+        self.id = id
+        self.device = device
+        self.deviceKind = deviceKind
+        self.number = number
+    }
+}
+
+public struct ImportProgress: Hashable, Sendable {
+    public var done: Int
+    public var total: Int
+    /// The photos that were new.
+    public var added: [EntityID]
+    public var failed: [Failure]
+
+    public struct Failure: Hashable, Sendable {
+        public var name: String
+        public var reason: String
+        public init(name: String, reason: String) {
+            self.name = name
+            self.reason = reason
+        }
+    }
+
+    public init(done: Int, total: Int, added: [EntityID] = [], failed: [Failure] = []) {
+        self.done = done
+        self.total = total
+        self.added = added
+        self.failed = failed
+    }
+}
+
+/// One change by the person. Each is one step: it happens whole or not at all.
+public enum LibraryChange: Hashable, Sendable {
+    case setFavorite([EntityID], Bool)
+    case setHidden([EntityID], Bool)
+    case addTag([EntityID], String)
+    case removeTag([EntityID], String)
+    case setTaken(EntityID, CaptureDate?)
+    case setPlace(EntityID, Place?)
+    case setCaption(EntityID, String)
+
+    /// Saves a version and shows it. `base` is the finished picture it starts from, or nil.
+    case saveEdit(EntityID, EditSteps, base: EditID?)
+    /// Shows a version, or the original for nil.
+    case showEdit(EntityID, EditID?)
+
+    /// Moves photos to Recently Deleted.
+    case trash([EntityID])
+    case restore([EntityID])
+    /// Erases photos from all devices, for good.
+    case erase([EntityID])
+
+    /// Makes an album or a folder. The person's app picks the ID, such as `album:<UUID>`.
+    case makeAlbum(id: EntityID, name: String, kind: Album.Kind, parent: EntityID?)
+    case renameAlbum(EntityID, String)
+    case moveAlbum(EntityID, parent: EntityID?)
+    /// Deletes an album or a folder with what's in it. The photos stay.
+    case deleteAlbum(EntityID)
+    case addToAlbum(EntityID, [EntityID])
+    case removeFromAlbum(EntityID, [EntityID])
+    case setAlbumCover(EntityID, EntityID)
+
+    case renamePerson(EntityID, String)
+    case setPersonHidden(EntityID, Bool)
+    case setPersonFeatured(EntityID, Bool)
+    case mergePeople(into: EntityID, from: EntityID)
+
+    case answer(reviewID: String, ReviewAnswer)
+}
+
+public enum LibraryError: Error, Hashable, Sendable {
+    case notFound
+    /// The file isn't on this device, and it can't be fetched now.
+    case notReachable
+    case wrongCode
+    case expired
+    /// The other device said no.
+    case declined
+    /// A sentence to show.
+    case failed(String)
+}
+
+extension LibraryError: LocalizedError {
+    public var errorDescription: String? {
+        switch self {
+        case .notFound: "It isn’t in the library anymore."
+        case .notReachable: "This photo isn’t on this device, and it can’t be downloaded right now."
+        case .wrongCode: "That code isn’t right. Check it and try again."
+        case .expired: "That code has expired. Get a new one on your other device."
+        case .declined: "The other device didn’t let this one in."
+        case .failed(let sentence): sentence
+        }
+    }
+}

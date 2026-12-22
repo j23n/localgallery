@@ -51,6 +51,8 @@ jobs:
           if grep com.apple.security.network entitlements.xml; then exit 1; fi
 
       - name: Build for iPhone
+        # Shows what fails for the iPhone too when the Mac fails.
+        if: ${{ !cancelled() }}
         working-directory: prototypes/photos-import
         run: >-
           xcodebuild build -project PhotosImportProbe.xcodeproj -scheme ProbePhone

@@ -36,7 +36,7 @@ kamadak-exif = "=0.6.1"
 heif-oxide = "=0.1.0"
 
 # --- everything else ------------------------------------------------------
-rusqlite = { version = "0.40", features = ["bundled"] }
+rusqlite = { version = "0.41", features = ["bundled"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"
@@ -57,4 +57,4 @@ tempfile = "3"
 # Integration tests do not inherit the crate's own dependencies. `engine_e2e`
 # needs a second, raw connection to the cache DB to stage states `CacheDb`'s
 # API deliberately will not produce (an unusable schema, a stranded claim).
-rusqlite = { version = "0.40", features = ["bundled"] }
+rusqlite = { version = "0.41", features = ["bundled"] }

@@ -6,10 +6,9 @@
 ## Context
 
 The repository root `LICENSE` is Mozilla Public License 2.0. Cargo
-workspace metadata and the Linux AppStream component previously
-declared MIT. That split is a legal defect: crates.io, `cargo
-package` metadata, and Flathub/AppStream consumers would advertise
-the wrong license.
+workspace metadata previously declared MIT. That split is a legal
+defect: crates.io and `cargo package` metadata would advertise the
+wrong license.
 
 Dependencies used for HEIC (`heif-oxide`, `rust_h265`) and ONNX
 Runtime are permissive and statically linked. libheif/libde265
@@ -19,8 +18,7 @@ not inherit a relink obligation.
 ## Decision
 
 1. **The project license is MPL-2.0**, matching root `LICENSE`.
-2. **Cargo `license` fields and AppStream `project_license` /
-   `metadata_license` use the SPDX id `MPL-2.0`.**
+2. **Cargo `license` fields use the SPDX id `MPL-2.0`.**
 3. **HEIC decode stays on the permissive + ImageIO seam**
    (`gallery_ml::preprocess::ImageDecoder`). Do not take LGPL
    decoders into the shipping binary.
@@ -32,7 +30,6 @@ not inherit a relink obligation.
 
 - File-level MPL notices are not required when `LICENSE` is shipped
   with the source (MPL Exhibit A).
-- Downstream packagers should copy `LICENSE` and the AppStream
-  `project_license`.
+- Downstream packagers should copy `LICENSE`.
 - A decoder swap back to libheif would be a new license decision,
   not a local implementation detail.

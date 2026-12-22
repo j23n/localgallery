@@ -1,8 +1,7 @@
 //! Model-pack v2: the on-disk format, its loader, and its hash verification.
 //!
 //! A pack is a directory. The host stages it (networking stays out of
-//! Rust) into an Application Support / XDG directory and hands the core
-//! the path;
+//! Rust) into an Application Support directory and hands the core the path;
 //! the core verifies every declared SHA-256 *before* loading anything, because
 //! "same pinned model weights, SHA-256-verified" is the first clause of the
 //! determinism doctrine.
@@ -144,7 +143,7 @@ pub const MANIFEST_FILE: &str = "manifest.json";
 pub enum PackSource {
     /// The copy shipped with the app.
     Bundled,
-    /// A user-imported copy under Application Support / XDG data.
+    /// A user-imported copy under Application Support.
     Imported,
 }
 

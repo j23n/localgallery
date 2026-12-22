@@ -1,8 +1,8 @@
 # LocalGallery
 
-A folder-backed photo and video gallery for iOS and Linux. You pick a
-directory of files; the apps browse it in place. Nothing is imported
-into a private library.
+A folder-backed photo and video gallery for iOS. You pick a directory of
+files; the app browses it in place. Nothing is imported into a private
+library.
 
 Pair it with [Syncthing](https://syncthing.net/) (via
 [SyncTrain](https://apps.apple.com/app/synctrain/id6475591584) on iOS)
@@ -23,7 +23,7 @@ folder is the gallery: you own the files and choose where they live.
 - **Home-screen widgets** — photo, folder, tag, memories (iOS)
 - **Video and Live Photos** — inline playback (iOS)
 - **HEIC** — read like other stills. Analysis decode is ImageIO on iOS
-  and software HEVC (`heif-oxide`) on Linux and `cargo test`
+  and software HEVC (`heif-oxide`) in `cargo test`
 - **Cloud folders** — iOS File Provider: on-demand download, sidecar
   cache for evicted `.xmp`
 - **EXIF panel** — camera, lens, exposure, GPS, size
@@ -37,9 +37,9 @@ folder is the gallery: you own the files and choose where they live.
 - **Opt-in crash export** — MetricKit + redacted logs, never uploaded
   automatically (iOS)
 
-## What the apps write
+## What the app writes
 
-They are not read-only. Sidecar writes and file move/delete/create
+It is not read-only. Sidecar writes and file move/delete/create
 are described in [docs/storage.md](docs/storage.md). Image bytes are
 not rewritten by the core.
 
@@ -51,7 +51,6 @@ endpoint). There is no LocalGallery account or telemetry backend.
 - **iOS app:** a current Xcode that can run an iOS 18+ simulator
   (project file declares Xcode 16.0 / iOS 18.0). [XcodeGen](https://github.com/yonaskolb/XcodeGen).
   [rustup](https://rustup.rs). Python 3 only if you build a model pack.
-- **Linux app:** GTK4, libadwaita 1.5+, Rust — [linux/INSTALL.md](linux/INSTALL.md).
 
 ## Build (iOS)
 
@@ -139,10 +138,6 @@ a mapping at that commit reproduces the pinned hash. Do not invent one.
 On first launch, pick (or create) a folder of photos. Syncthing and
 iCloud Drive folders are fine. Scan Photos is opt-in and writes
 sidecars. Places uploads GPS to Nominatim.
-
-## Linux
-
-[linux/README.md](linux/README.md) · [linux/INSTALL.md](linux/INSTALL.md)
 
 ## Contributing
 

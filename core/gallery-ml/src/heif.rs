@@ -8,7 +8,7 @@
 //! HEVC Main/Main10 4:2:0, no C/CMake, MIT OR Apache-2.0 (not LGPL
 //! libheif/libde265). iOS analysis uses ImageIO instead (see
 //! [`crate::preprocess::HostHeicDecoder`]); this backend is what
-//! `cargo test` and Linux run.
+//! `cargo test` runs.
 //!
 //! - **Cross-compile.** Both iOS slices build from `cargo build --target …`.
 //! - **Determinism.** No SIMD dispatch. 25 decodes of each fixture are

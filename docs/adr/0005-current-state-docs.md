@@ -29,7 +29,7 @@ live contract.
 
 ## Consequences
 
-- README, `linux/README.md`, `CONTRIBUTING.md`, and `docs/*` guides
+- README, `CONTRIBUTING.md`, and `docs/*` guides
   are the current surface.
 - Agent notes (`.claude/CLAUDE.md`) must not point at deleted plan
   paths.

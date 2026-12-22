@@ -123,3 +123,26 @@ import Testing
         #expect(await mac.state().photos.map(\.id) == [again])
     }
 }
+
+@Suite struct ExifTextTests {
+    @Test func dates() {
+        #expect(ExifText.date("2026:07:01 12:00:00", offset: "+02:00")?.text == "2026-07-01T12:00:00+02:00")
+        #expect(ExifText.date("2026:07:01 12:00:00", offset: nil)?.text == "2026-07-01T12:00:00+00:00")
+        #expect(ExifText.date("0000:00:00 00:00:00", offset: nil) == nil)
+        #expect(ExifText.quickTimeDate("2026-07-01T12:00:00-0330")?.text == "2026-07-01T12:00:00-03:30")
+        #expect(ExifText.quickTimeDate("2026-07-01T12:00:00Z")?.offset == 0)
+    }
+
+    @Test func places() {
+        #expect(ExifText.place("+48.1372+011.5755+520.000/") == Place(latitude: 48.1372, longitude: 11.5755))
+        #expect(ExifText.place("-33.8568+151.2153/") == Place(latitude: -33.8568, longitude: 151.2153))
+        #expect(ExifText.place("+00.0000+000.0000/") == nil)
+    }
+
+    @Test func cameras() {
+        #expect(ExifText.camera(make: "Canon", model: "Canon EOS R5") == "Canon EOS R5")
+        #expect(ExifText.camera(make: "FUJIFILM", model: "X100V") == "FUJIFILM X100V")
+        #expect(ExifText.camera(make: "Apple", model: "iPhone 17") == "iPhone 17")
+        #expect(ExifText.camera(make: nil, model: nil) == nil)
+    }
+}

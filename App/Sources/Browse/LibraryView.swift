@@ -1,0 +1,203 @@
+import GalleryModel
+import SwiftUI
+
+/// Where a link inside the library leads.
+enum Route: Hashable {
+    case photo(EntityID, PhotoSource)
+    case album(EntityID)
+    case person(EntityID)
+    case people
+    case grid(PhotoSource)
+    case reviews
+    case review(String)
+    case sync
+}
+
+/// The library's sections: a tab bar in a narrow window, a sidebar with all
+/// albums in a wide one.
+struct LibraryView: View {
+    enum Section: Hashable {
+        case albums, collections, photos, search
+        case people, favorites, reviews, trash
+        case album(EntityID)
+    }
+
+    @Environment(LibraryModel.self) private var library
+    @Environment(\.horizontalSizeClass) private var width
+    @State private var section = Launch.section ?? .collections
+
+    var body: some View {
+        TabView(selection: $section) {
+            if width == .compact {
+                Tab("Albums", systemImage: "folder", value: Section.albums) {
+                    Screens { AlbumsView(folder: nil) }
+                }
+            }
+            Tab("Collections", systemImage: "rectangle.stack", value: Section.collections) {
+                Screens { CollectionsView() }
+            }
+            Tab("Photos", systemImage: "photo.on.rectangle", value: Section.photos) {
+                Screens { PhotosView() }
+            }
+            Tab("Search", systemImage: "magnifyingglass", value: Section.search, role: .search) {
+                Screens { SearchView() }
+            }
+            if width != .compact {
+                Tab("People", systemImage: "person.crop.circle", value: Section.people) {
+                    Screens { PeopleView() }
+                }
+                Tab("Favorites", systemImage: "heart", value: Section.favorites) {
+                    Screens { SourceView(source: .favorites) }
+                }
+                Tab("To Review", systemImage: "square.on.square", value: Section.reviews) {
+                    Screens { ReviewsView() }
+                }
+                .badge(library.state.reviews.count)
+                Tab("Recently Deleted", systemImage: "trash", value: Section.trash) {
+                    Screens { SourceView(source: .trashed) }
+                }
+                ForEach(groups) { group in
+                    TabSection(group.title) {
+                        ForEach(group.albums) { album in
+                            Tab(album.name, systemImage: "photo.stack", value: Section.album(album.id)) {
+                                Screens { AlbumView(id: album.id) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .tabViewStyle(.sidebarAdaptable)
+        .overlay(alignment: .bottom) { ImportBanner() }
+        .alert(
+            "That didn’t work",
+            isPresented: Binding {
+                library.failure != nil
+            } set: {
+                if !$0 { library.failure = nil }
+            }
+        ) {
+            Button("OK") {}
+        } message: {
+            Text(library.failure ?? "")
+        }
+        .modifier(RenameAlert())
+        .modifier(QuestionAlert())
+    }
+
+    private struct Group: Identifiable {
+        let id: String
+        var title: String
+        var albums: [Album]
+    }
+
+    /// The sidebar has no folders in folders: every folder is a section with
+    /// the albums in it.
+    private var groups: [Group] {
+        var groups: [Group] = []
+        func add(_ folder: Album?, path: String, depth: Int) {
+            let children = library.state.albums(in: folder?.id)
+            let albums = children.filter { $0.kind == .album }
+            if !albums.isEmpty { groups.append(Group(id: folder?.id ?? "top", title: path, albums: albums)) }
+            guard depth < 8 else { return }
+            for child in children where child.kind == .folder {
+                add(child, path: folder == nil ? child.name : "\(path) / \(child.name)", depth: depth + 1)
+            }
+        }
+        add(nil, path: "Albums", depth: 0)
+        return groups
+    }
+}
+
+/// A section's own stack of screens.
+struct Screens<Content: View>: View {
+    @ViewBuilder var content: Content
+    @State private var path = Launch.route.map { [$0] } ?? []
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            content.navigationDestination(for: Route.self) { route in
+                switch route {
+                case .photo(let id, let source): PhotoView(first: id, source: source)
+                case .album(let id): AlbumView(id: id)
+                case .person(let id): SourceView(source: .person(id))
+                case .people: PeopleView()
+                case .grid(let source): SourceView(source: source)
+                case .reviews: ReviewsView()
+                case .review(let id): ReviewView(id: id)
+                case .sync: SyncView()
+                }
+            }
+        }
+    }
+}
+
+/// How far an import is.
+struct ImportBanner: View {
+    @Environment(LibraryModel.self) private var library
+
+    var body: some View {
+        if let progress = library.importing {
+            HStack(spacing: 12) {
+                ProgressView(value: Double(progress.done), total: Double(max(1, progress.total)))
+                    .progressViewStyle(.circular)
+                    .controlSize(.small)
+                Text("Importing \(progress.done) of \(progress.total)")
+                    .font(.callout.weight(.medium))
+                    .monospacedDigit()
+            }
+            .padding(.horizontal, 18)
+            .padding(.vertical, 12)
+            .glassEffect()
+            .padding(.bottom, 72)
+        }
+    }
+}
+
+/// Menus close before an alert of their own could open, so these two sit here.
+private struct RenameAlert: ViewModifier {
+    @Environment(LibraryModel.self) private var library
+    @State private var name = ""
+
+    func body(content: Content) -> some View {
+        content
+            .alert(
+                "Rename",
+                isPresented: Binding {
+                    library.renaming != nil
+                } set: {
+                    if !$0 { library.renaming = nil }
+                },
+                presenting: library.renaming
+            ) { renaming in
+                TextField("Name", text: $name)
+                Button("Cancel", role: .cancel) {}
+                Button("Rename") {
+                    let name = name.trimmingCharacters(in: .whitespaces)
+                    if !name.isEmpty { library.send(renaming.change(to: name)) }
+                }
+            }
+            .onChange(of: library.renaming?.name) { _, new in name = new ?? name }
+    }
+}
+
+private struct QuestionAlert: ViewModifier {
+    @Environment(LibraryModel.self) private var library
+
+    func body(content: Content) -> some View {
+        content.alert(
+            library.question?.title ?? "",
+            isPresented: Binding {
+                library.question != nil
+            } set: {
+                if !$0 { library.question = nil }
+            },
+            presenting: library.question
+        ) { question in
+            Button("Cancel", role: .cancel) {}
+            Button(question.action, role: .destructive) { library.send(question.change) }
+        } message: { question in
+            Text(question.message)
+        }
+    }
+}

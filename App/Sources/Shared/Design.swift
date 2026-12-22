@@ -1,0 +1,98 @@
+import SwiftUI
+
+/// Colors and shapes from the design. The palette is light only.
+enum Design {
+    static let background = Color(red: 0.980, green: 0.969, blue: 0.949)
+    static let card = Color.white
+    static let grouped = Color(red: 0.949, green: 0.929, blue: 0.898)
+    static let soft = Color(red: 0.953, green: 0.902, blue: 0.827)
+
+    static let ink = Color(red: 0.110, green: 0.102, blue: 0.086)
+    static let ink2 = Color(red: 0.369, green: 0.341, blue: 0.302)
+    static let ink3 = Color(red: 0.451, green: 0.420, blue: 0.376)
+    static let separator = Color(red: 0.235, green: 0.216, blue: 0.176).opacity(0.12)
+
+    static let accent = Color(red: 0.769, green: 0.541, blue: 0.243)
+    /// Dark enough for text on the background.
+    static let accentText = Color(red: 0.529, green: 0.341, blue: 0.078)
+    static let destructive = Color(red: 0.635, green: 0.243, blue: 0.184)
+
+    static let cardRadius: CGFloat = 16
+}
+
+/// The main action of a screen: dark text on amber.
+struct MainButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+    var isWide = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.body.weight(.semibold))
+            .foregroundStyle(Design.ink)
+            .padding(.horizontal, 20)
+            .frame(maxWidth: isWide ? .infinity : nil, minHeight: Self.height)
+            .background(Design.accent, in: .capsule)
+            .opacity(isEnabled ? (configuration.isPressed ? 0.8 : 1) : 0.5)
+            .contentShape(.capsule)
+    }
+
+    #if os(macOS)
+        static let height: CGFloat = 34
+    #else
+        static let height: CGFloat = 48
+    #endif
+}
+
+/// The other actions next to it.
+struct SecondButtonStyle: ButtonStyle {
+    var isWide = false
+    var color = Design.ink
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.body.weight(.semibold))
+            .foregroundStyle(color)
+            .padding(.horizontal, 20)
+            .frame(maxWidth: isWide ? .infinity : nil, minHeight: MainButtonStyle.height)
+            .background(Design.grouped, in: .capsule)
+            .opacity(configuration.isPressed ? 0.7 : 1)
+            .contentShape(.capsule)
+    }
+}
+
+extension View {
+    func card() -> some View {
+        background(Design.card, in: .rect(cornerRadius: Design.cardRadius))
+            .shadow(color: Color(red: 0.24, green: 0.18, blue: 0.08).opacity(0.06), radius: 2, y: 1)
+    }
+
+    /// A short title in the bar on iPhone; the Mac shows it in the window anyway.
+    @ViewBuilder func inlineTitle() -> some View {
+        #if os(iOS)
+            navigationBarTitleDisplayMode(.inline)
+        #else
+            self
+        #endif
+    }
+
+    /// Hides the tab bar under a photo on iPhone.
+    @ViewBuilder func withoutTabBar() -> some View {
+        #if os(iOS)
+            toolbarVisibility(.hidden, for: .tabBar)
+        #else
+            self
+        #endif
+    }
+}
+
+/// A circle for one choice of several.
+struct ChoiceMark: View {
+    var isOn: Bool
+
+    var body: some View {
+        Image(systemName: isOn ? "circle.inset.filled" : "circle")
+            .font(.title3)
+            .foregroundStyle(isOn ? Design.accentText : Design.ink3)
+            .accessibilityHidden(true)
+    }
+}

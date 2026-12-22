@@ -1,0 +1,65 @@
+# Builds and tests the new app in App/ with its package in Kit/, for the Mac
+# and the iPhone, and takes screenshots of it with sample photos.
+name: App
+
+on:
+  pull_request:
+    paths:
+      - App/**
+      - Kit/**
+      - .github/workflows/app.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash --noprofile --norc -euo pipefail {0}
+
+jobs:
+  app:
+    name: Mac and iPhone
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+
+      - name: Install XcodeGen
+        run: /bin/bash scripts/install_xcodegen.sh
+
+      - name: Generate the project
+        run: |
+          xcodebuild -version
+          cd App
+          xcodegen
+
+      # Each step runs even if the one before failed, so one run shows
+      # everything that's wrong.
+      - name: Test the package
+        run: swift test --package-path Kit
+
+      - name: Test on the Mac
+        if: ${{ !cancelled() }}
+        run: /bin/bash App/tools/test.sh mac
+
+      - name: Test on the iPhone simulator
+        if: ${{ !cancelled() }}
+        run: /bin/bash App/tools/test.sh iphone
+
+      - name: Take screenshots
+        if: ${{ !cancelled() }}
+        run: /bin/bash App/tools/screenshots.sh
+
+      - name: Upload screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with:
+          name: screenshots
+          path: App/build/screenshots
+          if-no-files-found: warn
+          retention-days: 14

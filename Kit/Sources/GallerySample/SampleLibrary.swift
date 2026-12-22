@@ -1,0 +1,323 @@
+import Foundation
+import GalleryModel
+
+/// A library in memory. It behaves like the real one, but nothing is stored
+/// and there is no other device.
+public actor SampleLibrary: Library {
+    private var state: LibraryState
+    private var pictures: [EntityID: Picture]
+    /// What was done to make an imported finished picture, which the person never sees.
+    private let finished: [EditID: EditSteps]
+    private let render: PictureRenderer
+    private var watchers: [UUID: AsyncStream<LibraryState>.Continuation] = [:]
+
+    enum Picture: Sendable {
+        case drawn(String)
+        case file(Data)
+    }
+
+    init(content: SampleContent, render: @escaping PictureRenderer) {
+        state = content.state
+        pictures = content.pictures
+        finished = content.finished
+        self.render = render
+    }
+
+    /// - Parameter filled: With the drawn photos, or empty.
+    public init(filled: Bool, render: @escaping PictureRenderer) {
+        self.init(content: filled ? .drawn() : .empty(), render: render)
+    }
+
+    // MARK: Reading
+
+    public nonisolated func updates() -> AsyncStream<LibraryState> {
+        let (stream, continuation) = AsyncStream.makeStream(of: LibraryState.self, bufferingPolicy: .bufferingNewest(1))
+        let id = UUID()
+        continuation.onTermination = { _ in Task { await self.stopWatching(id) } }
+        Task { await self.watch(id, continuation) }
+        return stream
+    }
+
+    private func watch(_ id: UUID, _ continuation: AsyncStream<LibraryState>.Continuation) {
+        watchers[id] = continuation
+        continuation.yield(state)
+    }
+
+    private func stopWatching(_ id: UUID) { watchers[id] = nil }
+
+    private func publish() {
+        state.photos.sort { ($0.sortDate, $0.id) > ($1.sortDate, $1.id) }
+        for watcher in watchers.values { watcher.yield(state) }
+    }
+
+    public func picture(of photo: EntityID, edit: EditID?, size: PictureSize) async throws -> Data {
+        guard let entry = state.photos.first(where: { $0.id == photo }) else { throw LibraryError.notFound }
+        let original = try data(of: photo)
+        guard let edit else { return try await render(original, EditSteps(), size.longestSide) }
+        guard let version = entry.edits.first(where: { $0.id == edit }) else { throw LibraryError.notFound }
+        guard let steps = version.steps else {
+            return try await render(original, finished[edit] ?? EditSteps(), size.longestSide)
+        }
+        var base = original
+        if let from = version.base { base = try await render(original, finished[from] ?? EditSteps(), 2048) }
+        return try await render(base, steps, size.longestSide)
+    }
+
+    private func data(of photo: EntityID) throws -> Data {
+        switch pictures[photo] {
+        case .drawn(let name): try SampleContent.picture(named: name)
+        case .file(let data): data
+        case nil: throw LibraryError.notFound
+        }
+    }
+
+    public func original(of photo: EntityID) async throws -> URL {
+        guard let entry = state.photos.first(where: { $0.id == photo }) else { throw LibraryError.notFound }
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let url = folder.appending(path: entry.name)
+        try data(of: photo).write(to: url)
+        return url
+    }
+
+    public func release(_ url: URL) async {
+        try? FileManager.default.removeItem(at: url.deletingLastPathComponent())
+    }
+
+    // MARK: Importing
+
+    public nonisolated func importFiles(_ urls: [URL]) -> AsyncThrowingStream<ImportProgress, any Error> {
+        AsyncThrowingStream { continuation in
+            let task = Task {
+                let files = Self.files(in: urls)
+                var progress = ImportProgress(done: 0, total: files.count)
+                continuation.yield(progress)
+                for file in files {
+                    do {
+                        progress.added.append(try await self.add(file))
+                    } catch {
+                        progress.failed.append(.init(name: file.lastPathComponent, reason: error.localizedDescription))
+                    }
+                    progress.done += 1
+                    continuation.yield(progress)
+                }
+                continuation.finish()
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+
+    private static func files(in urls: [URL]) -> [URL] {
+        let types: Set<String> = ["jpg", "jpeg", "png", "heic", "heif", "tif", "tiff"]
+        return urls.flatMap { url -> [URL] in
+            guard url.hasDirectoryPath else { return [url] }
+            let inside = FileManager.default.enumerator(at: url, includingPropertiesForKeys: nil)
+            return (inside?.compactMap { $0 as? URL } ?? []).filter { types.contains($0.pathExtension.lowercased()) }
+        }
+    }
+
+    private func add(_ file: URL) throws -> EntityID {
+        let data = try Data(contentsOf: file)
+        let id = "photo:\(UUID().uuidString)"
+        pictures[id] = .file(data)
+        state.photos.append(
+            Photo(
+                id: id, name: file.lastPathComponent, width: 0, height: 0, originalBytes: Int64(data.count),
+                added: Date()))
+        publish()
+        return id
+    }
+
+    // MARK: Changing
+
+    public func perform(_ change: LibraryChange) async throws {
+        switch change {
+        case .setFavorite(let ids, let on): try edit(ids) { $0.isFavorite = on }
+        case .setHidden(let ids, let on): try edit(ids) { $0.isHidden = on }
+        case .addTag(let ids, let tag): try edit(ids) { if !$0.tags.contains(tag) { $0.tags.append(tag) } }
+        case .removeTag(let ids, let tag): try edit(ids) { $0.tags.removeAll { $0 == tag } }
+        case .setTaken(let id, let date): try edit([id]) { $0.taken = date }
+        case .setPlace(let id, let place): try edit([id]) { $0.place = place }
+        case .setCaption(let id, let text): try edit([id]) { $0.caption = text }
+        case .saveEdit(let id, let steps, let base):
+            let version = PhotoEdit(id: UUID().uuidString, steps: steps, base: base, author: here)
+            try edit([id]) {
+                $0.edits.append(version)
+                $0.shownEdit = version.id
+            }
+        case .showEdit(let id, let version):
+            try edit([id]) { photo in
+                guard version == nil || photo.edits.contains(where: { $0.id == version }) else { return }
+                photo.shownEdit = version
+            }
+        case .trash(let ids): try edit(ids) { $0.trashed = Date() }
+        case .restore(let ids): try edit(ids) { $0.trashed = nil }
+        case .erase(let ids): erase(Set(ids))
+        case .makeAlbum(let id, let name, let kind, let parent):
+            let last = state.albums.map(\.order).max() ?? ""
+            state.albums.append(Album(id: id, name: name, kind: kind, parent: parent, order: last + "n"))
+        case .renameAlbum(let id, let name): try editAlbum(id) { $0.name = name }
+        case .moveAlbum(let id, let parent):
+            guard parent.map({ !state.isAlbum($0, inside: id) }) ?? true else {
+                throw LibraryError.failed("A folder can’t go inside itself.")
+            }
+            try editAlbum(id) { $0.parent = parent }
+        case .deleteAlbum(let id): state.albums.removeAll { state.isAlbum($0.id, inside: id) }
+        case .addToAlbum(let id, let photos):
+            try editAlbum(id) { album in album.photos += photos.filter { !album.photos.contains($0) } }
+        case .removeFromAlbum(let id, let photos): try editAlbum(id) { $0.photos.removeAll(where: photos.contains) }
+        case .setAlbumCover(let id, let photo): try editAlbum(id) { $0.cover = photo }
+        case .renamePerson(let id, let name): try editPerson(id) { $0.name = name }
+        case .setPersonHidden(let id, let on): try editPerson(id) { $0.isHidden = on }
+        case .setPersonFeatured(let id, let on): try editPerson(id) { $0.isFeatured = on }
+        case .mergePeople(let into, let from): merge(from, into: into)
+        case .answer(let id, let answer): try self.answer(id, answer)
+        }
+        publish()
+    }
+
+    private var here: Author {
+        let device = state.devices.first { $0.isThisDevice }
+        return Author(device: device?.name ?? "This device", deviceKind: device?.kind ?? .mac, date: Date())
+    }
+
+    private func edit(_ ids: [EntityID], _ change: (inout Photo) -> Void) throws {
+        let wanted = Set(ids)
+        guard state.photos.contains(where: { wanted.contains($0.id) }) else { throw LibraryError.notFound }
+        for index in state.photos.indices where wanted.contains(state.photos[index].id) {
+            change(&state.photos[index])
+        }
+    }
+
+    private func editAlbum(_ id: EntityID, _ change: (inout Album) -> Void) throws {
+        guard let index = state.albums.firstIndex(where: { $0.id == id }) else { throw LibraryError.notFound }
+        change(&state.albums[index])
+    }
+
+    private func editPerson(_ id: EntityID, _ change: (inout Person) -> Void) throws {
+        guard let index = state.people.firstIndex(where: { $0.id == id }) else { throw LibraryError.notFound }
+        change(&state.people[index])
+    }
+
+    private func erase(_ ids: Set<EntityID>) {
+        state.photos.removeAll { ids.contains($0.id) }
+        for index in state.albums.indices { state.albums[index].photos.removeAll(where: ids.contains) }
+        state.reviews.removeAll { $0.photo.map(ids.contains) ?? false }
+        for id in ids { pictures[id] = nil }
+    }
+
+    private func merge(_ from: EntityID, into: EntityID) {
+        for index in state.photos.indices where state.photos[index].people.contains(from) {
+            state.photos[index].people.removeAll { $0 == from || $0 == into }
+            state.photos[index].people.append(into)
+        }
+        state.people.removeAll { $0.id == from }
+    }
+
+    private func answer(_ id: String, _ answer: ReviewAnswer) throws {
+        // Another device may have answered first.
+        guard let review = state.reviews.first(where: { $0.id == id }) else { return }
+        switch (review.question, answer) {
+        case (.edits(let photo, let options, _), .useEdit(let version)) where options.contains(version):
+            try edit([photo]) { $0.shownEdit = version }
+        case (.edits(let photo, _, let combined?), .combineEdits):
+            let version = PhotoEdit(id: UUID().uuidString, steps: combined, author: here)
+            try edit([photo]) {
+                $0.edits.append(version)
+                $0.shownEdit = version.id
+            }
+        case (.edits(let photo, let options, _), .keepBothEdits):
+            guard var copy = state.photos.first(where: { $0.id == photo }) else { throw LibraryError.notFound }
+            copy = copy.copy(id: "photo:\(UUID().uuidString)")
+            copy.shownEdit = options.first { $0 != copy.shownEdit }
+            pictures[copy.id] = pictures[photo]
+            state.photos.append(copy)
+            for index in state.albums.indices {
+                if let place = state.albums[index].photos.firstIndex(of: photo) {
+                    state.albums[index].photos.insert(copy.id, at: place + 1)
+                }
+            }
+        case (.details(let photo, let options), .useDetails(let taken, let place, let caption)):
+            try edit([photo]) {
+                if let option = options.taken.first(where: { $0.id == taken }) { $0.taken = option.value }
+                if let option = options.place.first(where: { $0.id == place }) { $0.place = option.value }
+                if let option = options.caption.first(where: { $0.id == caption }) { $0.caption = option.value }
+            }
+        case (.deleted, .keepPhoto): break
+        case (.deleted(let photo, _, _, _), .deletePhoto): try edit([photo]) { $0.trashed = Date() }
+        case (.personName(let person, let options), .useName(let name)):
+            guard let option = options.first(where: { $0.id == name }) else { throw LibraryError.notFound }
+            try editPerson(person) { $0.name = option.value }
+        case (.samePerson(let one, let other), .mergePeople): merge(other, into: one)
+        case (.samePerson, .keepPeopleApart): break
+        default: throw LibraryError.failed("That doesn’t answer this question.")
+        }
+        state.reviews.removeAll { $0.id == id }
+    }
+
+    // MARK: Devices
+
+    public func sync() async throws {
+        state.sync.phase = .syncing
+        publish()
+        try await Task.sleep(for: .seconds(1))
+        state.sync.phase = .idle
+        state.sync.lastSync = Date()
+        publish()
+    }
+
+    public func pairingCode() async throws -> PairingCode {
+        PairingCode(text: "SAMPLE-CODE", expires: Date().addingTimeInterval(600))
+    }
+
+    public func joinRequest() async throws -> JoinRequest {
+        try await Task.sleep(for: .seconds(4))
+        return JoinRequest(id: UUID().uuidString, device: "New iPhone", deviceKind: .phone, number: SampleOpener.number)
+    }
+
+    public func approve(_ request: JoinRequest) async throws {
+        state.devices.append(Device(id: request.id, name: request.device, kind: request.deviceKind, lastSeen: Date()))
+        publish()
+    }
+
+    public func decline(_ request: JoinRequest) async {}
+
+    public func removeDevice(_ id: String) async throws {
+        state.devices.removeAll { $0.id == id && !$0.isThisDevice }
+        publish()
+    }
+}
+
+/// Gives out sample libraries. Joining gives the filled one.
+public struct SampleOpener: LibraryOpener {
+    static let number = "482 913"
+    private let startsFilled: Bool
+    private let render: PictureRenderer
+
+    /// - Parameter startsFilled: Skips the first launch and opens the filled library.
+    public init(startsFilled: Bool, render: @escaping PictureRenderer) {
+        self.startsFilled = startsFilled
+        self.render = render
+    }
+
+    public func open() async throws -> (any Library)? {
+        startsFilled ? SampleLibrary(filled: true, render: render) : nil
+    }
+
+    public func newRecoveryCode() async -> String { "SAMPLE-ONLY-NOT-A-REAL-CODE" }
+
+    public func startEmpty(savedCode: String) async throws -> any Library {
+        SampleLibrary(filled: false, render: render)
+    }
+
+    public func requestToJoin(code: String) async throws -> String {
+        guard !code.isEmpty else { throw LibraryError.wrongCode }
+        return Self.number
+    }
+
+    public func confirmJoin() async throws -> any Library { SampleLibrary(filled: true, render: render) }
+    public func recover(code: String) async throws -> any Library {
+        guard !code.isEmpty else { throw LibraryError.wrongCode }
+        return SampleLibrary(filled: true, render: render)
+    }
+}

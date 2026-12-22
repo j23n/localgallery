@@ -117,6 +117,28 @@ public struct EditSteps: Hashable, Codable, Sendable {
 
     public var isEmpty: Bool { names.isEmpty }
 
+    /// Without the steps that change nothing, which would get in the way of combining.
+    public var cleaned: EditSteps {
+        var steps = self
+        if steps.angle == Angle() { steps.angle = nil }
+        if steps.crop == Crop(x: 0, y: 0, width: 1, height: 1) { steps.crop = nil }
+        if steps.light == Light() { steps.light = nil }
+        if steps.color == Color() { steps.color = nil }
+        if steps.mono?.strength == 0 { steps.mono = nil }
+        return steps
+    }
+
+    /// Turned a quarter clockwise, with the same part of the picture in the crop.
+    public var turned: EditSteps {
+        var steps = self
+        let angle = angle ?? Angle()
+        steps.angle = Angle(turns: (angle.turns + 1) % 4, degrees: angle.degrees)
+        if let crop {
+            steps.crop = Crop(x: 1 - crop.y - crop.height, y: crop.x, width: crop.height, height: crop.width)
+        }
+        return steps
+    }
+
     /// Both edits' steps in one, or nil when they differ in the same step.
     public func combined(with other: EditSteps) -> EditSteps? {
         func pick<Step: Equatable>(_ a: Step?, _ b: Step?) -> (ok: Bool, step: Step?) {

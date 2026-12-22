@@ -12,9 +12,9 @@ public protocol Library: Sendable {
     /// - Parameter edit: The version, or nil for the original.
     func picture(of photo: EntityID, edit: EditID?, size: PictureSize) async throws -> Data
 
-    /// A readable copy of the original, or of the edit's finished file. It may
-    /// have to be downloaded, so this can take a while. Call `release(_:)` when
-    /// done with it.
+    /// A readable copy of the original file, under its own name. It may have to
+    /// be downloaded, so this can take a while. Call `release(_:)` when done
+    /// with it.
     func original(of photo: EntityID) async throws -> URL
     func release(_ url: URL) async
 

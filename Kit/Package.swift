@@ -8,7 +8,7 @@ import PackageDescription
 let synckit: Package.Dependency = if let path = ProcessInfo.processInfo.environment["SYNCKIT_PATH"] {
     .package(name: "synckit", path: path)
 } else {
-    .package(url: "https://github.com/j23n/synckit.git", revision: "91b72d0")
+    .package(url: "https://github.com/j23n/synckit.git", revision: "91b72d0a30ad3f61d590a0345f81a2f6053b9a5e")
 }
 
 let package = Package(
@@ -16,6 +16,7 @@ let package = Package(
     platforms: [.iOS("26.0"), .macOS("26.0")],
     products: [
         .library(name: "GalleryModel", targets: ["GalleryModel"]),
+        .library(name: "GallerySample", targets: ["GallerySample"]),
         .library(name: "GalleryLibrary", targets: ["GalleryLibrary"]),
     ],
     dependencies: [
@@ -38,5 +39,10 @@ let package = Package(
             ]
         ),
         .testTarget(name: "GalleryLibraryTests", dependencies: ["GalleryLibrary"]),
+        // A library in memory with drawn photos, to try the screens without a
+        // real one.
+        .target(name: "GallerySample", dependencies: ["GalleryModel"], resources: [.copy("Pictures")]),
+        .testTarget(name: "GalleryModelTests", dependencies: ["GalleryModel"]),
+        .testTarget(name: "GallerySampleTests", dependencies: ["GalleryModel", "GallerySample"]),
     ]
 )

@@ -1,0 +1,86 @@
+import Foundation
+import GalleryModel
+import Testing
+
+@testable import GallerySample
+
+/// Gives back the steps instead of drawing them.
+private let render: PictureRenderer = { base, steps, _ in base.prefix(4) + Data(try steps.encoded().utf8) }
+
+private func filled() -> SampleLibrary { SampleLibrary(filled: true, render: render) }
+
+private func state(of library: SampleLibrary) async throws -> LibraryState {
+    var states = library.updates().makeAsyncIterator()
+    return try #require(await states.next())
+}
+
+@Test func everyPhotoHasAPicture() async throws {
+    let library = filled()
+    let photos = try await state(of: library).photos
+    #expect(photos.count == 28)
+    for photo in photos {
+        #expect(try await !library.picture(of: photo.id, edit: photo.shownEdit, size: .thumb).isEmpty)
+    }
+}
+
+@Test func everythingNamedExists() async throws {
+    let state = try await state(of: filled())
+    let photos = Set(state.photos.map(\.id))
+    let people = Set(state.people.map(\.id))
+    #expect(state.albums.allSatisfy { photos.isSuperset(of: $0.photos) })
+    #expect(state.photos.allSatisfy { people.isSuperset(of: $0.people) })
+    #expect(state.reviews.compactMap(\.photo).allSatisfy(photos.contains))
+}
+
+@Test func anAnswerShowsTheChosenEditAndClearsTheQuestion() async throws {
+    let library = filled()
+    try await library.perform(.answer(reviewID: "review-lake", .useEdit("lake-warm")))
+    let after = try await state(of: library)
+    #expect(after.photos.first { $0.id == "photo:lake" }?.shownEdit == "lake-warm")
+    #expect(!after.reviews.contains { $0.id == "review-lake" })
+}
+
+@Test func combiningSavesANewVersionWithBothSteps() async throws {
+    let library = filled()
+    try await library.perform(.answer(reviewID: "review-lake", .combineEdits))
+    let photo = try #require(await state(of: library).photos.first { $0.id == "photo:lake" })
+    #expect(photo.edits.count == 3)
+    #expect(photo.shown?.steps?.names == [.crop, .light, .color, .mono])
+}
+
+@Test func keepingBothMakesASecondPhotoWithTheOtherEdit() async throws {
+    let library = filled()
+    try await library.perform(.answer(reviewID: "review-lake", .keepBothEdits))
+    let after = try await state(of: library)
+    #expect(after.photos.count == 29)
+    #expect(
+        after.photos.filter { $0.name == "IMG_4814.JPG" }.compactMap(\.shownEdit).sorted() == [
+            "lake-mono", "lake-warm",
+        ])
+    #expect(after.albums.first { $0.id == "album:eibsee" }?.photos.count == 6)
+}
+
+@Test func mergingPeopleMovesTheirPhotos() async throws {
+    let library = filled()
+    try await library.perform(.answer(reviewID: "review-jonas", .mergePeople))
+    let after = try await state(of: library)
+    #expect(!after.people.contains { $0.id == "person:jonas-2" })
+    #expect(after.photos.filter { $0.people.contains("person:jonas") }.count == 2)
+}
+
+@Test func deletedPhotosStayUntilErased() async throws {
+    let library = filled()
+    try await library.perform(.trash(["photo:lake"]))
+    #expect(try await state(of: library).photos.first { $0.id == "photo:lake" }?.trashed != nil)
+    try await library.perform(.erase(["photo:lake"]))
+    let after = try await state(of: library)
+    #expect(!after.photos.contains { $0.id == "photo:lake" })
+    #expect(!after.reviews.contains { $0.id == "review-lake" })
+}
+
+@Test func aFolderCannotGoIntoItself() async throws {
+    let library = filled()
+    await #expect(throws: LibraryError.self) {
+        try await library.perform(.moveAlbum("album:trips", parent: "album:trips"))
+    }
+}

@@ -157,6 +157,21 @@ import Testing
         #expect(try await SyncedLibraryOpener(configuration).open() != nil)
     }
 
+    @Test func worksOffline() async throws {
+        let world = try World(), connection = TestConnection()
+        let opener = SyncedLibraryOpener(.test(profile: "main", home: world.folder, store: world.folder.appendingPathComponent("store"), connection: connection,
+                                               deviceName: "Mac", deviceKind: .mac, reader: TextReader(), renderer: { base, _, _ in base }))
+        let mac = try await opener.startEmpty(savedCode: opener.newRecoveryCode()) as! SyncedLibrary
+        connection.isOn = false
+        #expect(try await mac.add(world.file("a.jpg", "photo a")).added.count == 1)
+        await #expect(throws: LibraryError.self) { try await mac.sync() }
+        connection.isOn = true
+        try await mac.sync()
+        #expect(await mac.state().sync.phase == .idle)
+        #expect(await mac.state().photos.count == 1)
+        await mac.close()
+    }
+
     @Test func recovers() async throws {
         let world = try World(), first = SyncedLibraryOpener(world.configuration("Mac")), code = await first.newRecoveryCode()
         let mac = try await first.startEmpty(savedCode: code) as! SyncedLibrary

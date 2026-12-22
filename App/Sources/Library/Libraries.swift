@@ -19,9 +19,12 @@ import GallerySample
 enum Libraries {
     static var profile: String { UserDefaults.standard.string(forKey: "profile") ?? "main" }
 
+    /// Takes this device offline, to try out conflicts. The samples don't use it.
+    static let connection = TestConnection()
+
     static func opener() -> any LibraryOpener {
         switch UserDefaults.standard.string(forKey: "library") {
-        case "sample": SampleOpener(startsFilled: true, render: Renderer.jpeg)
+        case "sample": sample()
         case "sample-new": SampleOpener(startsFilled: false, render: Renderer.jpeg)
         default: SyncedLibraryOpener(test)
         }
@@ -42,8 +45,8 @@ enum Libraries {
         #endif
         let store = UserDefaults.standard.string(forKey: "store").map { URL(filePath: $0, directoryHint: .isDirectory) }
         return .test(
-            profile: profile, home: home, store: store ?? shared, deviceName: deviceName, deviceKind: deviceKind,
-            reader: SystemMediaReader(), renderer: Renderer.jpeg)
+            profile: profile, home: home, store: store ?? shared, connection: connection, deviceName: deviceName,
+            deviceKind: deviceKind, reader: SystemMediaReader(), renderer: Renderer.jpeg)
     }
 
     private static var deviceName: String {
@@ -57,9 +60,9 @@ enum Libraries {
 
     private static var deviceKind: Device.Kind {
         #if os(macOS)
-            .mac
+            return .mac
         #else
-            UIDevice.current.userInterfaceIdiom == .pad ? .pad : .phone
+            return UIDevice.current.userInterfaceIdiom == .pad ? .pad : .phone
         #endif
     }
 }

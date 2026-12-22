@@ -19,7 +19,7 @@ public struct KeychainSecrets: SecretStore {
 
     /// The Mac has two Keychains. The one that iOS has too needs an app that's
     /// signed with a team, so a build without one uses the login Keychain.
-    private func query(_ name: String, isLogin: Bool) -> [CFString: Any] {
+    private func item(_ name: String, isLogin: Bool) -> [CFString: Any] {
         [kSecClass: kSecClassGenericPassword, kSecAttrService: service, kSecAttrAccount: name, kSecUseDataProtectionKeychain: !isLogin]
     }
 
@@ -34,7 +34,7 @@ public struct KeychainSecrets: SecretStore {
     public func read(_ name: String) throws -> Data? {
         var result: CFTypeRef?
         let status = run { isLogin in
-            var query = query(name, isLogin: isLogin)
+            var query = item(name, isLogin: isLogin)
             query[kSecReturnData] = true
             return SecItemCopyMatching(query as CFDictionary, &result)
         }
@@ -45,19 +45,19 @@ public struct KeychainSecrets: SecretStore {
 
     public func write(_ name: String, _ data: Data) throws {
         let status = run { isLogin in
-            let query = query(name, isLogin: isLogin)
+            let query = item(name, isLogin: isLogin)
             let status = SecItemUpdate(query as CFDictionary, [kSecValueData: data] as CFDictionary)
             guard status == errSecItemNotFound else { return status }
-            var item = query
-            item[kSecValueData] = data
-            if !isLogin { item[kSecAttrAccessible] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly }
-            return SecItemAdd(item as CFDictionary, nil)
+            var new = query
+            new[kSecValueData] = data
+            if !isLogin { new[kSecAttrAccessible] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly }
+            return SecItemAdd(new as CFDictionary, nil)
         }
         guard status == errSecSuccess else { throw Failure(status: status) }
     }
 
     public func remove(_ name: String) throws {
-        let status = run { SecItemDelete(query(name, isLogin: $0) as CFDictionary) }
+        let status = run { SecItemDelete(item(name, isLogin: $0) as CFDictionary) }
         guard status == errSecSuccess || status == errSecItemNotFound else { throw Failure(status: status) }
     }
 }

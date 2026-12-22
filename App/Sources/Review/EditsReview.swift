@@ -1,7 +1,8 @@
 import GalleryModel
 import SwiftUI
 
-/// Two edits of one photo: side by side in a wide window, one at a time in a narrow one.
+/// Two edits of one photo, or an edit and the original: side by side in a wide
+/// window, one at a time in a narrow one.
 struct EditsReview: View {
     fileprivate enum Choice: Hashable {
         case edit(EditID)
@@ -23,12 +24,12 @@ struct EditsReview: View {
                         picture(choice).frame(height: 300).frame(maxWidth: .infinity)
                             .background(.black, in: .rect(cornerRadius: Design.cardRadius))
                             .clipShape(.rect(cornerRadius: Design.cardRadius))
-                        ForEach(edits) { edit in row(.edit(edit.id)) }
+                        ForEach(versions, id: \.self) { id in row(.edit(id)) }
                         if combined != nil { row(.combined) }
                     } else {
                         Text(photo.name).font(.subheadline).foregroundStyle(Design.ink2)
                         HStack(alignment: .top, spacing: 14) {
-                            ForEach(edits) { edit in large(edit) }
+                            ForEach(versions, id: \.self) { id in large(id) }
                         }
                         if combined != nil { row(.combined) }
                     }
@@ -43,23 +44,33 @@ struct EditsReview: View {
         }
     }
 
-    private var edits: [PhotoEdit] {
-        options.compactMap { id in photo.edits.first { $0.id == id } }
+    private var edits: [PhotoEdit] { versions.compactMap(edit) }
+
+    /// The options that can be shown: the photo's edits, and the original.
+    private var versions: [EditID] {
+        options.filter { $0 == PhotoEdit.original || edit($0) != nil }
     }
 
+    private var shown: EditID { photo.shownEdit ?? PhotoEdit.original }
+
+    private func edit(_ id: EditID) -> PhotoEdit? { photo.edits.first { $0.id == id } }
+
     private var choice: Choice {
-        picked ?? .edit(options.first { $0 == photo.shownEdit } ?? options.first ?? "")
+        picked ?? .edit(versions.first { $0 == shown } ?? versions.first ?? PhotoEdit.original)
     }
 
     private var main: String {
         switch choice {
         case .combined: "Combine Both"
-        case .edit(let id): "Keep \(edits.first { $0.id == id }.map(name) ?? "This Edit")"
+        case .edit(let id): "Keep \(edit(id).map(name) ?? "the Original")"
         }
     }
 
     private var whyNot: String {
-        edits.contains { $0.steps == nil }
+        if versions.contains(PhotoEdit.original) {
+            return "One device went back to the original while another edited it."
+        }
+        return edits.contains { $0.steps == nil }
             ? "One of them came in as a finished picture, so the two can’t be combined."
             : "Both changed the same thing, so the two can’t be combined."
     }
@@ -73,25 +84,27 @@ struct EditsReview: View {
     @ViewBuilder private func picture(_ choice: Choice) -> some View {
         switch choice {
         case .edit(let id):
-            PictureView(key: PictureKey(photo.id, edit: id, size: .preview), contentMode: .fit, placeholder: .thumb)
+            PictureView(
+                key: PictureKey(photo.id, edit: id == PhotoEdit.original ? nil : id, size: .preview),
+                contentMode: .fit, placeholder: .thumb)
         case .combined:
             if let combined { CombinedPicture(photo: photo, steps: combined, base: edits.first?.base) }
         }
     }
 
-    private func large(_ edit: PhotoEdit) -> some View {
-        let isOn = choice == .edit(edit.id)
+    private func large(_ id: EditID) -> some View {
+        let isOn = choice == .edit(id)
         return Button {
-            picked = .edit(edit.id)
+            picked = .edit(id)
         } label: {
             VStack(alignment: .leading, spacing: 10) {
                 Color.clear
                     .aspectRatio(4 / 3, contentMode: .fit)
-                    .overlay { picture(.edit(edit.id)) }
+                    .overlay { picture(.edit(id)) }
                     .background(Design.grouped)
                     .clipShape(.rect(cornerRadius: 10))
                 HStack(alignment: .top) {
-                    texts(.edit(edit.id))
+                    texts(.edit(id))
                     Spacer(minLength: 0)
                     ChoiceMark(isOn: isOn)
                 }
@@ -129,15 +142,17 @@ struct EditsReview: View {
         VStack(alignment: .leading, spacing: 3) {
             switch choice {
             case .edit(let id):
-                if let edit = edits.first(where: { $0.id == id }) {
-                    HStack(spacing: 6) {
-                        Text(name(edit)).font(.subheadline.weight(.semibold))
-                        if id == photo.shownEdit {
-                            Text("Showing now").font(.caption.weight(.medium)).foregroundStyle(Design.accentText)
-                        }
+                HStack(spacing: 6) {
+                    Text(edit(id).map(name) ?? "Original").font(.subheadline.weight(.semibold))
+                    if id == shown {
+                        Text("Showing now").font(.caption.weight(.medium)).foregroundStyle(Design.accentText)
                     }
+                }
+                if let edit = edit(id) {
                     Text(Words.steps(edit)).font(.subheadline)
                     Text(Words.when(edit.author.date)).font(.caption).foregroundStyle(Design.ink2)
+                } else {
+                    Text("As it was imported").font(.subheadline)
                 }
             case .combined:
                 Text("Combine both").font(.subheadline.weight(.semibold))

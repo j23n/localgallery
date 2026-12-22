@@ -219,7 +219,7 @@ public actor SampleLibrary: Library {
         guard let review = state.reviews.first(where: { $0.id == id }) else { return }
         switch (review.question, answer) {
         case (.edits(let photo, let options, _), .useEdit(let version)) where options.contains(version):
-            try edit([photo]) { $0.shownEdit = version }
+            try edit([photo]) { $0.shownEdit = version == PhotoEdit.original ? nil : version }
         case (.edits(let photo, _, let combined?), .combineEdits):
             let version = PhotoEdit(id: UUID().uuidString, steps: combined, author: here)
             try edit([photo]) {
@@ -229,7 +229,8 @@ public actor SampleLibrary: Library {
         case (.edits(let photo, let options, _), .keepBothEdits):
             guard var copy = state.photos.first(where: { $0.id == photo }) else { throw LibraryError.notFound }
             copy = copy.copy(id: "photo:\(UUID().uuidString)")
-            copy.shownEdit = options.first { $0 != copy.shownEdit }
+            let other = options.first { $0 != copy.shownEdit ?? PhotoEdit.original }
+            copy.shownEdit = other == PhotoEdit.original ? nil : other
             pictures[copy.id] = pictures[photo]
             state.photos.append(copy)
             for index in state.albums.indices {

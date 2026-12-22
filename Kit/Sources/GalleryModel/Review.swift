@@ -5,7 +5,8 @@ import Foundation
 /// answer clears the question everywhere.
 public struct Review: Identifiable, Hashable, Sendable {
     public enum Question: Hashable, Sendable {
-        /// Different edits of one photo. `combined` has both edits' steps when
+        /// Different edits of one photo, or an edit and `PhotoEdit.original`
+        /// when a device went back to it. `combined` has both edits' steps when
         /// they can go together.
         case edits(photo: EntityID, options: [EditID], combined: EditSteps?)
         /// Different dates, places or captions. A field without a question has no options.

@@ -2,6 +2,9 @@ import Foundation
 
 /// One saved version of a photo.
 public struct PhotoEdit: Identifiable, Hashable, Sendable {
+    /// Stands for the original among a review's options. It's no entry in `Photo.edits`.
+    public static let original: EditID = "original"
+
     public let id: EditID
     /// Nil for a finished picture from another app, which has no steps. It can
     /// be shown or edited further, but not combined or adjusted.

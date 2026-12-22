@@ -262,9 +262,11 @@ fn a_second_run_is_a_no_op_and_hits_the_detection_cache() {
     let first = f.run();
     let before = f.engine.library_stats().unwrap();
 
-    // `done` rows are not claimable, so re-running needs the queue reset. The
-    // faces survive it, which is the point of splitting the tables.
-    f.engine.reset_queue().unwrap();
+    // `done` rows are not claimable, so re-running needs an empty queue. This
+    // clears the queue table alone: the engine's own `reset_queue` also forces
+    // the next run to detect again. The faces survive it, which is the point of
+    // splitting the tables.
+    f.engine.cache().face_reset_queue().unwrap();
     f.enqueue_all(PHOTOS);
     let second = f.run();
 
@@ -278,6 +280,30 @@ fn a_second_run_is_a_no_op_and_hits_the_detection_cache() {
     assert_eq!(second.faces_assigned, 0, "faces were re-clustered");
     assert_eq!(second.clusters_created, 0);
     assert_eq!(f.engine.library_stats().unwrap(), before);
+}
+
+/// The engine's `reset_queue` is the app's "scan again": every photo goes
+/// through the detector once more, and the result is the same set of faces.
+#[test]
+fn a_reset_queue_makes_the_next_run_detect_again() {
+    let f = Fixture::new();
+    f.enqueue_all(PHOTOS);
+    let first = f.run();
+    let before = f.engine.library_stats().unwrap();
+
+    f.engine.reset_queue().unwrap();
+    f.enqueue_all(PHOTOS);
+    let second = f.run();
+
+    assert_eq!(second.processed, PHOTOS.len());
+    assert_eq!(second.cache_hits, 0, "the reset did not force detection");
+    assert_eq!(second.faces_found, first.faces_found);
+    assert_eq!(f.engine.library_stats().unwrap().faces, before.faces);
+
+    // The force lasts for one run.
+    f.engine.cache().face_reset_queue().unwrap();
+    f.enqueue_all(PHOTOS);
+    assert_eq!(f.run().cache_hits, PHOTOS.len());
 }
 
 /// Two copies of one photo share the detection and the embedding, and cost one

@@ -67,7 +67,7 @@ extension View {
     }
 
     /// A short title in the bar on iPhone; the Mac shows it in the window anyway.
-    func inlineTitle() -> some View {
+    @ViewBuilder func inlineTitle() -> some View {
         #if os(iOS)
             navigationBarTitleDisplayMode(.inline)
         #else
@@ -76,7 +76,7 @@ extension View {
     }
 
     /// Hides the tab bar under a photo on iPhone.
-    func withoutTabBar() -> some View {
+    @ViewBuilder func withoutTabBar() -> some View {
         #if os(iOS)
             toolbarVisibility(.hidden, for: .tabBar)
         #else

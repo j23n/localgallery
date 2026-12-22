@@ -7,12 +7,17 @@ import ImageIO
 /// Applies an edit's steps with Core Image. The editor, the comparisons and the
 /// library's own thumbnails all go through here, so they look the same.
 enum Renderer {
-    private static let context = CIContext(options: [.cacheIntermediates: false])
+    /// Many threads can draw with one context at a time.
+    private struct Shared: @unchecked Sendable { let context = CIContext(options: [.cacheIntermediates: false]) }
+    private static let shared = Shared()
+    private static var context: CIContext { shared.context }
 
     static let jpeg: PictureRenderer = { base, steps, longestSide in
-        guard let image = image(from: base) else { throw LibraryError.failed("This picture can’t be read.") }
+        guard let image = Renderer.image(from: base) else { throw LibraryError.failed("This picture can’t be read.") }
         let result = apply(steps, to: image, longestSide: longestSide)
-        let space = image.colorSpace ?? CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
+        // A JPEG in gray would lose what the steps color.
+        let own = image.colorSpace.flatMap { $0.model == .rgb ? $0 : nil }
+        let space = own ?? CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
         let quality = CIImageRepresentationOption(rawValue: kCGImageDestinationLossyCompressionQuality as String)
         guard let data = context.jpegRepresentation(of: result, colorSpace: space, options: [quality: 0.85]) else {
             throw LibraryError.failed("This edit can’t be drawn.")

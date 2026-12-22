@@ -9,7 +9,7 @@ struct PhotosView: View {
 
     var body: some View {
         PhotoGrid(
-            blocks: library.index.months.map { .init(id: $0.id, title: Words.month($0), photos: $0.photos) },
+            blocks: library.index.months.map { GridBlock(id: $0.id, title: Words.month($0), photos: $0.photos) },
             source: .all, selection: $selection
         ) {}
         .overlay {
@@ -34,7 +34,7 @@ struct SourceView: View {
 
     var body: some View {
         let photos = library.photos(in: source)
-        PhotoGrid(blocks: [.init(id: "all", title: nil, photos: photos)], source: source, selection: $selection) {
+        PhotoGrid(blocks: [GridBlock(id: "all", title: nil, photos: photos)], source: source, selection: $selection) {
             if source == .trashed, !photos.isEmpty {
                 Text("Photos stay here for 30 days. Then they’re erased from all your devices.")
                     .font(.callout)
@@ -93,7 +93,7 @@ struct SearchView: View {
         let query = text.trimmingCharacters(in: .whitespaces)
         let photos = query.isEmpty ? [] : library.photos(in: .search(query))
         PhotoGrid(
-            blocks: [.init(id: "found", title: nil, photos: photos)], source: .search(query), selection: $selection
+            blocks: [GridBlock(id: "found", title: nil, photos: photos)], source: .search(query), selection: $selection
         ) {}
         .overlay {
             if query.isEmpty {

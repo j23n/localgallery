@@ -11,7 +11,6 @@ options:
 settings:
   base:
     SWIFT_VERSION: "6.0"
-    SWIFT_TREAT_WARNINGS_AS_ERRORS: NO
 
 packages:
   Kit:
@@ -73,5 +72,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.j23n.localgallery.next.tests
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/LocalGallery.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/LocalGallery
+        BUNDLE_LOADER: $(TEST_HOST)
         GENERATE_INFOPLIST_FILE: YES
         "CODE_SIGN_IDENTITY[sdk=macosx*]": "-"

@@ -1,21 +1,22 @@
 import GalleryModel
 import SwiftUI
 
+/// Photos under one title.
+struct GridBlock: Identifiable {
+    let id: String
+    var title: String?
+    var photos: [Photo]
+}
+
 /// A scrolling grid of photos, in months or as one block.
 struct PhotoGrid<Header: View>: View {
-    struct Block: Identifiable {
-        let id: String
-        var title: String?
-        var photos: [Photo]
-    }
-
-    let blocks: [Block]
+    let blocks: [GridBlock]
     let source: PhotoSource
     /// Nil opens a photo; otherwise a tap picks it.
     @Binding var selection: Set<EntityID>?
     @ViewBuilder var header: Header
 
-    @AppStorage("gridCell") private var cell = Self.standardCell
+    @AppStorage("gridCell") private var cell: Double = PhotoCell.standard
     @State private var cellAtStart: Double?
 
     var body: some View {
@@ -37,7 +38,7 @@ struct PhotoGrid<Header: View>: View {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: cell), spacing: 3)], spacing: 3) {
                         ForEach(block.photos) { photo in item(photo) }
                     }
-                    .padding(.horizontal, Self.margin)
+                    .padding(.horizontal, PhotoCell.margin)
                 }
             }
             .padding(.bottom, 24)
@@ -80,14 +81,6 @@ struct PhotoGrid<Header: View>: View {
                 .buttonStyle(.plain)
         }
     }
-
-    #if os(macOS)
-        private static var standardCell: Double { 150 }
-        private static var margin: CGFloat { 16 }
-    #else
-        private static var standardCell: Double { 110 }
-        private static var margin: CGFloat { 0 }
-    #endif
 }
 
 private struct GridCell: View {
@@ -129,4 +122,15 @@ private struct GridCell: View {
         if photo.isFavorite { parts.append("favorite") }
         return parts.joined(separator: ", ")
     }
+}
+
+/// How large the grid's cells are until someone pinches it.
+private enum PhotoCell {
+    #if os(macOS)
+        static let standard: Double = 150
+        static let margin: CGFloat = 16
+    #else
+        static let standard: Double = 110
+        static let margin: CGFloat = 0
+    #endif
 }

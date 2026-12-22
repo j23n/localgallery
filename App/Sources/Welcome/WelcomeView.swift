@@ -187,7 +187,7 @@ private struct JoinView: View {
 
     private func confirm() { run { app.show(try await app.opener.confirmJoin()) } }
 
-    private func run(_ work: @escaping () async throws -> Void) {
+    private func run(_ work: @escaping @MainActor () async throws -> Void) {
         guard !isWaiting else { return }
         isWaiting = true
         failure = nil

@@ -27,7 +27,6 @@ struct LibraryView: View {
     @State private var section = Launch.section ?? .collections
 
     var body: some View {
-        @Bindable var library = library
         TabView(selection: $section) {
             if width == .compact {
                 Tab("Albums", systemImage: "folder", value: Section.albums) {

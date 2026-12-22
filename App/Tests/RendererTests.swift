@@ -5,12 +5,12 @@ import Testing
 @testable import LocalGallery
 
 /// A picture with a red left half and a blue right half, 40 by 20.
-private let halves: CIImage = {
+private var halves: CIImage {
     let red = CIImage(color: CIColor(red: 1, green: 0, blue: 0)).cropped(to: CGRect(x: 0, y: 0, width: 20, height: 20))
     let blue = CIImage(color: CIColor(red: 0, green: 0, blue: 1)).cropped(
         to: CGRect(x: 20, y: 0, width: 20, height: 20))
     return red.composited(over: blue)
-}()
+}
 
 private struct Pixel: Equatable {
     var red, green, blue: Int

@@ -12,7 +12,7 @@ struct CollectionsView: View {
                 if !library.state.reviews.isEmpty { reviews }
                 if library.isLoaded, library.state.photos.isEmpty { EmptyLibrary().padding(.top, 40) }
                 if !recent.isEmpty {
-                    row("Recent Days", link: nil) {
+                    row("Recent Months", link: nil) {
                         ForEach(recent) { month in
                             NavigationLink(value: Route.photo(month.photos[0].id, .all)) { MonthCard(month: month) }
                         }

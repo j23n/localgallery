@@ -9,7 +9,6 @@ members = [
     "gallery-memories",
     "gallery-ml",
     "gallery-geo",
-    "gallery-session",
     "gallery-ffi",
     "uniffi-bindgen",
 ]

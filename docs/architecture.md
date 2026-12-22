@@ -18,7 +18,6 @@ core/                  Cargo workspace — engines and XMP
   gallery-memories     memory selection and 7-day horizon
   gallery-ml           tagging, faces, HEIC software decode, cache DB
   gallery-geo          Nominatim reverse geocode + haversine cache
-  gallery-session      shared Scan Photos order, pack roots, Places, mute
   gallery-ffi          UniFFI surface
 scripts/               build_core.sh, prepare_pack.sh, model-pack builder
 ```

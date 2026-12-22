@@ -462,7 +462,6 @@ dependencies = [
  "gallery-ml",
  "gallery-model",
  "gallery-scan",
- "gallery-session",
  "gallery-vfs",
  "tempfile",
  "uniffi",
@@ -552,20 +551,6 @@ dependencies = [
  "serde_json",
  "tempfile",
  "unicode-normalization",
-]
-
-[[package]]
-name = "gallery-session"
-version = "0.1.0"
-dependencies = [
- "gallery-geo",
- "gallery-meta",
- "gallery-ml",
- "gallery-model",
- "gallery-vfs",
- "serde",
- "serde_json",
- "tempfile",
 ]
 
 [[package]]

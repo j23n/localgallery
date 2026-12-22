@@ -1,0 +1,57 @@
+# Builds the throwaway app in prototypes/photos-import and runs its tests. It needs the macOS 27
+# SDK, which only the xcode-27 image has.
+name: Photos import probe
+
+on:
+  pull_request:
+    paths:
+      - prototypes/photos-import/**
+      - .github/workflows/photos-import-probe.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: photos-import-probe-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash --noprofile --norc -euo pipefail {0}
+
+jobs:
+  build:
+    name: Build and test
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+
+      - name: Install XcodeGen
+        run: /bin/bash scripts/install_xcodegen.sh
+
+      - name: Generate the project
+        working-directory: prototypes/photos-import
+        run: xcodegen
+
+      - name: Test on the Mac
+        working-directory: prototypes/photos-import
+        run: |
+          sw_vers
+          xcodebuild -version
+          xcodebuild test -project PhotosImportProbe.xcodeproj -scheme ProbeMac -destination platform=macOS -derivedDataPath DerivedData
+
+      - name: Check the sandbox
+        working-directory: prototypes/photos-import
+        run: |
+          app=DerivedData/Build/Products/Debug/PhotosImportProbe.app
+          codesign -d --entitlements - --xml "$app" | plutil -convert xml1 -o - - | tee entitlements.xml
+          grep -q com.apple.security.app-sandbox entitlements.xml
+          if grep com.apple.security.network entitlements.xml; then exit 1; fi
+
+      - name: Build for iPhone
+        working-directory: prototypes/photos-import
+        run: >-
+          xcodebuild build -project PhotosImportProbe.xcodeproj -scheme ProbePhone
+          -destination generic/platform=iOS -derivedDataPath DerivedData CODE_SIGNING_ALLOWED=NO

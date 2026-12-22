@@ -1,3 +1,4 @@
+import GalleryLibrary
 import GalleryModel
 import SwiftUI
 
@@ -21,9 +22,11 @@ import SwiftUI
 
 /// How sync is doing, and the devices that have the library.
 struct SyncView: View {
+    @Environment(AppModel.self) private var app
     @Environment(LibraryModel.self) private var library
     @State private var isAdding = false
     @State private var removing: Device?
+    @State private var isConnected = Libraries.connection.isOn
 
     var body: some View {
         Form {
@@ -69,6 +72,19 @@ struct SyncView: View {
                 Text("Devices")
             } footer: {
                 Text("Your library is encrypted. Only these devices can open it.")
+            }
+            if app.opener is SyncedLibraryOpener {
+                Section {
+                    Toggle("Connected to the other devices", isOn: $isConnected)
+                        .onChange(of: isConnected) {
+                            Libraries.connection.isOn = isConnected
+                            if isConnected { library.sync() }
+                        }
+                } header: {
+                    Text("For testing")
+                } footer: {
+                    Text("Turn it off on two devices, change one photo on both, and turn it on again to get a conflict.")
+                }
             }
         }
         .formStyle(.grouped)

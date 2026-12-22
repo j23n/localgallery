@@ -80,7 +80,7 @@ enum IdentifierCheck {
         for start in stride(from: 0, to: identifiers.count, by: 500) {
             let part = Array(identifiers[start..<min(start + 500, identifiers.count)])
             for (local, cloud) in PHPhotoLibrary.shared().cloudIdentifierMappings(forLocalIdentifiers: part) {
-                if let cloud = try? cloud.get() { result[local] = Digest.of(cloud.stringValue) }
+                if let cloud = try? cloud.get() { result[local] = Digest.of(cloud.archivalStringValue) }
             }
         }
         return result

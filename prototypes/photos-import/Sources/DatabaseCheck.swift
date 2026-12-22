@@ -75,6 +75,8 @@ enum DatabaseCheck {
             ("Of those, with a position and size", "SELECT COUNT(*) \(faces) AND ZDETECTEDFACE.ZSIZE > 0 AND ZDETECTEDFACE.ZCENTERX > 0"),
             ("Photos with a named person", "SELECT COUNT(DISTINCT ZASSET.Z_PK) \(faces)"),
             ("With a title", "SELECT COUNT(*) \(attributes) WHERE ZASSET.ZTRASHEDSTATE = 0 AND A.ZTITLE <> ''"),
+            // PhotoKit gives this out only from macOS 27.3.
+            ("With a time zone", "SELECT COUNT(*) \(attributes) WHERE ZASSET.ZTRASHEDSTATE = 0 AND A.ZTIMEZONENAME <> ''"),
         ]
         // PhotoKit leaves some photos out, such as hidden ones. So count what
         // the scanned photos have, to compare like with like.

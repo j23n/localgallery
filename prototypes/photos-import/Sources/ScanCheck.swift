@@ -43,7 +43,7 @@ enum ScanCheck {
 
     private struct Counts {
         var videos = 0, live = 0, edited = 0, hidden = 0, favorites = 0, bursts = 0
-        var withKeywords = 0, keywordLinks = 0, withCaption = 0, withTimeZone = 0, withFilename = 0, withLocation = 0
+        var withKeywords = 0, keywordLinks = 0, withCaption = 0, withFilename = 0, withLocation = 0
         var distinctKeywords: Set<String> = []
         var files: [Int: (count: Int, unknown: Int, bytes: Int64)] = [:]
         var withoutFiles = 0
@@ -63,7 +63,6 @@ enum ScanCheck {
             keywordLinks += keywords.count
             distinctKeywords.formUnion(keywords)
             if metadata.caption?.isEmpty == false { withCaption += 1 }
-            if metadata.timeZone != nil { withTimeZone += 1 }
             if metadata.originalFilename != nil { withFilename += 1 }
 
             let resources = PHAssetResource.assetResources(for: asset)
@@ -89,7 +88,6 @@ enum ScanCheck {
             section.add("Keywords on photos, all together", keywordLinks)
             section.add("Different keywords", distinctKeywords.count)
             section.add("With a caption", withCaption)
-            section.add("With a time zone", withTimeZone)
             section.add("With a file name", withFilename)
             section.add("Without any file", withoutFiles)
             for (type, entry) in files.sorted(by: { $0.key < $1.key }) {

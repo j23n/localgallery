@@ -40,6 +40,15 @@ struct FacePrints: Sendable {
     /// the person turns finding on, because it's forgotten when they turn it off.
     static func round(_ token: String) -> String { "\(version)/\(token)" }
 
+    /// Whether what's from one round is as good as what's from another: it's
+    /// since the same yes, and from the same models or newer ones. A device
+    /// with an older app leaves alone what a newer one saw.
+    static func covers(_ one: String, _ other: String) -> Bool {
+        let one = one.split(separator: "/"), other = other.split(separator: "/")
+        guard one.count == 2, other.count == 2, one[1] == other[1], let new = Int(one[0]), let old = Int(other[0]) else { return false }
+        return new >= old
+    }
+
     init?(_ document: Document) {
         guard let photo = document.string("photo"), let round = document.string("round") else { return nil }
         self.photo = photo
@@ -126,10 +135,11 @@ extension SyncedLibrary {
     /// off, or it's from an earlier round and there's a newer one.
     func dropOldPrints() async throws {
         guard let token = catalog.library.faceRound else { return }
-        let round = token.isEmpty ? nil : FacePrints.round(token)
+        let round = FacePrints.round(token)
         let known = Set(catalog.prints.values.filter { $0.round == round }.map(\.photo))
         let old = catalog.prints.filter { _, prints in
-            prints.round != round && (token.isEmpty || known.contains(prints.photo) || !prints.round.hasSuffix("/" + token))
+            if token.isEmpty || !prints.round.hasSuffix("/" + token) { return true }
+            return known.contains(prints.photo) && !FacePrints.covers(prints.round, round)
         }.keys.compactMap { DocumentID($0) }
         guard !old.isEmpty else { return }
         try await engine.edit([], deleting: old)

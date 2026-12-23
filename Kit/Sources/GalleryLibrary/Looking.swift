@@ -14,8 +14,9 @@ extension SyncedLibrary {
     /// - Parameter entry: nil for a new photo.
     private func wants(_ entry: PhotoEntry?) -> (tags: Bool, faces: Bool) {
         let isImage = entry?.photo.kind != .video
+        let isSeen = faceRound.map { round in entry?.faced.map { FacePrints.covers($0, round) } ?? false } ?? true
         return (configuration.tagger != nil && catalog.library.findsTags && (entry?.tagged ?? 0) < Tags.version,
-                configuration.faceFinder != nil && faceRound != nil && entry?.faced != faceRound && isImage)
+                configuration.faceFinder != nil && !isSeen && isImage)
     }
 
     /// - Parameter entry: nil for a new photo.

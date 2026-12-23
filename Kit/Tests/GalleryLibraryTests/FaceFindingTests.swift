@@ -155,6 +155,28 @@ final class TextFinder: FaceFinder, @unchecked Sendable {
         #expect(await names(phone).values.filter { $0 == ["Ada"] }.count == 3)
     }
 
+    @Test func anOlderAppLeavesWhatANewerOneSaw() async throws {
+        let finder = TextFinder(), mac = try await first(finder)
+        try await mac.perform(.setFindsFaces(true))
+        try await add(mac, "ada:1")
+        let id = try #require(await mac.state().photos.first?.id), looks = finder.count
+        let token = try #require(await mac.catalog.library.faceRound), print = TextFinder.print("ada", 1)
+        // As a newer app on another device writes it.
+        let photo = try #require(DocumentID(id)), prints = try #require(DocumentID.random(kind: Layout.prints))
+        let newer = "\(FacePrints.version + 1)/\(token)"
+        let steps: [SyncedLibrary.Step] = [
+            (photo, { @Sendable in try $0.put(FacePrints.field, newer) }),
+            (prints, { @Sendable in try FacePrints.write(["one": print], of: id, round: newer, to: $0) }),
+        ]
+        try await mac.engine.edit(steps)
+        try await mac.refresh([photo, prints])
+        try await mac.dropOldPrints()
+        await rest(mac)
+        #expect(finder.count == looks)
+        #expect(await mac.catalog.prints[prints.description]?.round == newer)
+        #expect(FacePrints.covers("2/a", "1/a") && !FacePrints.covers("1/a", "2/a") && !FacePrints.covers("2/b", "1/a"))
+    }
+
     @Test func anErasedPhotoTakesItsFacesAlong() async throws {
         let mac = try await first()
         try await mac.perform(.setFindsFaces(true))

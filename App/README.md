@@ -27,7 +27,7 @@ The script can do more:
 2. **Add the second device.** On the Mac, open *LocalGallery > Settings* and choose *Add a Device*. On the second device, choose *Join from another device* and enter the code. Check that both show the same number, and approve it on both. The photos appear after a few seconds.
 3. **Make a conflict.** Open *Sync and Devices* on both and turn off *Connected to the other devices*. Edit the same photo on both, such as a crop on one and black and white on the other. Turn the switch on again on both. The question appears on both, and one answer settles it everywhere.
 
-Other conflicts to try: a different date or caption on each device, or a photo deleted on one and edited on the other.
+Other conflicts to try: a different date or caption on each device, a photo deleted on one and edited on the other, or one erased from *Recently Deleted* on one and restored on the other.
 
 ## Try it with iCloud
 

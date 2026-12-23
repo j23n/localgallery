@@ -24,8 +24,10 @@ public actor SampleLibrary: Library {
     }
 
     /// - Parameter filled: With the drawn photos, or empty.
-    public init(filled: Bool, render: @escaping PictureRenderer) {
-        self.init(content: filled ? .drawn() : .empty(), render: render)
+    public init(filled: Bool, notices: [SyncNotice] = [], render: @escaping PictureRenderer) {
+        var content = filled ? SampleContent.drawn() : .empty()
+        content.state.sync.notices = notices
+        self.init(content: content, render: render)
     }
 
     // MARK: Reading
@@ -311,6 +313,24 @@ public actor SampleLibrary: Library {
 
     public func removeDevice(_ id: String) async throws {
         state.devices.removeAll { $0.id == id && !$0.isThisDevice }
+        settle { if case .held(id, _) = $0 { true } else { false } }
+    }
+
+    public func trustDevice(_ id: String) async throws {
+        settle { if case .held(id, _) = $0 { true } else { false } }
+    }
+
+    public func keepThisList() async throws { settle { $0 == .disputed } }
+
+    public func settleDevices(code: String, list: DeviceList.ID?, acceptingLosses: Bool) async throws {
+        try await checkRecoveryCode(code)
+        settle { $0 == .disputed }
+    }
+
+    public func dismiss(_ notice: SyncNotice) async throws { settle { $0 == notice } }
+
+    private func settle(_ isSettled: (SyncNotice) -> Bool) {
+        state.sync.notices.removeAll(where: isSettled)
         publish()
     }
 
@@ -325,16 +345,20 @@ public actor SampleLibrary: Library {
 public struct SampleOpener: LibraryOpener {
     static let number = "482 913"
     private let startsFilled: Bool
+    private let notices: [SyncNotice]
     private let render: PictureRenderer
 
-    /// - Parameter startsFilled: Skips the first launch and opens the filled library.
-    public init(startsFilled: Bool, render: @escaping PictureRenderer) {
+    /// - Parameters:
+    ///   - startsFilled: Skips the first launch and opens the filled library.
+    ///   - notices: What sync has to say to the person.
+    public init(startsFilled: Bool, notices: [SyncNotice] = [], render: @escaping PictureRenderer) {
+        self.notices = notices
         self.startsFilled = startsFilled
         self.render = render
     }
 
     public func open() async throws -> (any Library)? {
-        startsFilled ? SampleLibrary(filled: true, render: render) : nil
+        startsFilled ? SampleLibrary(filled: true, notices: notices, render: render) : nil
     }
 
     public func newRecoveryCode() async -> String { "SAMPLE-ONLY-NOT-A-REAL-CODE" }
@@ -349,7 +373,7 @@ public struct SampleOpener: LibraryOpener {
     }
 
     public func confirmJoin() async throws -> any Library { SampleLibrary(filled: true, render: render) }
-    public func recover(code: String) async throws -> any Library {
+    public func recover(code: String, list: DeviceList.ID?, acceptingLosses: Bool) async throws -> any Library {
         guard !code.isEmpty else { throw LibraryError.wrongCode }
         return SampleLibrary(filled: true, render: render)
     }

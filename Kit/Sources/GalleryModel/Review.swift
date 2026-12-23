@@ -11,7 +11,8 @@ public struct Review: Identifiable, Hashable, Sendable {
         case edits(photo: EntityID, options: [EditID], combined: EditSteps?)
         /// Different dates, places or captions. A field without a question has no options.
         case details(photo: EntityID, DetailOptions)
-        /// Deleted on one device and changed on another. The photo is back until then.
+        /// Deleted on one device and changed on another, or erased on one and
+        /// restored on another. The photo is back until then.
         case deleted(photo: EntityID, by: Author, change: Author, changed: [ChangedField])
         case personName(person: EntityID, options: [ReviewOption<String>])
         /// Two people with one name, added on different devices.
@@ -60,7 +61,9 @@ public struct DetailOptions: Hashable, Sendable {
     }
 }
 
-public enum ChangedField: String, Hashable, Sendable { case edit, taken, place, caption, tags, people, album, favorite }
+public enum ChangedField: String, Hashable, Sendable {
+    case edit, taken, place, caption, tags, people, album, favorite, restored
+}
 
 public enum ReviewAnswer: Hashable, Sendable {
     /// Shows this edit. The others stay among the photo's versions.

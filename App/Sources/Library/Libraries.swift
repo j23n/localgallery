@@ -11,7 +11,8 @@ import GallerySample
 ///
 /// Launch arguments, for trying it out:
 /// - `-library sample` opens the sample photos, `-library sample-new` starts
-///   at the first launch without anything.
+///   at the first launch without anything, and `-library sample-notices` has
+///   something to tell about sync.
 /// - `-profile <name>` keeps a library of its own under that name, so a second
 ///   copy of the app on one Mac is a second device.
 /// - `-store <folder>` is where the devices meet instead of in iCloud.
@@ -25,6 +26,12 @@ enum Libraries {
     static func opener() -> any LibraryOpener {
         switch UserDefaults.standard.string(forKey: "library") {
         case "sample": sample()
+        case "sample-notices":
+            SampleOpener(
+                startsFilled: true,
+                notices: [
+                    .held(id: "old", name: "Old iPhone"), .disputed, .recoveryCodeChanged, .tooLarge(["Lake Eibsee"]),
+                ], render: Renderer.jpeg)
         case "sample-new": SampleOpener(startsFilled: false, render: Renderer.jpeg)
         default: SyncedLibraryOpener(cloud ?? test)
         }

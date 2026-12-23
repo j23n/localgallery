@@ -46,7 +46,11 @@ struct WelcomeView: View {
                 switch step {
                 case .join: JoinView()
                 case .start: StartView()
-                case .recover: RecoverView()
+                case .recover:
+                    RecoverView(action: "Open My Library") { code, list, acceptingLosses in
+                        app.show(
+                            try await app.opener.recover(code: code, list: list, acceptingLosses: acceptingLosses))
+                    }
                 }
             }
         }
@@ -144,89 +148,163 @@ private struct StartView: View {
 }
 
 /// Types the code from another device, then compares the number.
-private struct JoinView: View {
+struct JoinView: View {
     @Environment(AppModel.self) private var app
+    /// Runs once this device is in the library.
+    var whenJoined: () -> Void = {}
     @State private var code = ""
     @State private var number: String?
-    @State private var isWaiting = false
+    @State private var work: Task<Void, Never>?
     @State private var failure: String?
 
+    private var isWaiting: Bool { work != nil }
+
     var body: some View {
-        if let number {
-            WelcomeStep(
-                title: "Does your other device show this number?",
-                text: "If the numbers match, nobody is between your two devices. Then approve this one there too."
-            ) {
-                NumberView(number: number)
-                if isWaiting {
-                    ProgressView("Waiting for your other device")
-                } else {
-                    Button("They Match") { confirm() }.buttonStyle(MainButtonStyle(isWide: true))
-                    Button("They’re Different") { self.number = nil }.buttonStyle(SecondButtonStyle(isWide: true))
+        Group {
+            if let number {
+                WelcomeStep(
+                    title: "Does your other device show this number?",
+                    text:
+                        "If the numbers match, nobody is between your two devices. Then approve this one there too."
+                ) {
+                    NumberView(number: number)
+                    if isWaiting {
+                        ProgressView("Waiting for your other device")
+                    } else {
+                        Button("They Match") { confirm() }.buttonStyle(MainButtonStyle(isWide: true))
+                        Button("They’re Different") { self.number = nil }.buttonStyle(SecondButtonStyle(isWide: true))
+                    }
+                    FailureText(failure)
                 }
-                FailureText(failure)
-            }
-        } else {
-            WelcomeStep(
-                title: "Enter the code",
-                text: "On a device that has your library, open Sync and Devices and choose Add a Device."
-            ) {
-                // Above the field, because the keyboard covers what's below it.
-                FailureText(failure)
-                CodeField(code: $code, submit: ask)
-                Button("Continue", action: ask)
-                    .buttonStyle(MainButtonStyle(isWide: true))
-                    .disabled(isWaiting || code.trimmingCharacters(in: .whitespaces).isEmpty)
-                if isWaiting { ProgressView() }
+            } else {
+                WelcomeStep(
+                    title: "Enter the code",
+                    text: "On a device that has your library, open Sync and Devices and choose Add a Device."
+                ) {
+                    // Above the field, because the keyboard covers what's below it.
+                    FailureText(failure)
+                    CodeField(code: $code, submit: ask)
+                    Button("Continue", action: ask)
+                        .buttonStyle(MainButtonStyle(isWide: true))
+                        .disabled(isWaiting || code.trimmingCharacters(in: .whitespaces).isEmpty)
+                    if isWaiting { ProgressView() }
+                }
             }
         }
+        // Otherwise this device would still join after the person left.
+        .onDisappear { work?.cancel() }
     }
 
     private func ask() {
         run { number = try await app.opener.requestToJoin(code: code.trimmingCharacters(in: .whitespacesAndNewlines)) }
     }
 
-    private func confirm() { run { app.show(try await app.opener.confirmJoin()) } }
+    private func confirm() {
+        run {
+            app.show(try await app.opener.confirmJoin())
+            whenJoined()
+        }
+    }
 
-    private func run(_ work: @escaping @MainActor () async throws -> Void) {
+    private func run(_ body: @escaping @MainActor () async throws -> Void) {
         guard !isWaiting else { return }
-        isWaiting = true
         failure = nil
-        Task {
-            do { try await work() } catch { failure = error.localizedDescription }
-            isWaiting = false
+        work = Task {
+            do { try await body() } catch { failure = error.localizedDescription }
+            work = nil
         }
     }
 }
 
-private struct RecoverView: View {
-    @Environment(AppModel.self) private var app
+/// Uses the recovery code. When that takes a decision, it asks for it.
+struct RecoverView: View {
+    /// What the button says.
+    let action: String
+    let recover: @MainActor (_ code: String, _ list: DeviceList.ID?, _ acceptingLosses: Bool) async throws -> Void
+
     @State private var code = ""
-    @State private var isWorking = false
+    @State private var lists: [DeviceList] = []
+    @State private var list: DeviceList.ID?
+    @State private var isIncomplete = false
+    @State private var work: Task<Void, Never>?
     @State private var failure: String?
 
+    private var isWorking: Bool { work != nil }
+
     var body: some View {
-        WelcomeStep(title: "Enter your recovery code", text: "You saved it when you started your library.") {
-            FailureText(failure)
-            CodeField(code: $code, submit: recover)
-            Button("Open My Library", action: recover)
-                .buttonStyle(MainButtonStyle(isWide: true))
-                .disabled(isWorking || code.trimmingCharacters(in: .whitespaces).isEmpty)
-            if isWorking { ProgressView() }
+        Group {
+            if lists.isEmpty {
+                WelcomeStep(title: "Enter your recovery code", text: "You saved it when you started your library.") {
+                    FailureText(failure)
+                    CodeField(code: $code) { run() }
+                    Button(action) { run() }
+                        .buttonStyle(MainButtonStyle(isWide: true))
+                        .disabled(isWorking || code.trimmingCharacters(in: .whitespaces).isEmpty)
+                    lossesButton
+                }
+            } else {
+                WelcomeStep(title: "Which devices do you still have?", text: choice) {
+                    FailureText(failure)
+                    ForEach(lists) { list in
+                        Button {
+                            self.list = list.id
+                            run()
+                        } label: {
+                            row(list)
+                        }
+                        .buttonStyle(.plain)
+                        .card()
+                        .disabled(isWorking)
+                    }
+                    lossesButton
+                }
+            }
+        }
+        .onDisappear { work?.cancel() }
+    }
+
+    private var choice: String {
+        lists.count > 1
+            ? "Your devices don’t agree on which of them are in the library. Choose the list with the ones you have. Devices that aren’t in all lists have to join again."
+            : "The list of your devices isn’t complete. If you can, open LocalGallery on one that has your library, and it puts the list right. Or go on with these. Any others have to join again."
+    }
+
+    private func row(_ list: DeviceList) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            ForEach(list.devices) { device in Label(device.name, systemImage: Words.symbol(device.kind)) }
+            Text("Changed \(list.changed.formatted(.relative(presentation: .named)))")
+                .font(.subheadline)
+                .foregroundStyle(Design.ink2)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(.rect)
+    }
+
+    @ViewBuilder private var lossesButton: some View {
+        if isWorking {
+            ProgressView()
+        } else if isIncomplete {
+            Button("Go On Without What’s Missing") { run(acceptingLosses: true) }
+                .buttonStyle(SecondButtonStyle(isWide: true, color: Design.destructive))
         }
     }
 
-    private func recover() {
+    private func run(acceptingLosses: Bool = false) {
         guard !isWorking else { return }
-        isWorking = true
         failure = nil
-        Task {
+        isIncomplete = false
+        work = Task {
             do {
-                app.show(try await app.opener.recover(code: code.trimmingCharacters(in: .whitespacesAndNewlines)))
+                try await recover(code.trimmingCharacters(in: .whitespacesAndNewlines), list, acceptingLosses)
+            } catch LibraryError.chooseDevices(let found) {
+                lists = found
+                list = nil
             } catch {
                 failure = error.localizedDescription
+                isIncomplete = error as? LibraryError == .incomplete
             }
-            isWorking = false
+            work = nil
         }
     }
 }

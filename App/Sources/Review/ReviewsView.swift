@@ -187,6 +187,7 @@ extension Review {
             case (true, true, false): "Two captions"
             default: "Different details"
             }
+        case .deleted(_, _, _, [.restored]): "Erased and restored"
         case .deleted: "Deleted, then changed"
         case .personName: "Two names for a person"
         case .samePerson(let one, _): "Two people called \(library.index.people[one]?.name ?? "the same")"

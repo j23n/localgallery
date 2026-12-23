@@ -176,6 +176,17 @@ struct StoredTrash: StoredText {
     var seen: [String]
 }
 
+/// Says in `restored` that the person took a photo out of Recently Deleted.
+struct StoredRestore: StoredText {
+    var at: String
+    var device: String
+    /// The erasure they knew of. When another device erased the photo without
+    /// knowing that it was restored, someone has to say which counts.
+    var erasure: String?
+
+    static func erasure(_ revival: Revival) -> String { revival.deletedOn + " " + Stamp.text(revival.deletedAt) }
+}
+
 /// An entry in a photo's `people`.
 struct StoredPerson: StoredText {
     var person: String

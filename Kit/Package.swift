@@ -19,6 +19,7 @@ let package = Package(
         .library(name: "GalleryPlaces", targets: ["GalleryPlaces"]),
         .library(name: "GallerySample", targets: ["GallerySample"]),
         .library(name: "GalleryLibrary", targets: ["GalleryLibrary"]),
+        .library(name: "GalleryWidgets", targets: ["GalleryWidgets"]),
     ],
     dependencies: [
         synckit,
@@ -43,6 +44,10 @@ let package = Package(
             ]
         ),
         .testTarget(name: "GalleryLibraryTests", dependencies: ["GalleryLibrary"]),
+        // What the app hands to its widgets, sealed. It doesn't use SyncKit,
+        // because a widget gets little memory.
+        .target(name: "GalleryWidgets", dependencies: ["GalleryModel", .product(name: "Crypto", package: "swift-crypto")]),
+        .testTarget(name: "GalleryWidgetsTests", dependencies: ["GalleryModel", "GalleryWidgets"]),
         // A library in memory with drawn photos, to try the screens without a
         // real one.
         .target(name: "GallerySample", dependencies: ["GalleryModel"], resources: [.copy("Pictures")]),

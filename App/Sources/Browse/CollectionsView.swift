@@ -13,7 +13,7 @@ struct CollectionsView: View {
                 if !recent.isEmpty {
                     row("Recent Months", link: nil) {
                         ForEach(recent) { month in
-                            NavigationLink(value: Route.photo(month.photos[0].id, .all)) { MonthCard(month: month) }
+                            NavigationLink(value: Route.grid(.month(month.id))) { MonthCard(month: month) }
                         }
                     }
                 }
@@ -28,6 +28,10 @@ struct CollectionsView: View {
                 if !library.state.photos.isEmpty || !library.state.albums.isEmpty {
                     // The way to new albums and to folders in a wide window.
                     row("Albums", link: .albums) {
+                        if albums.isEmpty {
+                            Button("New Album…", systemImage: "plus") { library.making = .init() }
+                                .buttonStyle(SecondButtonStyle())
+                        }
                         ForEach(albums) { album in
                             NavigationLink(value: Route.album(album.id)) { AlbumCard(album: album) }
                                 .frame(width: 168)

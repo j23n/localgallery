@@ -88,6 +88,16 @@ import Testing
         #expect(await mac.state().photos.count == 2)
     }
 
+    @Test func makesAnAlbumWithANewID() async throws {
+        let world = try World(), mac = try await world.first()
+        // Enough of them that some have letters for sure.
+        for number in 1...5 {
+            let id = Album.newID()
+            try await mac.perform(.makeAlbum(id: id, name: "Album \(number)", kind: .album, parent: nil))
+            #expect(await mac.state().albums.contains { $0.id == id })
+        }
+    }
+
     @Test func foldersMovedIntoEachOtherStayReachable() async throws {
         let world = try World(), mac = try await world.first(), phone = try await world.join("Phone", to: mac)
         let a = "album:11111111-1111-4111-8111-111111111111", b = "album:22222222-2222-4222-8222-222222222222"

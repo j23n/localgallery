@@ -344,6 +344,7 @@ public actor SyncedLibrary: Library {
         case SyncError.unreadableCopy: "The library on this device can’t be opened, because its key is missing."
         case is CloudDataCleared: "LocalGallery’s data was deleted in iCloud. Your photos are still on this device."
         case is CloudAccountChanged: "Another iCloud account is signed in on this device. Your library isn’t synced with it."
+        case ObjectStoreError.unavailable(TestStore.offline): "Offline"
         case ObjectStoreError.unavailable(let reason): "The other devices can’t be reached: \(reason)"
         case let error as LibraryError: error.errorDescription ?? "Something went wrong."
         default: "Something went wrong: \(error)"

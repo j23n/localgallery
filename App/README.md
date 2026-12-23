@@ -18,7 +18,7 @@ App/tools/run.sh mac Second     # or a second device on this Mac
 App/tools/run.sh reset          # deletes the test libraries
 ```
 
-1. **Start a library.** On the Mac, choose *Start empty*. Then import some photos, or drag files or a folder into the window.
+1. **Start a library.** On the Mac, choose *Start empty*. The app shows a recovery code; go on with *I Saved It*. Then import some photos, or drag files or a folder into the window.
 2. **Add the second device.** On the Mac, open *LocalGallery > Settings* and choose *Add a Device*. On the second device, choose *Join from another device* and enter the code. Check that both show the same number, and approve it on both. The photos appear after a few seconds.
 3. **Make a conflict.** Open *Sync and Devices* on both and turn off *Connected to the other devices*. Edit the same photo on both, such as a crop on one and black and white on the other. Turn the switch on again on both. The question appears on both, and one answer settles it everywhere.
 

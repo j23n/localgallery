@@ -156,6 +156,29 @@ struct EditorView: View {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
+            ZStack(alignment: .top) {
+                // The tallest one keeps the photo above in its place.
+                if width == .compact { controls(.light).hidden() }
+                controls(tool)
+            }
+            if width != .compact { Spacer(minLength: 0) }
+            Button("Back to the Original") { editor.steps = EditSteps() }
+                .buttonStyle(.plain)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Design.accent)
+                .disabled(editor.steps.cleaned.isEmpty)
+            if width != .compact {
+                Text("Done saves a new version. The original and every earlier version stay.")
+                    .font(.footnote)
+                    .foregroundStyle(.white.opacity(0.65))
+            }
+        }
+        .padding(18)
+        .foregroundStyle(.white)
+    }
+
+    private func controls(_ tool: Tool) -> some View {
+        VStack(spacing: 18) {
             switch tool {
             case .light:
                 slider("Exposure", light(\.exposure))
@@ -180,20 +203,7 @@ struct EditorView: View {
                     .fixedSize()
                 }
             }
-            if width != .compact { Spacer(minLength: 0) }
-            Button("Back to the Original") { editor.steps = EditSteps() }
-                .buttonStyle(.plain)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Design.accent)
-                .disabled(editor.steps.cleaned.isEmpty)
-            if width != .compact {
-                Text("Done saves a new version. The original and every earlier version stay.")
-                    .font(.footnote)
-                    .foregroundStyle(.white.opacity(0.65))
-            }
         }
-        .padding(18)
-        .foregroundStyle(.white)
     }
 
     private func slider(_ title: String, _ value: Binding<Double>, in range: ClosedRange<Double> = -1...1) -> some View

@@ -27,6 +27,9 @@ struct PictureView: View {
             }
         }
         .task(id: key) { await load() }
+        // A lazy stack keeps the state of what has scrolled away. The cache
+        // has the picture for when it comes back.
+        .onDisappear { loaded = nil }
     }
 
     private var shown: Bitmap? {

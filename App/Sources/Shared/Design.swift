@@ -93,6 +93,16 @@ extension View {
         #endif
     }
 
+    /// Amber on iPhone and iPad, where a button in a form would look like
+    /// text. The Mac draws a frame around it.
+    @ViewBuilder func formButton() -> some View {
+        #if os(iOS)
+            foregroundStyle(Design.accentText)
+        #else
+            self
+        #endif
+    }
+
     /// Hides the tab bar under a photo on iPhone.
     @ViewBuilder func withoutTabBar() -> some View {
         #if os(iOS)

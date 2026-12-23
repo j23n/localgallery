@@ -127,9 +127,19 @@ enum CoreMemories {
         let hidden = Array(hiddenMemoryIDs)
         let horizon = Int64(horizonDays)
         let items = await Task.detached(priority: .utility) {
-            computeScheduledMemories(
-                inputs: record(from: inputs), horizonDays: horizon, hiddenMemoryIds: hidden
+            let start = CFAbsoluteTimeGetCurrent()
+            let record = record(from: inputs)
+            let marshalled = CFAbsoluteTimeGetCurrent()
+            let items = computeScheduledMemories(
+                inputs: record, horizonDays: horizon, hiddenMemoryIds: hidden
             )
+            let finished = CFAbsoluteTimeGetCurrent()
+            Log.memory.info("""
+                Scheduled: \(inputs.photos.count) photos, \(items.count) items \
+                (in=\(String(format: "%.0f", (marshalled - start) * 1000))ms \
+                core=\(String(format: "%.0f", (finished - marshalled) * 1000))ms)
+                """)
+            return items
         }.value
         return items.compactMap { item in
             memory(from: item.memory).map {

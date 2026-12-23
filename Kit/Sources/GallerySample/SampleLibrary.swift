@@ -9,6 +9,8 @@ public actor SampleLibrary: Library {
     /// What was done to make an imported finished picture, which the person never sees.
     private let finished: [EditID: EditSteps]
     private let render: PictureRenderer
+    /// The tags that the app found, while they don't show.
+    private var hiddenTags: [EntityID: Set<String>] = [:]
     private var watchers: [UUID: AsyncStream<LibraryState>.Continuation] = [:]
 
     enum Picture: Sendable {
@@ -88,7 +90,9 @@ public actor SampleLibrary: Library {
 
     // MARK: Exporting
 
-    public nonisolated func exportFiles(_ selection: ExportSelection, to folder: URL) -> AsyncThrowingStream<ExportProgress, any Error> {
+    public nonisolated func exportFiles(_ selection: ExportSelection, to folder: URL) -> AsyncThrowingStream<
+        ExportProgress, any Error
+    > {
         AsyncThrowingStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
             let task = Task {
                 do {
@@ -105,9 +109,10 @@ public actor SampleLibrary: Library {
         let original = try data(of: photo.id)
         var files = [ExportFile(.original) { try original.write(to: $0) }]
         if let edit = photo.shownEdit {
-            files.append(ExportFile(.edited(fileExtension: "jpg")) { url in
-                try await self.picture(of: photo.id, edit: edit, size: .preview).write(to: url)
-            })
+            files.append(
+                ExportFile(.edited(fileExtension: "jpg")) { url in
+                    try await self.picture(of: photo.id, edit: edit, size: .preview).write(to: url)
+                })
         }
         return files
     }
@@ -162,8 +167,30 @@ public actor SampleLibrary: Library {
         switch change {
         case .setFavorite(let ids, let on): try edit(ids) { $0.isFavorite = on }
         case .setHidden(let ids, let on): try edit(ids) { $0.isHidden = on }
-        case .addTag(let ids, let tag): try edit(ids) { if !$0.tags.contains(tag) { $0.tags.append(tag) } }
-        case .removeTag(let ids, let tag): try edit(ids) { $0.tags.removeAll { $0 == tag } }
+        case .addTag(let ids, let tag):
+            try edit(ids) {
+                if !$0.tags.contains(tag) { $0.tags.append(tag) }
+                $0.foundTags.remove(tag)
+            }
+        case .removeTag(let ids, let tag):
+            try edit(ids) {
+                $0.tags.removeAll { $0 == tag }
+                $0.foundTags.remove(tag)
+            }
+        case .setFindsTags(let on):
+            state.tagging.isOn = on
+            for index in state.photos.indices {
+                let photo = state.photos[index]
+                if on {
+                    let found = (hiddenTags.removeValue(forKey: photo.id) ?? []).subtracting(photo.tags)
+                    state.photos[index].foundTags = found
+                    state.photos[index].tags += found.sorted()
+                } else if !photo.foundTags.isEmpty {
+                    hiddenTags[photo.id] = photo.foundTags
+                    state.photos[index].tags.removeAll(where: photo.foundTags.contains)
+                    state.photos[index].foundTags = []
+                }
+            }
         case .setTaken(let id, let date): try edit([id]) { $0.taken = date }
         case .setPlace(let id, let place): try edit([id]) { $0.place = place }
         case .setCaption(let id, let text): try edit([id]) { $0.caption = text }
@@ -201,7 +228,9 @@ public actor SampleLibrary: Library {
         case .removePerson(let id, let person):
             try edit([id]) { photo in
                 photo.people.removeAll { $0 == person }
-                for index in photo.faces.indices where photo.faces[index].person == person { photo.faces[index].person = nil }
+                for index in photo.faces.indices where photo.faces[index].person == person {
+                    photo.faces[index].person = nil
+                }
             }
         case .addFace(let id, let face, let area, let choice):
             let person = try person(choice)

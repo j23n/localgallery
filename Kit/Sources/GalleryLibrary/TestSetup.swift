@@ -68,12 +68,13 @@ extension LibraryConfiguration {
     ///   - home: where the copies go, one folder for each profile.
     ///   - store: the folder where the devices meet.
     public static func test(profile: String, home: URL, store: URL, connection: TestConnection = TestConnection(), deviceName: String,
-                            deviceKind: Device.Kind, reader: any MediaReader, renderer: @escaping PictureRenderer) -> LibraryConfiguration {
+                            deviceKind: Device.Kind, reader: any MediaReader, renderer: @escaping PictureRenderer,
+                            tagger: (any PhotoTagger)? = nil) -> LibraryConfiguration {
         let folder = home.appendingPathComponent(profile.replacingOccurrences(of: "/", with: "-"))
         var result = LibraryConfiguration(
             folder: folder.appendingPathComponent("Library"), store: TestStore(base: FolderObjectStore(folder: store), connection: connection),
             secrets: TestSecrets(folder: folder.appendingPathComponent("Keys")), deviceName: deviceName, deviceKind: deviceKind,
-            reader: reader, renderer: renderer)
+            reader: reader, renderer: renderer, tagger: tagger)
         result.usesEnclave = false
         return result
     }

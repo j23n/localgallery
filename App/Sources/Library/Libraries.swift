@@ -56,7 +56,8 @@ enum Libraries {
         return .cloud(
             container: container, profile: profile,
             home: .applicationSupportDirectory.appending(path: "LocalGallery", directoryHint: .isDirectory),
-            deviceName: deviceName, deviceKind: deviceKind, reader: SystemMediaReader(), renderer: Renderer.jpeg)
+            deviceName: deviceName, deviceKind: deviceKind, reader: SystemMediaReader(), renderer: Renderer.jpeg,
+            tagger: SystemTagger())
     }
 
     /// For the button on the first launch.
@@ -74,7 +75,7 @@ enum Libraries {
         #endif
         return .test(
             profile: profile, home: home, store: store ?? shared, connection: connection, deviceName: deviceName,
-            deviceKind: deviceKind, reader: SystemMediaReader(), renderer: Renderer.jpeg)
+            deviceKind: deviceKind, reader: SystemMediaReader(), renderer: Renderer.jpeg, tagger: SystemTagger())
     }
 
     private static var deviceName: String {

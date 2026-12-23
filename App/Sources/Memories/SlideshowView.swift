@@ -50,9 +50,10 @@ private struct Player: View {
     var body: some View {
         ZStack {
             pictures.ignoresSafeArea()
+            touches.ignoresSafeArea()
             VStack(spacing: 0) {
                 top
-                sides
+                Spacer(minLength: 0)
                 bottom
             }
         }
@@ -126,21 +127,35 @@ private struct Player: View {
         .padding(16)
     }
 
-    /// The left third goes back, the rest goes on.
-    private var sides: some View {
+    /// Takes the touches that no button takes. It's one gesture, so a swipe
+    /// can't also count as a tap.
+    private var touches: some View {
         GeometryReader { space in
-            HStack(spacing: 0) {
-                side("Previous Photo", width: space.size.width / 3) { go(-1) }
-                side("Next Photo", width: space.size.width * 2 / 3) { go(1) }
+            Color.clear
+                .contentShape(.rect)
+                .gesture(
+                    DragGesture(minimumDistance: 0).onEnded { drag in
+                        switch SlideTouch(from: drag.startLocation, by: drag.translation, width: space.size.width) {
+                        case .back: go(-1)
+                        case .forward: go(1)
+                        case .close:
+                            // Nobody expects it to close a window on the Mac.
+                            #if os(iOS)
+                                dismiss()
+                            #else
+                                break
+                            #endif
+                        case nil: break
+                        }
+                    }
+                )
+        }
+        .accessibilityRepresentation {
+            HStack {
+                Button("Previous Photo") { go(-1) }
+                Button("Next Photo") { go(1) }
             }
         }
-    }
-
-    private func side(_ name: String, width: CGFloat, action: @escaping () -> Void) -> some View {
-        Button(action: action) { Color.clear.contentShape(.rect) }
-            .buttonStyle(.plain)
-            .frame(width: width)
-            .accessibilityLabel(name)
     }
 
     private var bottom: some View {
@@ -151,6 +166,7 @@ private struct Player: View {
                     Text(caption).font(.callout).monospacedDigit().lineLimit(1)
                 }
                 .accessibilityElement(children: .combine)
+                .allowsHitTesting(false)
                 Spacer(minLength: 0)
                 RoundButton(
                     title: slides.isPaused ? "Play" : "Pause", symbol: slides.isPaused ? "play.fill" : "pause.fill"
@@ -163,6 +179,7 @@ private struct Player: View {
                 }
             }
             .frame(height: 3)
+            .allowsHitTesting(false)
             .accessibilityHidden(true)
         }
         .padding(.horizontal, 20)
@@ -171,6 +188,7 @@ private struct Player: View {
         .background {
             LinearGradient(colors: [.clear, .black.opacity(0.7)], startPoint: .top, endPoint: .bottom)
                 .ignoresSafeArea()
+                .allowsHitTesting(false)
         }
     }
 

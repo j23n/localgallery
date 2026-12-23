@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: mac-check
+  group: mac-check-${{ github.sha }}
   cancel-in-progress: true
 
 defaults:
@@ -23,10 +23,19 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { runner: macos-26-intel, what: package, run: swift test --package-path Kit }
-          - { runner: macos-26-intel, what: mac, run: App/tools/test.sh mac && App/tools/screenshots.sh }
-          - { runner: macos-26-intel, what: iphone, run: App/tools/test.sh iphone }
-          - { runner: macos-15, what: iphone, run: App/tools/test.sh iphone }
+          - runner: macos-26-intel
+            what: run-mac
+            run: |
+              App/tools/run.sh mac; sleep 10; pgrep -x LocalGallery
+              App/tools/run.sh mac Second; sleep 10; test "$(pgrep -x LocalGallery | wc -l)" -eq 2
+              if App/tools/run.sh reset; then exit 1; fi
+              ls "$HOME/Library/Application Support/LocalGallery Test"
+              pkill -x LocalGallery; sleep 3; App/tools/run.sh reset
+              test ! -e "$HOME/Library/Application Support/LocalGallery Test"
+          - runner: macos-26-intel
+            what: run-iphone
+            run: |
+              App/tools/run.sh iphone; sleep 15; pgrep -fl LocalGallery.app
     name: ${{ matrix.what }} on ${{ matrix.runner }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45

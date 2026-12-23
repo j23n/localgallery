@@ -53,7 +53,7 @@ extension SyncedLibrary {
         } catch { return .failed(SyncedLibrary.reason(error)) }
     }
 
-    private static func reason(_ error: any Error) -> String { (error as NSError).localizedDescription }
+    static func reason(_ error: any Error) -> String { (error as NSError).localizedDescription }
 
     private nonisolated func add(_ item: ImportItem) async throws -> Outcome {
         let hash = try Self.hash(of: item.original)
@@ -110,7 +110,7 @@ extension SyncedLibrary {
         return nil
     }
 
-    private nonisolated static func hash(of file: URL) throws -> String {
+    nonisolated static func hash(of file: URL) throws -> String {
         let handle = try FileHandle(forReadingFrom: file)
         defer { try? handle.close() }
         var hash = SHA256()
@@ -118,8 +118,10 @@ extension SyncedLibrary {
             try Task.checkCancellation()
             hash.update(data: part)
         }
-        return hash.finalize().map { ($0 < 16 ? "0" : "") + String($0, radix: 16) }.joined()
+        return text(hash.finalize())
     }
+
+    nonisolated static func text(_ digest: SHA256.Digest) -> String { digest.map { ($0 < 16 ? "0" : "") + String($0, radix: 16) }.joined() }
 
     // MARK: People from sidecars
 

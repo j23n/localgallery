@@ -220,7 +220,9 @@ public actor SyncedLibrary: Library {
         // A folder of its own, so that the file keeps its name.
         let folder = temporary.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let url = folder.appendingPathComponent(entry.photo.name.replacingOccurrences(of: "/", with: "-"))
+        var name = entry.photo.name.replacingOccurrences(of: "/", with: "-")
+        if render != nil, let type = entry.photo.shownEdit.flatMap({ entry.finished[$0] }) { name = (name as NSString).deletingPathExtension + "." + type }
+        let url = folder.appendingPathComponent(name)
         try await engine.export(reference, to: url)
         return url
     }

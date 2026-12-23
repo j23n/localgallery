@@ -54,7 +54,8 @@ extension SyncedLibrary {
                 try await self.configuration.renderer(self.engine.read(base), steps, side).write(to: url)
             })
         } else if let render = entry.blobs["render." + shown.id] {
-            files.append(file(.edited(fileExtension: photo.kind == .video ? "mov" : "jpg"), render))
+            files.append(file(.edited(fileExtension: entry.finished[shown.id] ?? (photo.kind == .video ? "mov" : "jpg")), render))
+            if let live = entry.blobs["live." + shown.id] { files.append(file(.edited(fileExtension: "mov"), live)) }
         }
         return files
     }

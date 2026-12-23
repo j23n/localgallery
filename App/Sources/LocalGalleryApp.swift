@@ -30,6 +30,9 @@ struct LocalGalleryApp: App {
                 Button("Import Files…") { app.isImporting = true }
                     .keyboardShortcut("i", modifiers: [.command, .shift])
                     .disabled(app.library == nil)
+                #if os(macOS)
+                    ImportPhotosButton().environment(app)
+                #endif
                 Button("Export Everything…") { app.library?.toExport = .everything }
                     .disabled(app.library?.exporting != nil || app.library?.index.state.photos.isEmpty != false)
             }
@@ -41,6 +44,18 @@ struct LocalGalleryApp: App {
         }
 
         #if os(macOS)
+            Window("Import from Apple Photos", id: ImportWindow.id) {
+                ImportWindow()
+                    .environment(app)
+                    .tint(Design.accentText)
+                    .preferredColorScheme(.light)
+            }
+            .defaultSize(width: 880, height: 600)
+            // It opens only when it's asked for, and not from the Window menu.
+            .defaultLaunchBehavior(.suppressed)
+            .restorationBehavior(.disabled)
+            .commandsRemoved()
+
             WindowGroup("Memory", id: SlideshowView.window, for: Memory.ID.self) { $memory in
                 if let memory, let library = app.library { SlideshowView(id: memory).environment(library) }
             }

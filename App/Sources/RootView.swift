@@ -7,6 +7,9 @@ import UniformTypeIdentifiers
 struct RootView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.scenePhase) private var scenePhase
+    #if os(macOS)
+        @Environment(\.openWindow) private var openWindow
+    #endif
 
     var body: some View {
         @Bindable var app = app
@@ -21,6 +24,13 @@ struct RootView: View {
                 LibraryView()
                     .environment(library)
                     .task(id: ObjectIdentifier(library)) { await library.follow() }
+                    #if os(macOS)
+                        .onAppear {
+                            guard app.opensPhotosImport else { return }
+                            app.opensPhotosImport = false
+                            openWindow(id: ImportWindow.id)
+                        }
+                    #endif
                     .fileImporter(
                         isPresented: $app.isImporting, allowedContentTypes: [.image, .movie, .folder],
                         allowsMultipleSelection: true

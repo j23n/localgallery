@@ -29,6 +29,25 @@ The script can do more:
 
 Other conflicts to try: a different date or caption on each device, a photo deleted on one and edited on the other, or one erased from *Recently Deleted* on one and restored on the other.
 
+## Import from Apple Photos
+
+Needs a Mac with macOS 27, and Xcode 27 to build it. Choose *Import from Apple Photos* on the first launch or in the *File* menu. The import only reads the Photos library of this Mac.
+
+1. **Look first** counts what's there and says what comes over. Nothing is copied yet.
+2. **Try one album** copies one album. Look at it in LocalGallery before you go on.
+3. **Copy** brings everything, the newest photos first: originals with their RAW files and Live Photo videos, finished edits, dates, places, captions, keywords, ratings, favorites, hidden photos, bursts, albums and folders. You can pause or quit at any time, and it goes on where it was.
+4. **Check** reads every file back and compares the albums. *Catch Up* brings what's new or changed in Photos since.
+
+Good to know:
+
+- What you change or delete in LocalGallery stays that way. *Copy* and *Check* say where the two libraries differ.
+- An edit comes as a finished picture beside the original, because only Photos can read its steps. People and titles aren't in Apple's API either.
+- Photos leaves out hidden photos while its Hidden album is locked. Turn the lock off in Photos' settings first.
+- A photo keeps the time zone that Photos knows, from macOS 27.3 on. Otherwise the one in the file counts.
+- The copy takes as much room again as the originals. The import stops while 10 GB are left.
+
+`App/tools/run.sh mac main -library sample-new -import look` tries it with drawn photos instead of your own.
+
 ## Try it with iCloud
 
 You need a paid Apple developer account, and two devices that are signed in to the same iCloud account.
@@ -108,4 +127,3 @@ Originals come out as they went in, with their Live Photo video and RAW file. An
 - Uploading while the app is closed. An iPhone sends large files only while it's open.
 - Freeing up space on a device whose photos are all in iCloud.
 - Faces that the app finds itself.
-- Importing a library from Apple's Photos app.

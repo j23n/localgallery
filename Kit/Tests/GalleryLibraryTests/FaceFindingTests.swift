@@ -248,6 +248,19 @@ final class TextFinder: FaceFinder, @unchecked Sendable {
         #expect(FaceSorter().sort(faces + [face("photo:2", "lena", 1, name: "person:ada")]).guesses.isEmpty)
     }
 
+    @Test func aFewFacesTakeMoreLikeness() {
+        /// A face that's as much like the others as it says.
+        func one(_ photo: String, _ likeness: Float, name: String? = nil) -> FaceSorter.Input {
+            FaceSorter.Input(ref: FaceRef(photo: photo, face: "face"), print: [likeness, (1 - likeness * likeness).squareRoot()],
+                             date: Date(timeIntervalSince1970: 0), name: name)
+        }
+        let named = (1...3).map { one("photo:named \($0)", 1, name: "person:ada") }, other = one("photo:other", 0.61)
+        #expect(FaceSorter().sort(named.prefix(1) + [other]).guesses.isEmpty)
+        #expect(FaceSorter().sort(named.prefix(1) + [one("photo:other", 0.66)]).guesses.count == 1)
+        #expect(FaceSorter().sort(named.prefix(2) + [other]).guesses.count == 1)
+        #expect(FaceSorter().sort(named + [one("photo:other", 0.56)]).guesses.count == 1)
+    }
+
     @Test func theSameFacesGiveTheSameGroups() {
         let faces = (0..<60).map { face("photo:\($0)", ["ada", "tom", "lena"][$0 % 3], $0) }
         let sorter = FaceSorter(), whole = FaceSorter().sort(faces)

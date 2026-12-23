@@ -90,6 +90,7 @@ struct PersonPicture: View {
     let person: Person
     /// Their face on this photo, instead of on their cover.
     var photo: Photo?
+    /// Otherwise it's a square with a text on it.
     var isRound = true
 
     var body: some View {
@@ -97,7 +98,8 @@ struct PersonPicture: View {
             .aspectRatio(1, contentMode: .fit)
             .overlay {
                 if let cover = photo ?? library.cover(of: person) {
-                    Portrait(photo: cover, face: cover.faces.first { $0.person == person.id })
+                    Portrait(
+                        photo: cover, face: cover.faces.first { $0.person == person.id }, hasText: !isRound)
                 } else {
                     Design.grouped.overlay { Image(systemName: "person").foregroundStyle(Design.ink3) }
                 }
@@ -110,6 +112,8 @@ struct PersonPicture: View {
 struct Portrait: View {
     let photo: Photo
     let face: Face?
+    /// Whether a text covers its lower part.
+    var hasText = false
 
     var body: some View {
         if let (part, aspect) = part {
@@ -130,7 +134,7 @@ struct Portrait: View {
     private var part: (FaceArea, aspect: Double)? {
         guard let frame = photo.frame, let face, let area = frame.shown(face.area)
         else { return nil }
-        return (area.portrait(aspect: frame.aspect), frame.aspect)
+        return (area.portrait(aspect: frame.aspect, hasText: hasText), frame.aspect)
     }
 
     /// A small face needs the large picture.

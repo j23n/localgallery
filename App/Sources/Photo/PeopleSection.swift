@@ -65,6 +65,8 @@ struct PersonField: View {
     var isOpen = false
     /// Whether an open one gets the keyboard right away.
     var takesKeyboard = true
+    /// Called when the person begins to type.
+    var starts: () -> Void = {}
     let pick: (PersonChoice) -> Void
     @State private var text = ""
     @FocusState private var isTyping: Bool
@@ -76,6 +78,7 @@ struct PersonField: View {
             .focused($isTyping)
             .onSubmit(submit)
             .onAppear { if isOpen, takesKeyboard { isTyping = true } }
+            .onChange(of: isTyping) { if isTyping { starts() } }
         ForEach(people) { person in
             Button {
                 choose(.known(person.id))

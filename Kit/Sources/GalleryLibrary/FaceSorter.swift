@@ -33,6 +33,10 @@ final class FaceSorter {
         static let alike: Float = 0.5
         /// A face that gets a person's name.
         static let sure: Float = 0.55
+        /// How much more it takes for each of the first three faces of theirs
+        /// that has no name yet. One face says little about how they look, and
+        /// a wrong name is worse than none.
+        static let new: Float = 0.05
         /// A group that the app asks about.
         static let likely: Float = 0.42
         /// How much less it's like the second person than like the first.
@@ -95,10 +99,12 @@ final class FaceSorter {
         struct Seat: Hashable {
             var photo, person: String
         }
+        let known = Dictionary(faces.compactMap { face in face.name.map { ($0, 1) } }, uniquingKeysWith: +)
+        func limit(_ person: String) -> Float { Limit.sure + Limit.new * Float(max(0, 3 - known[person, default: 0])) }
         var taken: Set<Seat> = [], sure: [(ref: FaceRef, person: String, likeness: Float)] = []
         for face in faces {
             if let name = face.name { taken.insert(Seat(photo: face.ref.photo, person: name)) }
-            guard let all = likenesses[face.ref], let best = all.first, best.likeness >= Limit.sure,
+            guard let all = likenesses[face.ref], let best = all.first, best.likeness >= limit(best.person),
                   all.count == 1 || best.likeness - all[1].likeness >= Limit.apart else { continue }
             sure.append((face.ref, best.person, best.likeness))
         }

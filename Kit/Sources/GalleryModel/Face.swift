@@ -102,11 +102,15 @@ public struct FaceArea: Hashable, Sendable {
     /// A square around a face with some room, for a portrait. It stays in the
     /// picture, so a face near the edge isn't in its middle.
     ///
-    /// - Parameter aspect: the picture's width divided by its height.
-    public func portrait(aspect: Double) -> FaceArea {
+    /// - Parameters:
+    ///   - aspect: the picture's width divided by its height.
+    ///   - hasText: whether a text covers its lower part. Then the face is
+    ///     smaller and higher up.
+    public func portrait(aspect: Double, hasText: Bool = false) -> FaceArea {
         // In units of the picture's height.
-        let side = min(max(width * aspect, height) * 1.6, aspect, 1)
+        let side = min(max(width * aspect, height) * (hasText ? 1.8 : 1.6), aspect, 1)
         let wide = side / aspect
+        let midY = hasText ? midY + side * 0.17 : midY
         return FaceArea(x: min(max(midX - wide / 2, 0), 1 - wide), y: min(max(midY - side / 2, 0), 1 - side), width: wide, height: side)
     }
 }

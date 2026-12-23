@@ -9,6 +9,7 @@ on:
       - App/**
       - Kit/**
       - scripts/**
+      - project.yml
       - .github/workflows/app.yml
 
 permissions:
@@ -42,7 +43,6 @@ jobs:
       - name: Generate the project
         run: |
           xcodebuild -version
-          cd App
           xcodegen
 
       # Each step runs even if the one before failed, so one run shows

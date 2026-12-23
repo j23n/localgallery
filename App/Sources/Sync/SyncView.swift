@@ -29,6 +29,7 @@ struct SyncView: View {
     @State private var removing: Device?
     @State private var toExport: ExportSelection?
     @State private var isChangingCode = Launch.changesCode
+    @State private var showsLicenses = false
     @State private var isConnected = Libraries.connection.isOn
 
     var body: some View {
@@ -109,6 +110,9 @@ struct SyncView: View {
                 .font(.subheadline)
                 .foregroundStyle(Design.ink2)
             }
+            Section {
+                Button("Acknowledgments…") { showsLicenses = true }.formButton()
+            }
             if app.opener is SyncedLibraryOpener, !Libraries.usesCloud {
                 Section {
                     Toggle("Connected to the other devices", isOn: $isConnected)
@@ -132,6 +136,7 @@ struct SyncView: View {
         .inlineTitle()
         .sheet(isPresented: $isAdding) { AddDeviceView() }
         .sheet(isPresented: $isChangingCode) { RecoveryCodeView() }
+        .sheet(isPresented: $showsLicenses) { LicensesView() }
         .exportPicker($toExport) {
             #if os(iOS)
                 // The library shows how far it is.
@@ -283,16 +288,6 @@ struct AddDeviceView: View {
 }
 
 extension View {
-    /// Amber on iPhone and iPad, where a button in a form would look like
-    /// text. The Mac draws a frame around it.
-    @ViewBuilder fileprivate func formButton() -> some View {
-        #if os(iOS)
-            foregroundStyle(Design.accentText)
-        #else
-            self
-        #endif
-    }
-
     /// The button for sync and devices. The Mac has them in its settings.
     func syncButton(isShown: Bool = true) -> some View { modifier(SyncButton(isShown: isShown)) }
 }

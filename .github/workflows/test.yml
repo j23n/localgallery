@@ -283,8 +283,9 @@ jobs:
 
   ios-test:
     name: iOS simulator tests
-    runs-on: macos-26
+    runs-on: macos-15
     env:
+      XCODE_VERSION: "26.3"
       LANG: en_US.UTF-8
       LC_ALL: en_US.UTF-8
     steps:

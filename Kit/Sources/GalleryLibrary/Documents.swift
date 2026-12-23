@@ -11,6 +11,9 @@ typealias DocumentID = SyncKit.EntityID
 /// and the containers that every copy of a document starts with.
 enum Layout {
     static let photo = "photo", album = "album", person = "person", library = "library"
+    /// What the faces on one photo look like. Apart from the photo, because
+    /// only a whole document can be erased for good.
+    static let prints = "prints"
 
     static let app = SyncApp(id: "com.j23n.localgallery") { id in genesis(id.kind) }
 
@@ -188,7 +191,7 @@ struct StoredRestore: StoredText {
 }
 
 /// An entry in a photo's `people`. `PhotoPeople` says what its key means.
-struct StoredPerson: StoredText {
+struct StoredPerson: StoredText, Hashable {
     var person: String
     var by: String
 }

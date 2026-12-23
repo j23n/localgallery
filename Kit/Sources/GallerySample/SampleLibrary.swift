@@ -247,6 +247,16 @@ public actor SampleLibrary: Library {
                 Self.name(face, nil, on: &$0)
                 $0.faces.removeAll { $0.id == face }
             }
+        case .nameFaces(let faces, let choice):
+            let person = try person(choice)
+            for face in faces { try edit([face.photo]) { Self.name(face.face, person, on: &$0) } }
+            settle(faces)
+        case .removeFaces(let faces):
+            for face in faces { try edit([face.photo]) { $0.faces.removeAll { $0.id == face.face } } }
+            settle(faces)
+        case .setFindsFaces(let on):
+            state.faceFinding.isOn = on
+            if !on { state.faceGroups = [] }
         case .renamePerson(let id, let name): try editPerson(id) { $0.name = name }
         case .setPersonHidden(let id, let on): try editPerson(id) { $0.isHidden = on }
         case .setPersonFeatured(let id, let on): try editPerson(id) { $0.isFeatured = on }
@@ -299,6 +309,12 @@ public actor SampleLibrary: Library {
         photo.faces[index].isGuess = false
         if let before, !photo.faces.contains(where: { $0.person == before }) { photo.people.removeAll { $0 == before } }
         if let person, !photo.people.contains(person) { photo.people.append(person) }
+    }
+
+    /// Takes faces out of the groups that wait for a name.
+    private func settle(_ faces: [FaceRef]) {
+        for index in state.faceGroups.indices { state.faceGroups[index].faces.removeAll(where: faces.contains) }
+        state.faceGroups.removeAll { $0.faces.isEmpty }
     }
 
     private func erase(_ ids: Set<EntityID>) {

@@ -1,0 +1,259 @@
+import Foundation
+import GalleryModel
+@testable import GalleryLibrary
+import SyncKit
+import Testing
+
+/// Finds a face for each word such as `ada:3`, side by side: photo 3 of Ada.
+final class TextFinder: FaceFinder, @unchecked Sendable {
+    private let lock = NSLock()
+    private var looks = 0
+    var count: Int { lock.withLock { looks } }
+
+    func faces(in picture: Data) async throws -> [FoundFace] {
+        lock.withLock { looks += 1 }
+        let words = String(decoding: picture, as: UTF8.self).split(separator: " ").filter { $0.contains(":") }
+        return words.enumerated().map { index, word in
+            let parts = word.split(separator: ":")
+            return FoundFace(area: FaceArea(x: 0.1 + 0.3 * Double(index), y: 0.2, width: 0.2, height: 0.3), print: Self.print(String(parts[0]), Int(parts[1]) ?? 0))
+        }
+    }
+
+    /// Two of one person are about 0.8 alike, two of different people about 0.
+    static func print(_ name: String, _ number: Int) -> [Float] {
+        func numbers(_ text: String) -> [Float] {
+            var state = text.utf8.reduce(UInt64(14_695_981_039_346_656_037)) { ($0 ^ UInt64($1)) &* 1_099_511_628_211 }
+            return (0..<128).map { _ in
+                state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+                return Float(state >> 33) / Float(1 << 31) - 0.5
+            }
+        }
+        let own = zip(numbers(name), numbers("\(name) \(number)")).map { $0 + 0.5 * $1 }
+        let length = own.reduce(0) { $0 + $1 * $1 }.squareRoot()
+        return own.map { $0 / length }
+    }
+}
+
+@Suite struct FaceFindingTests {
+    private let world: World
+    init() throws { world = try World() }
+
+    private func opener(_ name: String, _ kind: Device.Kind, _ finder: TextFinder) -> SyncedLibraryOpener {
+        var configuration = world.configuration(name, kind)
+        configuration.faceFinder = finder
+        return SyncedLibraryOpener(configuration)
+    }
+
+    private func first(_ finder: TextFinder = TextFinder()) async throws -> SyncedLibrary {
+        let opener = opener("Mac", .mac, finder)
+        return try await opener.startEmpty(savedCode: opener.newRecoveryCode()) as! SyncedLibrary
+    }
+
+    private func add(_ library: SyncedLibrary, _ texts: String...) async throws {
+        for text in texts { #expect(try await library.add(world.file(text.replacing(" ", with: "-") + ".jpg", "photo " + text)).added.count == 1) }
+        await rest(library)
+    }
+
+    /// Waits until the library has looked at everything and sorted it.
+    private func rest(_ library: SyncedLibrary) async {
+        await library.startLooking()
+        await library.looking.finish()
+        await library.startSorting()
+        await library.sorting.finish()
+    }
+
+    private func names(_ library: SyncedLibrary) async -> [String: [String]] {
+        let state = await library.state(), names = Dictionary(uniqueKeysWithValues: state.people.map { ($0.id, $0.name) })
+        return Dictionary(uniqueKeysWithValues: state.photos.map { ($0.name, $0.people.compactMap { names[$0] }.sorted()) })
+    }
+
+    @Test func nothingHappensBeforeThePersonSaysYes() async throws {
+        let finder = TextFinder(), mac = try await first(finder)
+        try await add(mac, "ada:1")
+        #expect(finder.count == 0)
+        #expect(await mac.state().faceFinding == FaceFinding(isOn: nil, waiting: 0, isPossible: true))
+        try await mac.perform(.setFindsFaces(true))
+        await rest(mac)
+        #expect(finder.count == 1)
+        #expect(await mac.state().photos.first?.faces.count == 1)
+        #expect(await mac.state().faceFinding == FaceFinding(isOn: true, waiting: 0, isPossible: true))
+    }
+
+    @Test func aGroupGetsANameAndNewPhotosFollow() async throws {
+        let mac = try await first(), phoneFinder = TextFinder()
+        try await mac.perform(.setFindsFaces(true))
+        try await add(mac, "ada:1", "ada:2 tom:1", "ada:3", "tom:2")
+        let group = try #require(await mac.state().faceGroups.first)
+        #expect(await mac.state().faceGroups.count == 1 && group.faces.count == 3 && group.likely == nil)
+        let ada = Person.newID()
+        try await mac.perform(.nameFaces(group.faces, .new(id: ada, name: "Ada")))
+        #expect(await mac.state().faceGroups.isEmpty)
+        await rest(mac)
+        try await add(mac, "ada:4")
+        #expect(await names(mac) == ["ada:1.jpg": ["Ada"], "ada:2-tom:1.jpg": ["Ada"], "ada:3.jpg": ["Ada"], "tom:2.jpg": [], "ada:4.jpg": ["Ada"]])
+        let new = try #require(await mac.state().photos.first { $0.name == "ada:4.jpg" })
+        #expect(new.faces.map(\.isGuess) == [true])
+
+        // Another device comes to the same without looking at a photo.
+        let phone = try await world.join(opener("Phone", .phone, phoneFinder), "Phone", to: mac)
+        try await world.settle(mac, phone)
+        await rest(phone)
+        #expect(phoneFinder.count == 0)
+        #expect(await names(phone) == names(mac))
+
+        // A no counts at once and stays, on both.
+        try await phone.perform(.unnameFace(new.id, face: new.faces[0].id))
+        #expect(await names(phone)["ada:4.jpg"] == [])
+        await rest(phone)
+        try await world.settle(phone, mac)
+        await rest(mac)
+        #expect(await names(phone)["ada:4.jpg"] == [])
+        #expect(await names(mac)["ada:4.jpg"] == [])
+        #expect(await mac.state().reviews.isEmpty)
+    }
+
+    @Test func aSingleFaceBelongsToTheOnlyName() async throws {
+        let mac = try await first(), ada = Person.newID()
+        try await mac.perform(.setFindsFaces(true))
+        try await add(mac, "ada:1", "ada:2")
+        let id = try #require(await mac.state().photos.first { $0.name == "ada:1.jpg" }?.id)
+        try await mac.perform(.addPerson([id], .new(id: ada, name: "Ada")))
+        await rest(mac)
+        #expect(await names(mac) == ["ada:1.jpg": ["Ada"], "ada:2.jpg": ["Ada"]])
+        // Taken off, the photo doesn't get the name again.
+        try await mac.perform(.removePerson(id, ada))
+        await rest(mac)
+        #expect(await names(mac)["ada:1.jpg"] == [])
+    }
+
+    @Test func turnedOffItForgetsWhatFacesLookLike() async throws {
+        let mac = try await first()
+        try await mac.perform(.setFindsFaces(true))
+        try await add(mac, "ada:1", "ada:2", "ada:3", "tom:1")
+        let faces = try #require(await mac.state().faceGroups.first?.faces)
+        try await mac.perform(.nameFaces(Array(faces.prefix(2)), .new(id: Person.newID(), name: "Ada")))
+        await rest(mac)
+        let phone = try await world.join(opener("Phone", .phone, TextFinder()), "Phone", to: mac)
+        try await world.settle(mac, phone)
+        #expect(await phone.catalog.prints.count == 4)
+        try await mac.perform(.setFindsFaces(false))
+        await rest(mac)
+        try await world.settle(mac, phone)
+        await rest(phone)
+        for library in [mac, phone] {
+            #expect(await library.catalog.prints.isEmpty)
+            #expect(try await library.engine.entities(kind: Layout.prints).isEmpty)
+            let state = await library.state()
+            #expect(state.faceGroups.isEmpty && state.faceFinding.isOn == false)
+            // Only the names that the person gave are left.
+            #expect(state.photos.flatMap(\.faces).count == 2 && state.photos.flatMap(\.people).count == 2)
+        }
+        // On again, it looks at everything anew, and the names are still there.
+        try await phone.perform(.setFindsFaces(true))
+        await rest(phone)
+        #expect(await phone.state().photos.flatMap(\.faces).count == 4)
+        #expect(await names(phone).values.filter { $0 == ["Ada"] }.count == 3)
+    }
+
+    @Test func anErasedPhotoTakesItsFacesAlong() async throws {
+        let mac = try await first()
+        try await mac.perform(.setFindsFaces(true))
+        try await add(mac, "ada:1", "tom:1")
+        let id = try #require(await mac.state().photos.first { $0.name == "ada:1.jpg" }?.id)
+        try await mac.perform(.trash([id]))
+        try await mac.perform(.erase([id]))
+        #expect(await mac.catalog.prints.count == 1)
+        #expect(try await mac.engine.entities(kind: Layout.prints).count == 1)
+    }
+
+    @Test func twoDevicesLookAtOnePhotoAtOnce() async throws {
+        let mac = try await world.first()
+        for number in 1...3 { _ = try await mac.add(world.file("\(number).jpg", "photo ada:\(number)")) }
+        try await mac.perform(.setFindsFaces(true))
+        let phone = try await world.join(opener("Phone", .phone, TextFinder()), "Phone", to: mac)
+        let pad = try await world.join(opener("iPad", .pad, TextFinder()), "iPad", to: mac)
+        try await world.atOnce {
+            try await world.settle(phone)
+            await rest(phone)
+            try await phone.sync()
+        } _: {
+            try await world.settle(pad)
+            await rest(pad)
+            try await pad.sync()
+        }
+        try await world.settle(phone, pad, mac)
+        for library in [phone, pad, mac] {
+            await rest(library)
+            let state = await library.state()
+            #expect(state.photos.map(\.faces.count) == [1, 1, 1])
+            #expect(state.faceGroups.map(\.faces.count) == [3])
+        }
+        #expect(await phone.state().faceGroups == pad.state().faceGroups)
+        // One name reaches both marks of the face.
+        let faces = try #require(await mac.state().faceGroups.first?.faces)
+        try await mac.perform(.nameFaces(faces, .new(id: Person.newID(), name: "Ada")))
+        try await world.settle(mac, phone, pad)
+        #expect(await names(pad).values.allSatisfy { $0 == ["Ada"] })
+    }
+
+    @Test func facesNobodyKnowsStayAway() async throws {
+        let mac = try await first()
+        try await mac.perform(.setFindsFaces(true))
+        try await add(mac, "ada:1", "ada:2", "ada:3")
+        try await mac.perform(.removeFaces(#require(await mac.state().faceGroups.first?.faces)))
+        await rest(mac)
+        #expect(await mac.state().faceGroups.isEmpty)
+        #expect(await mac.state().photos.allSatisfy(\.faces.isEmpty))
+        // Also after another look.
+        try await mac.perform(.setFindsFaces(false))
+        try await mac.perform(.setFindsFaces(true))
+        await rest(mac)
+        #expect(await mac.state().photos.allSatisfy(\.faces.isEmpty))
+    }
+}
+
+@Suite struct FaceSorterTests {
+    private func face(_ photo: String, _ who: String, _ number: Int, name: String? = nil, refused: Set<String> = []) -> FaceSorter.Input {
+        FaceSorter.Input(ref: FaceRef(photo: photo, face: who), print: TextFinder.print(who, number), date: Date(timeIntervalSince1970: Double(number)), name: name, refused: refused)
+    }
+
+    @Test func nobodyIsOnAPhotoTwice() {
+        // Twins, or one person in a mirror.
+        var twin = face("photo:2", "ada", 3)
+        twin.ref.face = "twin"
+        let faces = [face("photo:1", "ada", 1, name: "person:ada"), face("photo:2", "ada", 2), twin]
+        #expect(FaceSorter().sort(faces).guesses.values.sorted() == ["person:ada"])
+        #expect(FaceSorter().sort(faces + [face("photo:2", "lena", 1, name: "person:ada")]).guesses.isEmpty)
+    }
+
+    @Test func theSameFacesGiveTheSameGroups() {
+        let faces = (0..<60).map { face("photo:\($0)", ["ada", "tom", "lena"][$0 % 3], $0) }
+        let sorter = FaceSorter(), whole = FaceSorter().sort(faces)
+        #expect(whole.groups.map(\.faces.count) == [20, 20, 20])
+        // One by one, in another order.
+        for count in stride(from: 5, through: 60, by: 5) { _ = sorter.sort(Array(faces.reversed().prefix(count))) }
+        #expect(Set(sorter.sort(faces).groups.map { Set($0.faces) }) == Set(whole.groups.map { Set($0.faces) }))
+        // A no keeps the app from asking again whether it's them.
+        let named = faces.map { face in
+            var face = face
+            if face.ref.face == "ada", face.date.timeIntervalSince1970 < 6 { face.name = "person:ada" } else if face.ref.face == "ada" { face.refused = ["person:ada"] }
+            return face
+        }
+        let again = sorter.sort(named)
+        #expect(again.guesses.isEmpty && again.groups.map(\.likely) == [nil, nil, nil])
+    }
+
+    @Test func oneByteForEachNumberIsEnough() {
+        let print = TextFinder.print("ada", 1), again = FacePrints.numbers(FacePrints.data(print))
+        #expect(FacePrints.data(print).count == 128)
+        #expect(FaceSorter.likeness(print, again) > 0.999)
+    }
+
+    @Test func manyPeopleStayApart() {
+        // 40 people with 20 photos each.
+        let faces = (0..<800).map { face("photo:\($0)", "person \($0 % 40)", $0) }
+        let groups = FaceSorter().sort(faces).groups
+        #expect(groups.map(\.faces.count) == Array(repeating: 20, count: 40))
+        #expect(groups.allSatisfy { Set($0.faces.map(\.face)).count == 1 })
+    }
+}

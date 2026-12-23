@@ -213,6 +213,13 @@ public enum LibraryChange: Hashable, Sendable {
     /// Says that a face isn't the person whose name it has.
     case unnameFace(EntityID, face: String)
     case removeFace(EntityID, face: String)
+    /// Gives many faces one name, such as a group's.
+    case nameFaces([FaceRef], PersonChoice)
+    /// Says that nobody has to know who these are.
+    case removeFaces([FaceRef])
+    /// Has the app find faces itself, or not, on all devices. Turned off, it
+    /// forgets what the faces look like. The names stay.
+    case setFindsFaces(Bool)
 
     case renamePerson(EntityID, String)
     case setPersonHidden(EntityID, Bool)

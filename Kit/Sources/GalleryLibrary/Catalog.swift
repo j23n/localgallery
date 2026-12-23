@@ -9,6 +9,9 @@ struct Catalog: Sendable {
     var albums: [String: AlbumEntry] = [:]
     var people: [String: PersonEntry] = [:]
     var library = LibraryEntry()
+    var prints: [String: FacePrints] = [:]
+    /// Who the faces without a name are, as far as the app can tell.
+    var sorted = FaceSorter.Result()
 
     /// - Parameter author: turns a device's ID into the name to show.
     func state(author: (Writer) -> Author) -> LibraryState {
@@ -17,7 +20,9 @@ struct Catalog: Sendable {
         state.photos = photos.values.map { entry in
             var photo = entry.photo
             photo.faces = entry.people.shown { roots[$0] }
-            photo.people = entry.people.all { roots[$0] }.sorted()
+            var known = entry.people.all { roots[$0] }
+            addGuesses(to: &photo.faces, of: entry, &known, roots)
+            photo.people = known.sorted()
             if !library.findsTags {
                 photo.tags.removeAll(where: photo.foundTags.contains)
                 photo.foundTags = []
@@ -35,12 +40,63 @@ struct Catalog: Sendable {
         let living = people.values.filter { roots[$0.person.id] == $0.person.id }
         state.people = living.map { entry in
             var person = entry.person
-            if let cover = person.cover.flatMap({ photos[$0] }), cover.photo.trashed == nil, cover.people.all(root: { roots[$0] }).contains(person.id) { return person }
+            if let cover = person.cover.flatMap({ photos[$0] }), cover.photo.trashed == nil, shows(person.id, cover, roots) { return person }
             person.cover = nil
             return person
         }.sorted { ($0.name, $0.id) < ($1.name, $1.id) }
         state.reviews = reviews(living, author: author)
+        state.faceGroups = groups(roots)
         return state
+    }
+
+    private func shows(_ person: String, _ entry: PhotoEntry, _ roots: [String: String]) -> Bool {
+        entry.people.all { roots[$0] }.contains(person) || guesses(entry, roots).values.contains(person)
+    }
+
+    // MARK: Faces
+
+    /// The app's names for faces that have none. They may be older than the
+    /// photo's last change, so what the person says is checked again.
+    private func guesses(_ entry: PhotoEntry, _ roots: [String: String]) -> [Face.ID: String] {
+        guard !sorted.guesses.isEmpty else { return [:] }
+        var result: [Face.ID: String] = [:]
+        for marks in entry.people.faces where marks.by != Mark.no {
+            guard let guess = guess(FaceRef(photo: entry.photo.id, face: marks.ids[0]), roots), !marks.refused.contains(where: { roots[$0] == guess }) else { continue }
+            result[marks.ids[0]] = guess
+        }
+        return result
+    }
+
+    private func guess(_ face: FaceRef, _ roots: [String: String]) -> String? { sorted.guesses[face].flatMap { roots[$0] } }
+
+    private func addGuesses(to faces: inout [Face], of entry: PhotoEntry, _ people: inout Set<String>, _ roots: [String: String]) {
+        // Turned off, a box around nobody in particular helps nobody.
+        if library.faceRound?.isEmpty == true {
+            let found = Set(entry.people.faces.filter { $0.by == Mark.auto }.map { $0.ids[0] })
+            faces.removeAll { $0.person == nil && found.contains($0.id) }
+        }
+        guard !(library.faceRound ?? "").isEmpty, !faces.isEmpty else { return }
+        let guesses = guesses(entry, roots)
+        for index in faces.indices where faces[index].person == nil {
+            guard let guess = guesses[faces[index].id] else { continue }
+            faces[index].person = guess
+            faces[index].isGuess = true
+            people.insert(guess)
+        }
+    }
+
+    /// The groups without the faces that got a name or went since.
+    private func groups(_ roots: [String: String]) -> [FaceGroup] {
+        guard !(library.faceRound ?? "").isEmpty else { return [] }
+        return sorted.groups.compactMap { group in
+            var group = group
+            group.faces.removeAll { ref in
+                guard let entry = photos[ref.photo], entry.photo.trashed == nil, let marks = entry.people.marks(ref.face) else { return true }
+                return marks.by == Mark.no || marks.names.contains { roots[$0.person] != nil && $0.by == Mark.me }
+            }
+            group.likely = group.likely.flatMap { roots[$0] }
+            return group.faces.count >= FaceSorter.Limit.group ? group : nil
+        }
     }
 
     /// The person that one became part of, or itself. When two devices merged

@@ -13,11 +13,14 @@ public struct LibraryState: Hashable, Sendable {
     public var devices: [Device]
     public var sync: SyncStatus
     public var tagging: Tagging
+    public var faceFinding: FaceFinding
+    /// Largest first.
+    public var faceGroups: [FaceGroup]
 
     public init(
         photos: [Photo] = [], albums: [Album] = [], people: [Person] = [], reviews: [Review] = [],
         merged: [MergeNote] = [], devices: [Device] = [], sync: SyncStatus = SyncStatus(),
-        tagging: Tagging = Tagging()
+        tagging: Tagging = Tagging(), faceFinding: FaceFinding = FaceFinding(), faceGroups: [FaceGroup] = []
     ) {
         self.photos = photos
         self.albums = albums
@@ -27,6 +30,8 @@ public struct LibraryState: Hashable, Sendable {
         self.devices = devices
         self.sync = sync
         self.tagging = tagging
+        self.faceFinding = faceFinding
+        self.faceGroups = faceGroups
     }
 }
 

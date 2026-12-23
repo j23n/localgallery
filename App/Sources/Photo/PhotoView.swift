@@ -43,6 +43,9 @@ struct PhotoView: View {
             // details' column too.
             .background(Design.dark, ignoresSafeAreaEdges: Design.darkEdges)
             .toolbarColorScheme(.dark, for: .navigationBar, .bottomBar)
+            // In a wide window, the bar reaches over the light details.
+            .toolbarBackground(Design.dark, for: .navigationBar)
+            .toolbarBackgroundVisibility(width == .regular && showsDetails ? .visible : .automatic, for: .navigationBar)
             .onAppear { app.isOnBlack = true }
             .onDisappear { app.isOnBlack = false }
         #endif

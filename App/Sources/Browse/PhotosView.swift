@@ -64,6 +64,9 @@ struct SourceView: View {
             Text("This can’t be undone.")
         }
         .selecting($selection, in: source, isEmpty: photos.isEmpty)
+        .onChange(of: photos.isEmpty, initial: true) {
+            if Launch.selects, !photos.isEmpty { selection = Set(photos.prefix(3).map(\.id)) }
+        }
     }
 
     private var title: String {
@@ -98,7 +101,7 @@ struct SearchView: View {
     #endif
 
     @Environment(LibraryModel.self) private var library
-    @State private var text = ""
+    @State private var text = Launch.search
     @State private var selection: Set<EntityID>?
 
     var body: some View {
@@ -111,13 +114,13 @@ struct SearchView: View {
             if query.isEmpty {
                 ContentUnavailableView(
                     "Search your photos", systemImage: "magnifyingglass",
-                    description: Text("By name, caption, tag or person"))
+                    description: Text("By name, caption, tag, person or place"))
             } else if photos.isEmpty {
                 ContentUnavailableView.search(text: query)
             }
         }
         .navigationTitle("Search")
-        .searchable(text: $text, placement: Self.fieldPlacement, prompt: "Files, people, captions, tags")
+        .searchable(text: $text, placement: Self.fieldPlacement, prompt: "Files, people, places, tags")
         .selecting($selection, in: .search(query), isEmpty: photos.isEmpty)
     }
 }

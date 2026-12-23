@@ -28,7 +28,7 @@ struct SyncView: View {
     @State private var isAdding = false
     @State private var removing: Device?
     @State private var toExport: ExportSelection?
-    @State private var isChangingCode = false
+    @State private var isChangingCode = Launch.changesCode
     @State private var isConnected = Libraries.connection.isOn
 
     var body: some View {
@@ -124,6 +124,7 @@ struct SyncView: View {
             }
         }
         .formStyle(.grouped)
+        .defaultScrollAnchor(Launch.showsEnd ? .bottom : nil)
         .scrollContentBackground(.hidden)
         .background(Design.background)
         .navigationTitle("Sync and Devices")

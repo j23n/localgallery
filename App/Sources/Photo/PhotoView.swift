@@ -166,7 +166,7 @@ struct PhotoView: View {
     #else
         private static let actionPlacement = ToolbarItemPlacement.bottomBar
         private static let actionTint = Color.white
-        private static let detailsAtStart = false
+        private static var detailsAtStart: Bool { Launch.showsDetails }
     #endif
 }
 

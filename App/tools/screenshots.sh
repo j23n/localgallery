@@ -23,6 +23,11 @@ screens=(
     "review-deleted|-library sample -open review-balloons"
     "review-people|-library sample -open review-jonas"
     "sync|-library sample -open sync"
+    "details|-library sample -open photo:lake -details YES"
+    "select|-library sample -open album:eibsee -select YES"
+    "search|-library sample -show search -search Germany"
+    "sync-end|-library sample -open sync -end YES"
+    "recovery-code|-library sample -open sync -code YES"
 )
 
 simulator() {

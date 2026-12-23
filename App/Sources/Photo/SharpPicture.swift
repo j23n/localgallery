@@ -20,8 +20,8 @@ enum SharpPicture {
         return bitmap
     }
 
-    /// Through Core Image without an edit too: the pictures that ImageIO
-    /// decodes stay in memory after the last use.
+    /// Through Core Image without an edit too. SwiftUI keeps pictures this
+    /// large from ImageIO in memory after showing them.
     @concurrent static func draw(_ file: URL, steps: EditSteps?) async -> Bitmap? {
         autoreleasepool {
             guard let data = try? Data(contentsOf: file), let image = Renderer.image(from: data) else { return nil }

@@ -2,9 +2,9 @@ import GalleryModel
 import SwiftUI
 
 extension View {
-    /// Adds a Select button to a grid, and what can be done with the picked photos.
-    func selecting(_ selection: Binding<Set<EntityID>?>, in source: PhotoSource) -> some View {
-        modifier(Selecting(selection: selection, source: source))
+    /// Adds a Select button to a grid with photos, and what can be done with the picked ones.
+    func selecting(_ selection: Binding<Set<EntityID>?>, in source: PhotoSource, isEmpty: Bool) -> some View {
+        modifier(Selecting(selection: selection, source: source, isEmpty: isEmpty))
     }
 }
 
@@ -12,14 +12,17 @@ private struct Selecting: ViewModifier {
     @Environment(LibraryModel.self) private var library
     @Binding var selection: Set<EntityID>?
     let source: PhotoSource
+    let isEmpty: Bool
     @State private var isPickingAlbum = false
     @State private var isErasing = false
 
     func body(content: Content) -> some View {
         content
             .toolbar {
-                ToolbarItem {
-                    Button(selection == nil ? "Select" : "Done") { selection = selection == nil ? [] : nil }
+                if !isEmpty || selection != nil {
+                    ToolbarItem {
+                        Button(selection == nil ? "Select" : "Done") { selection = selection == nil ? [] : nil }
+                    }
                 }
             }
             .safeAreaInset(edge: .bottom) {
@@ -114,15 +117,17 @@ struct AlbumPicker: View {
             .alert("New Album", isPresented: $isNaming) {
                 TextField("Name", text: $name)
                 Button("Cancel", role: .cancel) {}
-                Button("Make Album") { make() }
+                Button("Make Album") { make() }.disabled(title.isEmpty)
             }
         }
         .frame(minWidth: 320, minHeight: 420)
     }
 
+    private var title: String { name.trimmingCharacters(in: .whitespaces) }
+
     private func make() {
         let id = "album:\(UUID().uuidString)"
-        let title = name.trimmingCharacters(in: .whitespaces)
+        let title = title
         guard !title.isEmpty else { return }
         Task {
             if await library.perform(.makeAlbum(id: id, name: title, kind: .album, parent: nil)) { pick(id) }

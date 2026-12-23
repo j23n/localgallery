@@ -87,11 +87,11 @@ final class World {
     private var store: URL { folder.appendingPathComponent("store") }
 
     func objects() throws -> Set<String> {
-        let base = store.resolvingSymlinksInPath().path + "/"
-        let files = FileManager.default.enumerator(at: store.resolvingSymlinksInPath(), includingPropertiesForKeys: [.isRegularFileKey])
+        // Paths from the store on: on a Mac, the temporary folder is behind a link.
+        let files = FileManager.default.enumerator(atPath: store.path)
         var result: Set<String> = []
-        while let file = files?.nextObject() as? URL {
-            if try file.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true { result.insert(String(file.path.dropFirst(base.count))) }
+        while let name = files?.nextObject() as? String {
+            if files?.fileAttributes?[.type] as? FileAttributeType == .typeRegular { result.insert(name) }
         }
         return result
     }

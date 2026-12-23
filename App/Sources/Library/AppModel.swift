@@ -19,6 +19,9 @@ final class AppModel {
     /// A photo is on a black screen, where the iPhone's clock would be black too.
     var isOnBlack = false
     private var hasStarted = false
+    #if os(macOS)
+        private var uploading: Task<Void, Never>?
+    #endif
 
     init(opener: any LibraryOpener) { self.opener = opener }
 
@@ -53,7 +56,13 @@ final class AppModel {
         try? await library?.library.sync()
     }
 
-    func show(_ library: any Library) { phase = .open(LibraryModel(library)) }
+    func show(_ library: any Library) {
+        phase = .open(LibraryModel(library))
+        #if os(macOS)
+            uploading?.cancel()
+            uploading = Task { await UploadActivity().follow(library) }
+        #endif
+    }
 
     func openSample() async {
         opener = Libraries.sample()

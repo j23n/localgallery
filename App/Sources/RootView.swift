@@ -57,6 +57,9 @@ struct RootView: View {
         .task { await app.start() }
         .onChange(of: scenePhase) {
             if scenePhase == .active { Task { await app.sync() } }
+            #if os(iOS)
+                if scenePhase == .background { BackgroundSync.leave() }
+            #endif
         }
     }
 }

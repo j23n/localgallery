@@ -35,10 +35,12 @@ struct PhotoGrid<Header: View>: View {
                         .padding(.bottom, 8)
                         .accessibilityAddTraits(.isHeader)
                     }
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: cell), spacing: 3)], spacing: 3) {
+                    let columns = [GridItem(.adaptive(minimum: cell), spacing: PhotoCell.gap)]
+                    LazyVGrid(columns: columns, spacing: PhotoCell.gap) {
                         ForEach(block.photos) { photo in item(photo) }
                     }
                     .padding(.horizontal, PhotoCell.margin)
+                    .padding(.top, block.title == nil ? PhotoCell.margin : 0)
                 }
             }
             .padding(.bottom, 24)
@@ -127,10 +129,12 @@ private struct GridCell: View {
 /// How large the grid's cells are until someone pinches it.
 private enum PhotoCell {
     #if os(macOS)
-        static let standard: Double = 150
+        static let standard: Double = 136
         static let margin: CGFloat = 16
+        static let gap: CGFloat = 4
     #else
         static let standard: Double = 110
         static let margin: CGFloat = 0
+        static let gap: CGFloat = 2
     #endif
 }

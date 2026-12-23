@@ -12,6 +12,20 @@ enum Design {
     static let ink3 = Color(red: 0.451, green: 0.420, blue: 0.376)
     static let separator = Color(red: 0.235, green: 0.216, blue: 0.176).opacity(0.12)
 
+    /// Behind a photo, and the editor's panel next to it.
+    static let dark = Color(red: 0.055, green: 0.047, blue: 0.035)
+    static let darkPanel = Color(red: 0.133, green: 0.114, blue: 0.090)
+
+    /// Where the dark goes past the safe area. Under the sidebar and the Mac's
+    /// title bar, it would turn them dark as well.
+    @MainActor static var darkEdges: Edge.Set {
+        #if os(macOS)
+            []
+        #else
+            UIDevice.current.userInterfaceIdiom == .pad ? .vertical : .all
+        #endif
+    }
+
     static let accent = Color(red: 0.769, green: 0.541, blue: 0.243)
     /// Dark enough for text on the background.
     static let accentText = Color(red: 0.529, green: 0.341, blue: 0.078)
@@ -29,7 +43,9 @@ struct MainButtonStyle: ButtonStyle {
         configuration.label
             .font(.body.weight(.semibold))
             .foregroundStyle(Design.ink)
+            .multilineTextAlignment(.center)
             .padding(.horizontal, 20)
+            .padding(.vertical, 6)
             .frame(maxWidth: isWide ? .infinity : nil, minHeight: Self.height)
             .background(Design.accent, in: .capsule)
             .opacity(isEnabled ? (configuration.isPressed ? 0.8 : 1) : 0.5)
@@ -52,7 +68,9 @@ struct SecondButtonStyle: ButtonStyle {
         configuration.label
             .font(.body.weight(.semibold))
             .foregroundStyle(color)
+            .multilineTextAlignment(.center)
             .padding(.horizontal, 20)
+            .padding(.vertical, 6)
             .frame(maxWidth: isWide ? .infinity : nil, minHeight: MainButtonStyle.height)
             .background(Design.grouped, in: .capsule)
             .opacity(configuration.isPressed ? 0.7 : 1)

@@ -195,6 +195,16 @@ final class LibrarySnapshotFixtureTests: XCTestCase {
                 FaceRegion(name: "Alice", centerX: 0.25, centerY: 0.3, width: 0.1, height: 0.12),
                 FaceRegion(name: nil, centerX: 0.6, centerY: 0.4, width: 0.05, height: 0.05),
             ]
+            p.photoTools = PhotoToolsMetadata(
+                taggerVersion: "1.4.0",
+                taggedAt: "2021-08-21T10:00:00Z",
+                clipModel: "ViT-B-32",
+                clipTimestamp: "2021-08-21T10:00:01Z",
+                facePack: "buffalo_sc-1",
+                faceTaggedAt: "2021-08-21T10:00:02Z"
+            )
+            p.faceDecisions = ["0.6,0.4,0.05,0.05 ignored"]
+            p.sidecarOnDisk = true
         case "IMG_0002.jpg":
             // Nothing but the required fields — every optional stays nil.
             p.dateTaken = nil
@@ -308,6 +318,22 @@ final class LibrarySnapshotFixtureTests: XCTestCase {
                       "adding an optional field must not evict older snapshots")
     }
 
+    /// The same decision for the three fields a photo gained later: a v20 photo
+    /// without them decodes with their defaults.
+    func testAV20PhotoWithoutTheSidecarFieldsStillDecodes() throws {
+        for var photo in try fixturePhotos() {
+            for key in ["photoTools", "faceDecisions", "sidecarOnDisk"] {
+                XCTAssertNotNil(photo.removeValue(forKey: key), "the fixture lost \(key)")
+            }
+            let decoded = try JSONDecoder().decode(
+                PhotoFile.self, from: JSONSerialization.data(withJSONObject: photo)
+            )
+            XCTAssertTrue(decoded.photoTools.isEmpty)
+            XCTAssertTrue(decoded.faceDecisions.isEmpty)
+            XCTAssertFalse(decoded.sidecarOnDisk)
+        }
+    }
+
     /// …and a sidecar cache written while `contentIdentifier` was an `Int64`
     /// still decodes, for the same reason: evicting it would re-download every
     /// `.xmp` in the library to save nothing.
@@ -363,14 +389,18 @@ final class LibrarySnapshotFixtureTests: XCTestCase {
         let photos = try fixturePhotos()
         let bare = try XCTUnwrap(photos.first { ($0["filename"] as? String) == "IMG_0002" })
         XCTAssertEqual(Set(bare.keys), ["id", "url", "filename", "fileSize", "dateFromMetadata",
-                                        "isVideo", "hierarchicalTags", "faceRegions"],
+                                        "isVideo", "hierarchicalTags", "faceRegions",
+                                        "photoTools", "faceDecisions", "sidecarOnDisk"],
                        "an all-nil photo carries only the non-optional keys plus the defaulted arrays/bools")
+        XCTAssertEqual((bare["photoTools"] as? [String: Any])?.count, 0,
+                       "photoTools is written even when it has nothing to say")
         let decorated = try XCTUnwrap(photos.first { ($0["filename"] as? String) == "IMG_0001" })
         XCTAssertEqual(Set(decorated.keys), ["id", "url", "filename", "fileSize", "dateTaken",
                                              "dateFromMetadata", "isVideo", "livePhotoVideoURL",
                                              "hierarchicalTags", "countryCode", "enrichedFileDate",
                                              "fileModificationDate", "gpsLatitude", "gpsLongitude",
-                                             "faceRegions"],
+                                             "faceRegions", "photoTools", "faceDecisions",
+                                             "sidecarOnDisk"],
                        "the fully populated photo is the complete PhotoFile key set")
 
         // Nested optionals behave the same way.

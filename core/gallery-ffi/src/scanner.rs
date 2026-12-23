@@ -50,8 +50,8 @@ use std::sync::Arc;
 
 use gallery_model::date::AppleDate;
 use gallery_model::photo::{
-    FaceRegion, FileUrl, HierarchicalTag, PhotoFile, PhotoFolder, PhotoLocality, SidecarStatus,
-    StableId,
+    FaceRegion, FileUrl, HierarchicalTag, PhotoFile, PhotoFolder, PhotoLocality, PhotoTools,
+    SidecarStatus, StableId,
 };
 use gallery_model::snapshot::{
     self, ContentVersion, DownloadStatus, LibrarySnapshot, SidecarCandidate, SnapshotError,
@@ -1048,6 +1048,10 @@ pub(crate) fn photo_from_record(record: ScanPhoto) -> PhotoFile {
                 height: r.height,
             })
             .collect(),
+        // Not on the wire: no core pass reads them, and Swift keeps its own.
+        photo_tools: PhotoTools::default(),
+        face_decisions: Vec::new(),
+        sidecar_on_disk: false,
         locality: match record.locality {
             ScanLocality::Local => PhotoLocality::Local,
             ScanLocality::Remote { downloaded } => PhotoLocality::Remote { downloaded },

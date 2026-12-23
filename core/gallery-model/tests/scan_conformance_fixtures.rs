@@ -579,12 +579,15 @@ fn library_snapshot_fixture_matches_the_documented_encoding() {
         bare_keys,
         [
             "dateFromMetadata",
+            "faceDecisions",
             "faceRegions",
             "fileSize",
             "filename",
             "hierarchicalTags",
             "id",
             "isVideo",
+            "photoTools",
+            "sidecarOnDisk",
             "url",
         ]
         .into_iter()

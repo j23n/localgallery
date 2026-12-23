@@ -131,6 +131,15 @@ Documented, legal loss on a save/load round trip:
 - Nil-vs-absent is not distinguishable after a round trip, and does not need
   to be.
 
+### `photoTools`, `faceDecisions`, `sidecarOnDisk` — without a version bump
+
+Every photo carries these three keys: an object (`{}` when it has nothing to
+say), an array of strings and a boolean. A v20 photo written before they
+existed decodes with those same defaults, so the version did not change.
+`testAV20PhotoWithoutTheSidecarFieldsStillDecodes` and
+`library_snapshot_roundtrip.rs::the_committed_snapshot_decodes` strip the keys
+and check that.
+
 ### `sidecarManifest` — landed, without a version bump
 
 `sidecarManifest: [SidecarCandidate]?` is an **optional** field on
@@ -241,10 +250,10 @@ of it diverges from the fixtures.
 
 ### Scanner
 
-18. **The light-scan blind spot is total.** For a URL already in the cache the
-    classify pass reuses the cached size and mtime and never stats the file, so
-    a light scan can *never* detect a change to a file it already knows — not
-    even a size change. Only a full scan stats.
+18. **A light scan notices a new size or mtime, and nothing else.** Both scan
+    kinds compare the directory listing's size and mtime with the cache. A
+    light scan reuses the cached `PhotoFile` when they match; a full scan
+    rebuilds it.
 19. **Neither scan kind hashes content.** A rewrite that preserves size *and*
     mtime is invisible to both.
 20. **A directory whose listing throws is excluded from removal accounting.**

@@ -649,6 +649,15 @@ impl<'a> Walk<'a> {
                 .then(|| cached.map(|c| c.face_regions.clone()))
                 .flatten()
                 .unwrap_or_default(),
+            photo_tools: unchanged
+                .then(|| cached.map(|c| c.photo_tools.clone()))
+                .flatten()
+                .unwrap_or_default(),
+            face_decisions: unchanged
+                .then(|| cached.map(|c| c.face_decisions.clone()))
+                .flatten()
+                .unwrap_or_default(),
+            sidecar_on_disk: unchanged && cached.is_some_and(|c| c.sidecar_on_disk),
             locality,
             sidecar_status: gallery_model::photo::SidecarStatus::Absent,
         }

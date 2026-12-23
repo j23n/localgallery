@@ -21,7 +21,7 @@ use std::path::PathBuf;
 
 use gallery_model::date::AppleDate;
 use gallery_model::photo::{
-    FaceRegion, FileUrl, HierarchicalTag, PhotoFile, PhotoFolder, StableId,
+    FaceRegion, FileUrl, HierarchicalTag, PhotoFile, PhotoFolder, PhotoTools, StableId,
 };
 use gallery_model::snapshot::{self, DownloadStatus, LibrarySnapshot, LIBRARY_SNAPSHOT_VERSION};
 
@@ -87,6 +87,25 @@ fn the_committed_snapshot_decodes() {
         "absent must stay distinguishable from an empty manifest"
     );
 
+    // The same holds for the three fields a photo gained later.
+    let mut legacy = json(&fixture_bytes());
+    for photo in legacy["value"]["allPhotos"]
+        .as_array_mut()
+        .expect("allPhotos is an array")
+    {
+        let photo = photo.as_object_mut().expect("a photo is an object");
+        for key in ["photoTools", "faceDecisions", "sidecarOnDisk"] {
+            assert!(photo.remove(key).is_some(), "the fixture lost {key}");
+        }
+    }
+    let legacy = snapshot::load(&serde_json::to_vec(&legacy).unwrap()).unwrap();
+    assert!(legacy
+        .all_photos
+        .iter()
+        .all(|p| p.photo_tools == PhotoTools::default()
+            && p.face_decisions.is_empty()
+            && !p.sidecar_on_disk));
+
     // Paths come back as paths, not URL strings — that is what the VFS and
     // `stable_uuid` take.
     let decorated = library
@@ -100,6 +119,12 @@ fn the_committed_snapshot_decodes() {
     assert_eq!(decorated.gps_latitude, Some(41.9028));
     assert_eq!(decorated.face_regions.len(), 2);
     assert_eq!(decorated.face_regions[1].name, None);
+    assert_eq!(
+        decorated.photo_tools.tagger_version.as_deref(),
+        Some("1.4.0")
+    );
+    assert_eq!(decorated.face_decisions, ["0.6,0.4,0.05,0.05 ignored"]);
+    assert!(decorated.sidecar_on_disk);
     assert_eq!(
         decorated
             .live_photo_video_url

@@ -202,6 +202,32 @@ pub enum SidecarStatus {
     Cached,
 }
 
+/// `PhotoToolsMetadata`: what the last sidecar read said about the packs and
+/// times behind a photo's tags and faces. Swift owns the values; the core only
+/// has to carry them through a save.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct PhotoTools {
+    /// The tagger that wrote the tags.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tagger_version: Option<String>,
+    /// When it wrote them.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tagged_at: Option<String>,
+    /// The CLIP model behind the embedding.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub clip_model: Option<String>,
+    /// When the embedding was computed.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub clip_timestamp: Option<String>,
+    /// The pack that found the faces.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub face_pack: Option<String>,
+    /// When it found them.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub face_tagged_at: Option<String>,
+}
+
 /// One photo or video.
 ///
 /// Field order below matches `CodingKeys`; the JSON key order does not matter
@@ -269,6 +295,17 @@ pub struct PhotoFile {
     /// MWG regions.
     #[serde(rename = "faceRegions", default)]
     pub face_regions: Vec<FaceRegion>,
+    /// Packs and times from the last sidecar read. Always written, `{}` when
+    /// there is nothing to say; absent in snapshots older than the field.
+    #[serde(rename = "photoTools", default)]
+    pub photo_tools: PhotoTools,
+    /// `CoreFaceDecisions` strings from the sidecar.
+    #[serde(rename = "faceDecisions", default)]
+    pub face_decisions: Vec<String>,
+    /// Whether a `.xmp` sits next to the file. Not [`Self::sidecar_status`],
+    /// which is about the cache.
+    #[serde(rename = "sidecarOnDisk", default)]
+    pub sidecar_on_disk: bool,
 
     /// Not in `CodingKeys`: dropped on save, `Local` after a load.
     #[serde(skip, default)]
@@ -298,6 +335,9 @@ impl PhotoFile {
             gps_latitude: None,
             gps_longitude: None,
             face_regions: Vec::new(),
+            photo_tools: PhotoTools::default(),
+            face_decisions: Vec::new(),
+            sidecar_on_disk: false,
             locality: PhotoLocality::Local,
             sidecar_status: SidecarStatus::Absent,
         }
@@ -387,12 +427,15 @@ mod tests {
             keys,
             vec![
                 "dateFromMetadata",
+                "faceDecisions",
                 "faceRegions",
                 "fileSize",
                 "filename",
                 "hierarchicalTags",
                 "id",
                 "isVideo",
+                "photoTools",
+                "sidecarOnDisk",
                 "url",
             ],
             "nil optionals must be OMITTED, not null"
@@ -406,7 +449,7 @@ mod tests {
         photo.sidecar_status = SidecarStatus::Cached;
         let json = serde_json::to_string(&photo).unwrap();
         assert!(!json.contains("locality"));
-        assert!(!json.contains("sidecar"));
+        assert!(!json.contains("sidecarStatus"));
 
         let back: PhotoFile = serde_json::from_str(&json).unwrap();
         assert_eq!(back.locality, PhotoLocality::Local);

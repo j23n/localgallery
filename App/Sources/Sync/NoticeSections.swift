@@ -39,7 +39,9 @@ struct NoticeSections: View {
             Button("Use Your Recovery Code…") { sheet = .settle }.formButton()
             Button("Go On with the Devices Below…") { isKeepingList = true }
                 .formButton()
-                .confirmationDialog("Go on with the devices in this list?", isPresented: $isKeepingList) {
+                .confirmationDialog(
+                    "Go on with the devices in this list?", isPresented: $isKeepingList, titleVisibility: .visible
+                ) {
                     Button("Go On", role: .destructive) { library.settle { try await $0.keepThisList() } }
                 } message: {
                     Text(

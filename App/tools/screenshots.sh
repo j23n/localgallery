@@ -11,7 +11,7 @@ mkdir -p "$out"
 
 # A name for the picture, then the launch arguments.
 screens=(
-    "welcome"
+    "welcome|-library sample-new"
     "collections|-library sample"
     "memories|-library sample -open memories"
     "memory|-library sample -open days/2026-10-09"

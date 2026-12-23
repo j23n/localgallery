@@ -175,7 +175,7 @@ struct SyncView: View {
                 removing != nil
             } set: {
                 if !$0 { removing = nil }
-            }, presenting: removing
+            }, titleVisibility: .visible, presenting: removing
         ) { device in
             Button("Remove", role: .destructive) { remove(device) }
         } message: { _ in

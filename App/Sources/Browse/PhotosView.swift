@@ -60,7 +60,10 @@ struct SourceView: View {
                 ToolbarItem { Button("Erase All", role: .destructive) { isErasing = true } }
             }
         }
-        .confirmationDialog("Erase \(Words.photos(photos.count)) from all your devices?", isPresented: $isErasing) {
+        .confirmationDialog(
+            "Erase \(Words.photos(photos.count)) from all your devices?", isPresented: $isErasing,
+            titleVisibility: .visible
+        ) {
             Button("Erase", role: .destructive) { library.send(.erase(photos.map(\.id))) }
         } message: {
             Text("This can’t be undone.")

@@ -116,3 +116,10 @@ func theFrameFindsAFaceInAnEditedPicture(steps: EditSteps) throws {
         #expect(try green(area.midX + x * area.width, area.midY + y * area.height) < 60)
     }
 }
+
+@Test func strongColorsStay() throws {
+    let space = try #require(CGColorSpace(name: CGColorSpace.displayP3))
+    let picture = try #require(
+        CIContext().createCGImage(halves, from: halves.extent, format: .RGBA8, colorSpace: space))
+    #expect(try draw(EditSteps(), of: CIImage(cgImage: picture)).image.colorSpace?.name == CGColorSpace.displayP3)
+}

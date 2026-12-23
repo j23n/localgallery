@@ -1,4 +1,5 @@
 import Foundation
+import GalleryMemories
 import GalleryModel
 import GalleryWidgets
 import WidgetKit
@@ -9,6 +10,12 @@ import os
 @MainActor
 final class WidgetPublisher {
     private static let log = Logger(subsystem: "com.j23n.localgallery", category: "widgets")
+
+    /// What the widgets on this device show.
+    struct Wanted: Sendable {
+        var choices: Set<WidgetChoice.ID> = []
+        var memories = false
+    }
 
     private let library: any Library
     private let place: WidgetPlace
@@ -71,9 +78,10 @@ final class WidgetPublisher {
 
     /// Returns whether anything changed.
     nonisolated static func write(
-        _ state: LibraryState, wanted: Set<WidgetChoice.ID>, from library: any Library, to place: WidgetPlace
+        _ state: LibraryState, wanted: Wanted, from library: any Library, to place: WidgetPlace, on date: Date = .now
     ) async throws -> Bool {
-        let plan = WidgetPlan(state, wanted: wanted, day: .now)
+        let plan = WidgetPlan(
+            state, wanted: wanted.choices, memories: wanted.memories ? memories(in: state, from: date) : nil, day: date)
         return try await place.storeOrMake().write(plan) { photo in
             let data = try await library.picture(of: photo.id, edit: photo.shownEdit, size: photo.widgetSize ?? .thumb)
             guard let copy = WidgetPicture.copy(of: data) else { throw LibraryError.notReachable }
@@ -81,17 +89,39 @@ final class WidgetPublisher {
         }
     }
 
-    /// What the widgets on this device show.
-    private nonisolated static func wanted() async throws -> Set<WidgetChoice.ID> {
+    /// The memories of a week, so the widget has some while the app is closed.
+    private nonisolated static func memories(in state: LibraryState, from date: Date) -> [String: [WidgetPlan.Memory]] {
+        let found = Memories(state)
+        let photos = Dictionary(state.photos.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        var days: [String: [WidgetPlan.Memory]] = [:]
+        for offset in 0..<7 {
+            guard let day = Calendar.current.date(byAdding: .day, value: offset, to: date) else { continue }
+            let memories = found.on(day).compactMap { memory in
+                WidgetPlan.Memory(
+                    id: memory.id, title: memory.title, dates: memory.dates,
+                    photos: ([memory.cover] + memory.photos).compactMap { photos[$0] })
+            }
+            days[WidgetMemory.day(day)] = Array(memories.prefix(WidgetMemory.perDay))
+        }
+        return days
+    }
+
+    private nonisolated static func wanted() async throws -> Wanted {
         try await withCheckedThrowingContinuation { continuation in
             WidgetCenter.shared.getCurrentConfigurations { result in
                 continuation.resume(
                     with: result.map { widgets in
-                        Set(
-                            widgets.filter { $0.kind == PhotoWidgetIntent.kind }.map {
-                                $0.widgetConfigurationIntent(of: PhotoWidgetIntent.self)?.choiceID
-                                    ?? WidgetChoice.all.id
-                            })
+                        var wanted = Wanted()
+                        for widget in widgets {
+                            switch widget.kind {
+                            case WidgetKind.memories: wanted.memories = true
+                            case WidgetKind.photos:
+                                let intent = widget.widgetConfigurationIntent(of: PhotoWidgetIntent.self)
+                                wanted.choices.insert(intent?.choiceID ?? WidgetChoice.all.id)
+                            default: break
+                            }
+                        }
+                        return wanted
                     })
             }
         }

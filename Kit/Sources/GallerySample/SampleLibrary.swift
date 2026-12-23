@@ -86,7 +86,11 @@ public actor SampleLibrary: Library {
         let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let url = folder.appending(path: entry.name)
-        try data(of: photo).write(to: url)
+        var data = try data(of: photo)
+        if let shown = entry.shown, shown.steps == nil {
+            data = try await render(data, finished[shown.id] ?? EditSteps(), max(entry.width, entry.height))
+        }
+        try data.write(to: url)
         return url
     }
 
@@ -163,6 +167,7 @@ public actor SampleLibrary: Library {
             Photo(
                 id: id, name: file.lastPathComponent, width: 0, height: 0, originalBytes: Int64(data.count),
                 added: Date()))
+        count(data)
         publish()
         return id
     }
@@ -181,7 +186,14 @@ public actor SampleLibrary: Library {
                 added: Date(), taken: photo.taken.map { CaptureDate(date: $0, offset: photo.offset ?? 0) },
                 place: photo.place, caption: photo.caption ?? "", isFavorite: photo.isFavorite,
                 isHidden: photo.isHidden, tags: photo.tags))
+        count(data)
         publish()
+    }
+
+    /// Every original of the sample is on this device.
+    private func count(_ data: Data) {
+        state.sync.libraryBytes += Int64(data.count)
+        state.sync.localBytes += Int64(data.count)
     }
 
     /// Adds the albums that aren't there yet, with the photos that are.

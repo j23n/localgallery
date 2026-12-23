@@ -22,7 +22,7 @@
                         description: Text("Then the import can copy your photos into it."))
                 }
             }
-            .frame(minWidth: 820, idealWidth: 880, minHeight: 560, idealHeight: 600)
+            .frame(minWidth: 820, idealWidth: 880, minHeight: 560, idealHeight: 640)
             .background(Design.background)
             .containerBackground(Design.background, for: .window)
             .foregroundStyle(Design.ink)
@@ -185,6 +185,7 @@
         var body: some View {
             Fact(symbol: symbol, isWarning: isWarning, title: title, text: text) {
                 Button("Show") { isShown = true }
+                    .buttonStyle(SecondButtonStyle())
             }
             .popover(isPresented: $isShown, arrowEdge: .trailing) {
                 ScrollView {
@@ -364,7 +365,7 @@
                         }
                         .buttonStyle(.plain)
                         .accessibilityAddTraits(chosen == album.id ? .isSelected : [])
-                        Divider()
+                        if album.id != found.last?.id { Divider() }
                     }
                 }
                 .card()
@@ -595,7 +596,7 @@
                 symbol: "externaldrive", title: "Make a plain copy on a drive",
                 text: "Originals, finished edits and .xmp files that open without LocalGallery."
             ) {
-                Button("Export…") { app.library?.toExport = .everything }
+                Button("Export…") { app.library?.toExport = .everything }.buttonStyle(SecondButtonStyle())
             }
         }
     }

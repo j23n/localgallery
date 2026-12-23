@@ -44,7 +44,7 @@
         <a class="button" href="#try">Try it on your Mac</a>
         <a class="button quiet" href="https://github.com/j23n/localgallery">Follow it on GitHub</a>
       </div>
-      <p class="early">Early test version. Sync through iCloud is still to come.</p>
+      <p class="early">Early test version. Sync through iCloud is built, but not tested on real devices yet.</p>
     </div>
 
     <fieldset class="places">
@@ -70,7 +70,7 @@
           </dl>
           <div class="phone"><img src="images/phone-sync-390.webp" srcset="images/phone-sync-390.webp 390w, images/phone-sync-780.webp 780w" sizes="280px" width="390" height="848" loading="lazy" alt="Sync and Devices on an iPhone, with the MacBook Air, the iPad and an old iPhone that can open the library"></div>
         </div>
-        <p class="note"><strong>Not built yet:</strong> sync through iCloud. For now, test devices sync through a folder on one Mac, encrypted the same way.</p>
+        <p class="note"><strong>Not tested yet:</strong> sync through iCloud works only in an app you sign with your own Apple developer account, and it hasn’t run on real devices yet. Without an account, test devices sync through a folder on one Mac, encrypted the same way.</p>
       </div>
     </section>
 
@@ -106,17 +106,20 @@
     <section class="wrap" id="library">
       <div class="head">
         <h2>The same library on every screen</h2>
-        <p>Photos by month, albums in folders, people, favorites and search. It’s one app that lays itself out for the Mac, the iPad and the iPhone.</p>
+        <p>Photos by month, albums in folders, people, memories and search. It’s one app that lays itself out for the Mac, the iPad and the iPhone.</p>
       </div>
       <div class="devices">
-        <div class="mac"><img src="images/mac-collections.webp" width="1024" height="673" loading="lazy" alt="The Collections page on a Mac, with recent months and people, and albums in the sidebar"></div>
+        <div class="mac"><img src="images/mac-collections-1220.webp" srcset="images/mac-collections-1220.webp 1220w, images/mac-collections-2440.webp 2440w" sizes="(min-width: 1240px) 820px, 100vw" width="1220" height="761" loading="lazy" alt="The Collections page on a Mac, with memories, people and albums"></div>
         <div class="pad"><img src="images/pad-photos-600.webp" srcset="images/pad-photos-600.webp 600w, images/pad-photos-1200.webp 1200w" sizes="(max-width: 700px) 90vw, 480px" width="600" height="870" loading="lazy" alt="The Photos page on an iPad: a grid of photos by month"></div>
         <div class="phone"><img src="images/phone-photos-390.webp" srcset="images/phone-photos-390.webp 390w, images/phone-photos-780.webp 780w" sizes="280px" width="390" height="848" loading="lazy" alt="The Photos page on an iPhone, three photos to a row"></div>
       </div>
       <dl class="facts">
-        <div><dt>Bring in what you have</dt><dd>Import photos, videos, Live Photos and raw files, one by one or a whole folder.</dd></div>
-        <div><dt>Keep your tags</dt><dd>Captions, tags and names come along from the .xmp files next to your photos.</dd></div>
+        <div><dt>Bring in what you have</dt><dd>Import photos, videos, Live Photos and raw files, one by one or a whole folder. Captions, tags and names come along from .xmp files.</dd></div>
+        <div><dt>Move in from Apple Photos</dt><dd>On a Mac with macOS&nbsp;27, copy your library with its albums, favorites and finished edits. Photos itself stays as it is.</dd></div>
+        <div><dt>Tags by themselves</dt><dd>The app sees what’s in a photo, such as a dog or a beach, and tags it. It looks on your device, and your own tags stay yours.</dd></div>
         <div><dt>Find it again</dt><dd>Search file names, captions, tags, people and places, all at once.</dd></div>
+        <div><dt>Memories</dt><dd>Trips, busy days and this day in earlier years come back in Collections. Each device works them out itself.</dd></div>
+        <div><dt>On your home screen</dt><dd>Widgets show memories, or photos from an album, a person or a tag. They work on the Mac’s desktop too.</dd></div>
       </dl>
       <p class="note">The photos and people on this page are made up.</p>
     </section>
@@ -128,7 +131,7 @@
           <p>Adjust light and color, crop, straighten, or go black and white. Every edit is saved next to the original, so you can always go back.</p>
         </div>
         <div class="pair">
-          <div class="mac"><img src="images/mac-editor.webp" width="1024" height="673" loading="lazy" alt="Editing a photo on a Mac, with sliders for exposure, contrast, highlights and shadows"></div>
+          <div class="mac"><img src="images/mac-editor-1220.webp" srcset="images/mac-editor-1220.webp 1220w, images/mac-editor-2440.webp 2440w" sizes="(min-width: 1240px) 820px, 100vw" width="1220" height="761" loading="lazy" alt="Editing a photo on a Mac, with sliders for exposure, contrast, highlights and shadows"></div>
           <div class="phone"><img src="images/phone-editor-390.webp" srcset="images/phone-editor-390.webp 390w, images/phone-editor-780.webp 780w" sizes="280px" width="390" height="848" loading="lazy" alt="The same editor on an iPhone, with the sliders under the photo"></div>
         </div>
       </div>
@@ -181,17 +184,16 @@ App/tools/run.sh mac</code></pre>
           <h3>Before you add photos</h3>
           <ul>
             <li><strong>Only use copies.</strong> The way the library is stored can still change.</li>
-            <li><strong>Test builds don’t protect the keys.</strong> They’re in a file next to the library, so others who use your Mac could open it.</li>
+            <li><strong>Without a developer account, the keys aren’t protected.</strong> They’re in a file on your Mac, so others who use it could open the library.</li>
             <li><strong>Nobody independent has reviewed the encryption yet.</strong></li>
           </ul>
         </div>
         <div>
-          <h3>Not in it yet</h3>
+          <h3>Not finished yet</h3>
           <ul>
-            <li><strong>Sync through iCloud.</strong> Test devices meet in a folder on one Mac, so a real iPhone or iPad is on its own.</li>
-            <li><strong>Moving in from Apple Photos</strong> with your albums and edits.</li>
-            <li><strong>Tags and faces</strong> that the app finds itself.</li>
-            <li><strong>Memories</strong> made from your trips and past years.</li>
+            <li><strong>Sync through iCloud</strong> is built, but not tested on real devices. It needs a paid Apple developer account.</li>
+            <li><strong>Moving in from Apple Photos</strong> works with sample photos. It hasn’t been tried on a real library, and it needs Xcode&nbsp;27.</li>
+            <li><strong>Finding faces</strong> isn’t in it. You can mark and name them yourself.</li>
           </ul>
         </div>
       </div>

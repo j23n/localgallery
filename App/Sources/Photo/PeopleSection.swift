@@ -34,7 +34,7 @@ struct PeopleSection: View {
                 .contextMenu { CoverButton(person: person, photo: photo) }
             }
             PersonField(prompt: "Add a person", without: photo.people) { library.send(.addPerson([photo.id], $0)) }
-            if photo.canMarkFaces { Button("Name Faces on the Photo", action: markFaces) }
+            if photo.canMarkFaces { Button("Name Faces on the Photo", action: markFaces).formButton() }
         }
     }
 

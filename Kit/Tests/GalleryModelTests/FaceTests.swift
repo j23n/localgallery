@@ -71,6 +71,9 @@ private let face = FaceArea(x: 0.1, y: 0.2, width: 0.1, height: 0.2)
     #expect(corner.x == 0 && corner.y == 0)
     // A face as large as the picture gets all that a square can have.
     #expect(FaceArea(x: 0, y: 0, width: 0.5, height: 1).portrait(aspect: 2).height == 1)
+    // The lower third is free for a text.
+    let small = FaceArea(x: 0.4, y: 0.4, width: 0.05, height: 0.1), tile = small.portrait(aspect: 2, hasText: true)
+    #expect(small.y > tile.y && small.y + small.height < tile.y + tile.height * 0.64)
 }
 
 @Test func areasOverlap() {

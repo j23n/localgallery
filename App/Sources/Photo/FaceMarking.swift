@@ -124,17 +124,22 @@ private struct FaceBox: View {
             .frame(width: area.width * size.width, height: area.height * size.height)
             .contentShape(.rect)
             .overlay(alignment: .bottom) {
-                if let name {
-                    Text(name)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
-                        .background(.black.opacity(0.6), in: .capsule)
-                        .fixedSize()
-                        .alignmentGuide(.bottom) { $0[.top] - 4 }
-                }
+                // Nothing at the box's lower edge, with the name below it.
+                Color.clear.frame(height: 0).overlay(alignment: .top) { label }
             }
+    }
+
+    @ViewBuilder private var label: some View {
+        if let name {
+            Text(name)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 3)
+                .background(.black.opacity(0.6), in: .capsule)
+                .fixedSize()
+                .padding(.top, 4)
+        }
     }
 }
 

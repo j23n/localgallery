@@ -49,7 +49,7 @@ struct FaceGroupCard: View {
         Button {
             library.asking = FaceQuestion(kind: .who(likely: group.likely), faces: group.faces)
         } label: {
-            FacePicture(face: group.faces.first ?? group.id)
+            FacePicture(face: group.faces.first ?? group.id, hasText: true)
                 .overlay(alignment: .bottomLeading) {
                     VStack(alignment: .leading, spacing: 1) {
                         Text(title).font(.subheadline.weight(.semibold)).lineLimit(1)
@@ -84,13 +84,15 @@ struct FaceGroupCard: View {
 struct FacePicture: View {
     @Environment(LibraryModel.self) private var library
     let face: FaceRef
+    /// Whether a text covers its lower part.
+    var hasText = false
 
     var body: some View {
         Color.clear
             .aspectRatio(1, contentMode: .fit)
             .overlay {
                 if let photo = library.index.photos[face.photo] {
-                    Portrait(photo: photo, face: photo.faces.first { $0.id == face.face })
+                    Portrait(photo: photo, face: photo.faces.first { $0.id == face.face }, hasText: hasText)
                 } else {
                     Design.grouped
                 }
@@ -223,8 +225,9 @@ struct GuessedFaces: View {
     var body: some View {
         let faces = library.index.guessesOfPerson[person] ?? []
         if !faces.isEmpty {
+            let name = library.index.people[person]?.name ?? "them"
             HStack(spacing: 12) {
-                Text("LocalGallery found them on \(Words.photos(faces.count)).").foregroundStyle(Design.ink2)
+                Text("LocalGallery found \(name) on \(Words.photos(faces.count)).").foregroundStyle(Design.ink2)
                 Spacer(minLength: 0)
                 Button("Check") { library.asking = FaceQuestion(kind: .check(person), faces: faces) }
                     .buttonStyle(SecondButtonStyle())

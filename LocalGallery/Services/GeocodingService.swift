@@ -147,12 +147,13 @@ final class GeocodingService {
         return photo.gpsLatitude != nil && photo.gpsLongitude != nil
     }
 
-    /// GPS still whose library row has no `Places/*` name yet.
+    /// GPS still whose library row has no finished `Places/…/City` path yet.
     ///
     /// Cheap — reads `PhotoFile.placeTags`, no sidecar I/O. After a places
     /// scan (and after a library rescan that reloads those sidecars) the
-    /// name is already on the row; Scan sizes the places queue with this
-    /// so already-tagged photos are not "up for places" again.
+    /// path is already on the row; Scan sizes the places queue with this
+    /// so finished photos are not "up for places" again. A country or region
+    /// alone keeps the photo on the queue, as in `isEligible`.
     nonisolated static func needsLibraryPlaces(_ photo: PhotoFile, force: Bool = false) -> Bool {
         guard isCandidate(photo) else { return false }
         if force { return true }

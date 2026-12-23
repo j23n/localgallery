@@ -21,6 +21,11 @@ public protocol Library: Sendable {
     /// Copies files, and what's in folders, into the library. The stream ends when it's done.
     func importFiles(_ urls: [URL]) -> AsyncThrowingStream<ImportProgress, any Error>
 
+    /// Copies photos out of the library into a folder, as files that any app
+    /// opens. It fetches originals that aren't on this device. The stream ends
+    /// when it's done; what's there stays when it's stopped before.
+    func exportFiles(_ selection: ExportSelection, to folder: URL) -> AsyncThrowingStream<ExportProgress, any Error>
+
     func sync() async throws
     /// Goes on after a `SyncStatus.Question`: puts the library into the iCloud
     /// account that's signed in now.
@@ -36,6 +41,16 @@ public protocol Library: Sendable {
     func approve(_ request: JoinRequest) async throws
     func decline(_ request: JoinRequest) async
     func removeDevice(_ id: String) async throws
+
+    // MARK: Recovery code
+
+    /// Throws `LibraryError.wrongCode` when it isn't this library's recovery code.
+    func checkRecoveryCode(_ code: String) async throws
+    /// Puts a code from `LibraryOpener.newRecoveryCode()` in the place of the
+    /// current one, once the person has saved it. When it throws, the new code
+    /// may count all the same: the person keeps both and tries again with the
+    /// same two.
+    func changeRecoveryCode(from current: String, to new: String) async throws
 }
 
 extension Library {

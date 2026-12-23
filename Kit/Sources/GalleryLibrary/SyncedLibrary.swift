@@ -158,7 +158,7 @@ public actor SyncedLibrary: Library {
         }
     }
 
-    private func content(_ reference: BlobReference, of photo: String) async throws -> Data {
+    func content(_ reference: BlobReference, of photo: String) async throws -> Data {
         try await fetch(reference, of: photo)
         return try await engine.read(reference)
     }
@@ -177,7 +177,7 @@ public actor SyncedLibrary: Library {
         }
     }
 
-    private func fetch(_ reference: BlobReference, of photo: String) async throws {
+    func fetch(_ reference: BlobReference, of photo: String) async throws {
         guard !engine.isOnDevice(reference) else { return }
         do { try await engine.download(reference) } catch is CancellationError { throw CancellationError() } catch { throw LibraryError.notReachable }
         if let entry = catalog.photos[photo] { catalog.photos[photo]?.photo.onDevice = onDevice(entry) }

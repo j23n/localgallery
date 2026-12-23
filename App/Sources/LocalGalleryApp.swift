@@ -29,6 +29,8 @@ struct LocalGalleryApp: App {
                 Button("Import Files…") { app.isImporting = true }
                     .keyboardShortcut("i", modifiers: [.command, .shift])
                     .disabled(app.library == nil)
+                Button("Export Everything…") { app.library?.toExport = .everything }
+                    .disabled(app.library?.exporting != nil || app.library?.index.state.photos.isEmpty != false)
             }
             CommandGroup(after: .toolbar) {
                 Button("Sync Now") { app.library?.sync() }

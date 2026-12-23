@@ -29,6 +29,8 @@ struct PhotoEntry: Sendable {
     var photo: Photo
     var hash: String
     var blobs: [String: BlobReference]
+    /// The RAW file's name.
+    var rawName: String?
     var editors: [EditID: Writer]
     /// People by entity ID, as the document has them, also those that became
     /// part of another.
@@ -53,6 +55,7 @@ struct PhotoEntry: Sendable {
     init?(_ id: DocumentID, _ document: Document) {
         guard let name = document.string("name"), let hash = document.string("hash"), let added = document.string("added").flatMap(Stamp.date) else { return nil }
         self.hash = hash
+        rawName = document.string("rawName")
         var history: History?
         func readHistory() -> History {
             let result = history ?? History(document)

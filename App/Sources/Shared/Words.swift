@@ -1,5 +1,6 @@
 import Foundation
 import GalleryModel
+import GalleryPlaces
 
 /// Texts that several screens share.
 enum Words {
@@ -65,7 +66,10 @@ enum Words {
 
     static func author(_ author: Author) -> String { "\(author.device), \(when(author.date))" }
 
-    static func place(_ place: Place) -> String {
+    /// The nearest town, or the coordinates where there's none.
+    static func place(_ place: Place) -> String { PlaceNames.shared.name(of: place) ?? coordinates(place) }
+
+    static func coordinates(_ place: Place) -> String {
         let style = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(4))
         return "\(place.latitude.formatted(style)), \(place.longitude.formatted(style))"
     }

@@ -53,7 +53,13 @@ struct LibraryView: View {
         }
         .tabViewStyle(.sidebarAdaptable)
         .tabViewSidebarBottomBar { SidebarSync() }
-        .overlay(alignment: .bottom) { ImportBanner() }
+        .overlay(alignment: .bottom) {
+            VStack(spacing: 8) {
+                ExportBanner()
+                ImportBanner()
+            }
+            .padding(.bottom, 72)
+        }
         .alert(
             "That didn’t work",
             isPresented: Binding {
@@ -66,6 +72,7 @@ struct LibraryView: View {
         } message: {
             Text(library.failure ?? "")
         }
+        .modifier(ExportAlert())
         .modifier(NewAlbumAlert())
         .modifier(RenameAlert())
         .modifier(QuestionAlert())
@@ -218,12 +225,11 @@ struct ImportBanner: View {
             .padding(.horizontal, 18)
             .padding(.vertical, 12)
             .glassEffect()
-            .padding(.bottom, 72)
         }
     }
 }
 
-/// Menus close before an alert of their own could open, so these three sit here.
+/// Menus close before an alert of their own could open, so these sit here.
 private struct NewAlbumAlert: ViewModifier {
     @Environment(LibraryModel.self) private var library
     @State private var name = ""

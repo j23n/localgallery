@@ -23,9 +23,11 @@ import SwiftUI
 /// How sync is doing, and the devices that have the library.
 struct SyncView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.dismiss) private var dismiss
     @Environment(LibraryModel.self) private var library
     @State private var isAdding = false
     @State private var removing: Device?
+    @State private var toExport: ExportSelection?
     @State private var isConnected = Libraries.connection.isOn
 
     var body: some View {
@@ -80,6 +82,15 @@ struct SyncView: View {
             } footer: {
                 Text("Your library is encrypted. Only these devices can open it.")
             }
+            Section {
+                Button("Export Everything…", systemImage: "square.and.arrow.up") { toExport = .everything }
+                    .formButton()
+                    .disabled(library.exporting != nil || library.state.photos.isEmpty)
+            } header: {
+                Text("Your files")
+            } footer: {
+                Text(Self.exportNote)
+            }
             if app.opener is SyncedLibraryOpener {
                 Section {
                     Toggle("Connected to the other devices", isOn: $isConnected)
@@ -101,6 +112,12 @@ struct SyncView: View {
         .navigationTitle("Sync and Devices")
         .inlineTitle()
         .sheet(isPresented: $isAdding) { AddDeviceView() }
+        .exportPicker($toExport) {
+            #if os(iOS)
+                // The library shows how far it is.
+                dismiss()
+            #endif
+        }
         .confirmationDialog(
             "Remove \(removing?.name ?? "this device")?",
             isPresented: Binding {
@@ -113,6 +130,17 @@ struct SyncView: View {
         } message: { _ in
             Text("It can’t open new photos and changes anymore. What’s already on it stays there.")
         }
+    }
+
+    private static var exportNote: String {
+        let note =
+            "Copies every original into a folder by year and month, hidden photos too. Edited photos get a second file. "
+            + "Tags, people, captions and dates go into .xmp files, and each album into a list. The copies aren’t encrypted."
+        #if os(iOS)
+            return note + " Keep LocalGallery open until it’s done."
+        #else
+            return note
+        #endif
     }
 
     private var sync: SyncStatus { library.state.sync }

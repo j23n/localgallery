@@ -45,7 +45,8 @@ private struct Selecting: ViewModifier {
     }
 
     private var bar: some View {
-        HStack(spacing: 22) {
+        // Six buttons and the number fit on the narrowest iPhone.
+        HStack(spacing: 14) {
             if source == .trashed {
                 button("Put Back", "arrow.uturn.backward") { finish(.restore(ids)) }
                 button("Erase", "trash") { isErasing = true }
@@ -60,16 +61,41 @@ private struct Selecting: ViewModifier {
                 button(source == .hidden ? "Show" : "Hide", source == .hidden ? "eye" : "eye.slash") {
                     finish(.setHidden(ids, source != .hidden))
                 }
+                export
                 button("Delete", "trash") { finish(.trash(ids)) }
             }
             Text("\(selection?.count ?? 0)").monospacedDigit().foregroundStyle(Design.ink2)
                 .accessibilityLabel("\(selection?.count ?? 0) selected")
         }
         .font(.title3)
-        .padding(.horizontal, 22)
+        .padding(.horizontal, 18)
         .padding(.vertical, 12)
         .glassEffect()
         .padding(.bottom, 8)
+    }
+
+    private var export: some View {
+        Menu("Export", systemImage: "square.and.arrow.up") {
+            ShareLink(
+                "Share…",
+                items: ids.compactMap { library.index.photos[$0] }.map {
+                    SharedPhoto(photo: $0, library: library.library)
+                }
+            ) { SharePreview($0.photo.name) }
+            Button("Export to a Folder…", systemImage: "folder") {
+                library.toExport = .photos(ids)
+                selection = nil
+            }
+            .disabled(library.exporting != nil)
+        }
+        .menuIndicator(.hidden)
+        .labelStyle(.iconOnly)
+        .buttonStyle(.plain)
+        .foregroundStyle(Design.accentText)
+        .frame(minWidth: 32, minHeight: 32)
+        .fixedSize()
+        .help("Export")
+        .disabled(ids.isEmpty)
     }
 
     private func button(_ title: String, _ symbol: String, action: @escaping () -> Void) -> some View {

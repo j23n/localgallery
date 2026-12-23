@@ -67,10 +67,12 @@ extension SyncedLibrary {
         if let live = item.live { try await engine.attach(live, to: id, as: "live") }
         let sidecar = item.sidecar.flatMap { try? Data(contentsOf: $0) }.map(Sidecar.init) ?? Sidecar()
         let people = await peopleIDs(sidecar.people), added = Stamp.text(configuration.now()), name = item.original.lastPathComponent
+        let rawName = item.raw?.lastPathComponent
         try await engine.edit(id) { document in
             try document.put("name", name)
             try document.put("type", facts.type)
             try document.put("added", added)
+            try document.set("rawName", rawName)
             try document.put(obj: .ROOT, key: "width", value: .Int(Int64(facts.width)))
             try document.put(obj: .ROOT, key: "height", value: .Int(Int64(facts.height)))
             if let duration = facts.duration { try document.put(obj: .ROOT, key: "duration", value: .F64(duration)) }

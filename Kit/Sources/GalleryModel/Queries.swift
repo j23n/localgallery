@@ -76,11 +76,13 @@ extension Photo {
             shownEdit: shownEdit, burst: burst, isPick: isPick, isLive: isLive, hasRaw: hasRaw, onDevice: onDevice)
     }
 
-    /// Whether a search finds it by its name, caption, tags or people. Each word has to be somewhere.
-    public func matches(_ query: String, people names: [EntityID: String]) -> Bool {
+    /// Whether a search finds it by its name, caption, tags, people or place. Each word has to be somewhere.
+    public func matches(
+        _ query: String, people names: [EntityID: String], placeName: (Place) -> String? = { _ in nil }
+    ) -> Bool {
         let words = query.split(whereSeparator: \.isWhitespace)
         guard !words.isEmpty else { return true }
-        let texts = [name, caption] + tags + people.compactMap { names[$0] }
+        let texts = [name, caption] + tags + people.compactMap { names[$0] } + [place.flatMap(placeName)].compactMap { $0 }
         return words.allSatisfy { word in
             texts.contains { $0.range(of: word, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
         }

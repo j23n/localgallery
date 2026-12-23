@@ -1,0 +1,1 @@
+`towns.bin` is made from [GeoNames](https://www.geonames.org) data, which is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It keeps the names, positions and countries of the towns, and the size of each worked out from its population. `Kit/tools/towns.py` makes it.

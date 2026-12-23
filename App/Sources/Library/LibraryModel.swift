@@ -1,5 +1,6 @@
 import Foundation
 import GalleryModel
+import GalleryPlaces
 import Observation
 
 /// Which photos a grid shows, and in which order the viewer pages through them.
@@ -22,6 +23,12 @@ final class LibraryModel {
     private(set) var index = Index(LibraryState())
     private(set) var isLoaded = false
     private(set) var importing: ImportProgress?
+    private(set) var exporting: ExportProgress?
+    /// How the last export went, until the person closes it.
+    var exported: ExportProgress?
+    /// What to export, while the person picks a folder for it.
+    var toExport: ExportSelection?
+    @ObservationIgnored private var export: Task<Void, Never>?
     /// A sentence about what went wrong last, until the person closes it.
     var failure: String?
     /// What gets a new name, while the person types it.
@@ -102,6 +109,10 @@ final class LibraryModel {
         for await state in library.updates() {
             index = await Task.detached { Index(state) }.value
             isLoaded = true
+            // So that the first search doesn't have to look up every place.
+            Task.detached(priority: .utility) {
+                for place in state.photos.compactMap(\.place) { _ = PlaceNames.shared.name(of: place) }
+            }
         }
     }
 
@@ -116,7 +127,8 @@ final class LibraryModel {
         case .trashed: state.photos.filter { $0.trashed != nil }
         case .album(let id): (index.albums[id]?.photos ?? []).compactMap { index.photos[$0] }.browsable
         case .person(let id): index.photosOfPerson[id] ?? []
-        case .search(let text): index.grid.filter { $0.matches(text, people: index.names) }
+        case .search(let text):
+            index.grid.filter { $0.matches(text, people: index.names, placeName: PlaceNames.shared.name) }
         }
     }
 
@@ -167,6 +179,29 @@ final class LibraryModel {
             do { try await library.sync() } catch { failure = error.localizedDescription }
         }
     }
+
+    /// Copies photos into a folder that the person picked.
+    func export(_ selection: ExportSelection, to folder: URL) {
+        guard exporting == nil else { return }
+        exporting = ExportProgress(done: 0, total: 0, folder: folder)
+        export = Task {
+            // The folder can only be written to while access is open.
+            let isOpen = folder.startAccessingSecurityScopedResource()
+            defer {
+                if isOpen { folder.stopAccessingSecurityScopedResource() }
+                exporting = nil
+            }
+            do {
+                for try await progress in library.exportFiles(selection, to: folder) { exporting = progress }
+                if !Task.isCancelled { exported = exporting }
+            } catch is CancellationError {
+            } catch {
+                failure = error.localizedDescription
+            }
+        }
+    }
+
+    func stopExporting() { export?.cancel() }
 
     func importFiles(_ urls: [URL]) async {
         guard importing == nil, !urls.isEmpty else { return }

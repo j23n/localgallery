@@ -217,8 +217,14 @@ final class FaceServiceTests: XCTestCase {
         XCTAssertEqual(summary.processed, photos.count)
         XCTAssertGreaterThan(summary.facesFound, 0)
         XCTAssertFalse(service.allClusters.isEmpty, "the run produced no clusters")
-        // The run itself names nobody, so nothing reached disk.
-        XCTAssertEqual(summary.sidecarsWritten, 0)
+        // The run stamps every photo it scanned and names nobody.
+        XCTAssertEqual(summary.sidecarsWritten, photos.count)
+        for photo in photos {
+            let stamp = parseXmpBytes(
+                bytes: try Data(contentsOf: photo.url.appendingPathExtension("xmp"))
+            )
+            XCTAssertTrue(stamp.rawTags.isEmpty, "a scan tagged \(photo.filename): \(stamp.rawTags)")
+        }
         let refreshesAfterScan = refreshes
         XCTAssertGreaterThan(refreshesAfterScan, 0, "the end-of-run refresh did not fire")
 
@@ -718,12 +724,15 @@ final class FaceServiceTests: XCTestCase {
         )
 
         // Every sidecar this cluster would write is blocked by a directory
-        // standing where the file has to go.
+        // standing where the file has to go. The scan left a stamp there, so
+        // that file goes first.
         let faces = await service.faces(inCluster: cluster.id)
         XCTAssertFalse(faces.isEmpty)
         for url in Set(faces.map(\.url)) {
+            let sidecar = url.appendingPathExtension("xmp")
+            try FileManager.default.removeItem(at: sidecar)
             try FileManager.default.createDirectory(
-                at: url.appendingPathExtension("xmp"), withIntermediateDirectories: true
+                at: sidecar, withIntermediateDirectories: true
             )
         }
 

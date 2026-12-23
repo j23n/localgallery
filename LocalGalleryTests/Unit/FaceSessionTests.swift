@@ -435,12 +435,14 @@ final class FaceSessionTests: XCTestCase {
         let leaving = faces.filter { $0.path == target }.map(\.faceKey)
         let split = try session.splitCluster(clusterId: cluster.id, faceKeys: leaving, rootPrefix: nil)
 
-        // Name only the group that stayed, so the split-off photo has nothing.
+        // Name only the group that stayed, so the split-off photo keeps just
+        // the stamp the scan gave it.
         _ = try session.nameCluster(clusterId: cluster.id, name: "Ada", rootPrefix: nil)
         let name = URL(fileURLWithPath: target).lastPathComponent
+        let before = try parsed(name)
         XCTAssertFalse(
-            FileManager.default.fileExists(atPath: sidecar(name).path),
-            "the split-off photo was named before the merge"
+            before.rawTags.contains("People/Ada"),
+            "the split-off photo was named before the merge: \(before.rawTags)"
         )
 
         let report = try session.mergeClusters(

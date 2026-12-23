@@ -32,6 +32,17 @@ struct SyncView: View {
     @State private var isConnected = Libraries.connection.isOn
 
     var body: some View {
+        ScrollViewReader { reader in
+            form.task {
+                guard Launch.showsEnd else { return }
+                // The rows have to be there first.
+                try? await Task.sleep(for: .seconds(1))
+                reader.scrollTo("end", anchor: .bottom)
+            }
+        }
+    }
+
+    private var form: some View {
         Form {
             CloudSection()
             Section("Library") {
@@ -108,6 +119,7 @@ struct SyncView: View {
                 )
                 .font(.subheadline)
                 .foregroundStyle(Design.ink2)
+                .id("end")
             }
             if app.opener is SyncedLibraryOpener, !Libraries.usesCloud {
                 Section {
@@ -125,7 +137,6 @@ struct SyncView: View {
             }
         }
         .formStyle(.grouped)
-        .defaultScrollAnchor(Launch.showsEnd ? .bottom : nil)
         .scrollContentBackground(.hidden)
         .background(Design.background)
         .navigationTitle("Sync and Devices")

@@ -1,0 +1,81 @@
+name: PhotosImportProbe
+options:
+  bundleIdPrefix: com.j23n.localgallery
+  deploymentTarget:
+    macOS: "27.0"
+    iOS: "27.0"
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    GENERATE_INFOPLIST_FILE: NO
+
+targets:
+  ProbeMac:
+    type: application
+    platform: macOS
+    productName: PhotosImportProbe
+    sources: [Sources]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.j23n.localgallery.photos-import-probe
+        PRODUCT_NAME: PhotosImportProbe
+        # Signed to run on this Mac only, without a team.
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "-"
+    info:
+      path: Generated/Mac-Info.plist
+      properties: &properties
+        CFBundleDisplayName: Photos Import Probe
+        NSPhotoLibraryUsageDescription: Counts what an import would find. It changes nothing in your library.
+    entitlements:
+      path: Generated/Mac.entitlements
+      properties:
+        # No network entitlement: the app itself can't send anything anywhere.
+        com.apple.security.app-sandbox: true
+        com.apple.security.personal-information.photos-library: true
+        com.apple.security.files.user-selected.read-write: true
+
+  ProbePhone:
+    type: application
+    platform: iOS
+    productName: PhotosImportProbe
+    sources: [Sources]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.j23n.localgallery.photos-import-probe
+        PRODUCT_NAME: PhotosImportProbe
+    info:
+      path: Generated/Phone-Info.plist
+      properties:
+        <<: *properties
+        UILaunchScreen: {}
+
+  ProbeMacTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources: [Tests]
+    dependencies:
+      - target: ProbeMac
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.j23n.localgallery.photos-import-probe.tests
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "-"
+
+schemes:
+  ProbeMac:
+    build:
+      targets:
+        ProbeMac: all
+        ProbeMacTests: [test]
+    run:
+      config: Debug
+    test:
+      targets: [ProbeMacTests]
+  ProbePhone:
+    build:
+      targets:
+        ProbePhone: all

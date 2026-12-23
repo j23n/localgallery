@@ -21,8 +21,14 @@
 	<string>$(WIDGETS_KEYCHAIN)</string>
 	<key>LocalGalleryCloudContainer</key>
 	<string>$(CLOUD_CONTAINER)</string>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>com.j23n.localgallery.next.sync</string>
+		<string>com.j23n.localgallery.next.upload.*</string>
+	</array>
 	<key>UIBackgroundModes</key>
 	<array>
+		<string>processing</string>
 		<string>remote-notification</string>
 	</array>
 </dict>

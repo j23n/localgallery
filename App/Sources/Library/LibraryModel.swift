@@ -208,6 +208,9 @@ final class LibraryModel {
     func send(_ change: LibraryChange) { Task { await perform(change) } }
 
     func sync() {
+        #if os(iOS)
+            BackgroundSync.goOn(self)
+        #endif
         Task {
             do { try await library.sync() } catch { failure = error.localizedDescription }
         }
@@ -251,6 +254,9 @@ final class LibraryModel {
     func importFiles(_ urls: [URL]) async {
         guard importing == nil, !urls.isEmpty else { return }
         importing = ImportProgress(done: 0, total: urls.count)
+        #if os(iOS)
+            BackgroundSync.goOn(self)
+        #endif
         // Files from the picker can only be read while access is open.
         let opened = urls.filter { $0.startAccessingSecurityScopedResource() }
         defer {

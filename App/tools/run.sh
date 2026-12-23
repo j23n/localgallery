@@ -23,7 +23,7 @@ build() {
     xcodegen --quiet --spec ../project.yml
     mkdir -p build
     echo "Building. The first time takes a few minutes."
-    # In whole modules like test.sh, or both leave their own copy of a symbol in
+    # In whole modules like `make test-app`, or both leave their own copy of a symbol in
     # the build folder and the app doesn't link.
     if ! xcodebuild build -project ../LocalGallery.xcodeproj -scheme LocalGallery -destination "$1" \
         -derivedDataPath build/DerivedData SWIFT_COMPILATION_MODE=wholemodule DEVELOPMENT_TEAM= >build/run.log 2>&1; then

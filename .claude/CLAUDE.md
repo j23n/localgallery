@@ -1,3 +1,6 @@
+@../.apple-ci/claude/j23n.md
+@../.apple-ci/claude/apps.md
+
 # LocalGallery
 
 A photo library for iPhone, iPad and Mac. The library is in the app, encrypted, and syncs between one person's devices with [SyncKit](https://github.com/j23n/synckit). `App/README.md` explains how to run it and what's missing.
@@ -9,7 +12,7 @@ A photo library for iPhone, iPad and Mac. The library is in the app, encrypted, 
   - `Sources/Library/Libraries.swift` is the one place that decides which library the app opens. `Launch.swift` has the launch arguments.
   - `Sources/Edit/Renderer.swift` applies an edit's steps with Core Image.
   - `Widgets/` is the widgets' own target. `Widgets/Shared/` is in the app too. `Sources/Library/WidgetPublisher.swift` leaves the photos for them.
-  - `Signing/Signing.xcconfig` turns on iCloud when there's a team. The team is in `App/Signing.xcconfig`, which Git ignores. Never commit a team.
+  - `Signing/Signing.xcconfig` turns on iCloud when there's a team. The team is in `App/Signing.xcconfig`, not at the root, and Git ignores it. Never commit a team.
 - **`Kit/`** is a Swift package with everything below the screens:
   - `GalleryModel`: value types and the `Library` protocol, which the screens use. Foundation only.
   - `GalleryLibrary`: the library on SyncKit. Its documents are the truth, and the state for the screens is worked out from them.
@@ -25,11 +28,11 @@ A photo library for iPhone, iPad and Mac. The library is in the app, encrypted, 
 | Command | What it does |
 | --- | --- |
 | `App/tools/run.sh mac main -library sample` | Runs the app with sample photos |
-| `swift test --package-path Kit` | Tests the package on a Mac |
-| `Kit/tools/test-linux.sh` | Tests the package on Linux |
-| `xcodegen && App/tools/test.sh mac` | Tests the app on the Mac; `iphone` tests it in a simulator |
+| `make test` | Tests the package, on a Mac or on Linux |
+| `make test-app` | Tests the app on the Mac and in a simulator; `test-app-mac` and `test-app-ios` do one of them |
+| `make screenshots` | Then takes pictures of it |
 
-The app itself builds only on a Mac. The *App* workflow builds and tests it on pull requests, and takes screenshots.
+The app itself builds only on a Mac. CI builds and tests it on `main`, and on a pull request with the label `ci:mac`.
 
 ## Rules
 
@@ -38,6 +41,7 @@ The app itself builds only on a Mac. The *App* workflow builds and tests it on p
 - **Photos and places stay on the device or go out encrypted.** Tell another service about them only when the person asks for it.
 - **Only drawn photos and people** in samples, tests, screenshots and the website. This repository is public.
 - Swift 6 language mode, and Swift Testing for tests.
+- The app has no FeedbackKit and no TestFlight workflow, so those shared rules don't apply.
 - SyncKit is pinned by commit in `Kit/Package.swift`.
 - Docs and comments describe what the code does now, in short, plain sentences. No plans or roadmaps.
 - **No comment behind a command that people paste,** in docs or in a message to the owner. zsh hands its words to the command as arguments, so `rm -rf x  # in App/` deletes `App/` too.

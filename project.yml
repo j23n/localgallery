@@ -61,7 +61,8 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.j23n.localgallery.next
         PRODUCT_NAME: LocalGallery
         MARKETING_VERSION: "2.0.0"
-        CURRENT_PROJECT_VERSION: "1"
+        # The build number script reads .git.
+        ENABLE_USER_SCRIPT_SANDBOXING: "NO"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         GENERATE_INFOPLIST_FILE: YES
@@ -79,6 +80,13 @@ targets:
         CODE_SIGN_STYLE: Automatic
         CODE_SIGN_ENTITLEMENTS: $(APP_ENTITLEMENTS)
         "CODE_SIGN_IDENTITY[sdk=macosx*]": $(MAC_IDENTITY)
+    # The build number is the number of commits.
+    postBuildScripts:
+      - name: Build number
+        script: '"$SRCROOT/.apple-ci/build-number.sh"'
+        inputFiles:
+          - $(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)
+        basedOnDependencyAnalysis: false
 
   # The widgets, in the app. They read what the app leaves for them and don't
   # open the library.
@@ -100,9 +108,9 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.j23n.localgallery.next.widgets
-        # Both have to be the app's.
+        # Has to be the app's, like the build number.
         MARKETING_VERSION: "2.0.0"
-        CURRENT_PROJECT_VERSION: "1"
+        ENABLE_USER_SCRIPT_SANDBOXING: "NO"
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_FILE: App/Signing/Widgets-Info.plist
         INFOPLIST_KEY_CFBundleDisplayName: LocalGallery
@@ -113,6 +121,12 @@ targets:
         CODE_SIGN_STYLE: Automatic
         CODE_SIGN_ENTITLEMENTS: $(WIDGETS_ENTITLEMENTS)
         "CODE_SIGN_IDENTITY[sdk=macosx*]": $(MAC_IDENTITY)
+    postBuildScripts:
+      - name: Build number
+        script: '"$SRCROOT/.apple-ci/build-number.sh"'
+        inputFiles:
+          - $(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)
+        basedOnDependencyAnalysis: false
 
   LocalGalleryTests:
     type: bundle.unit-test

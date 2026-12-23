@@ -4,18 +4,18 @@ LocalGallery is a SwiftUI app for iPhone, iPad and Mac in `App/`, on the Swift p
 
 ## Test
 
-On a Mac with Xcode 26 or newer, this tests the package, writes the Xcode project, and tests the app on the Mac and in an iPhone simulator. The last one needs `jq`.
+`make help` lists the commands. On a Mac with Xcode 26 or newer, this installs XcodeGen and writes the project, tests the package, tests the app on the Mac and in an iPhone simulator, and takes pictures of it, which go into `App/build/screenshots`. You need the first line only once.
 
 ```sh
-swift test --package-path Kit
-xcodegen
-App/tools/test.sh mac
-App/tools/test.sh iphone
+make bootstrap
+make test
+make test-app
+make screenshots
 ```
 
-On Linux, `Kit/tools/test-linux.sh` tests the package. It lists what it needs at the top.
+On Linux, `make test` tests the package. `Kit/tools/test-linux.sh` lists what it needs at the top.
 
-A pull request that changes the app, `Kit/` or `scripts/` runs the Mac's tests on GitHub and takes screenshots, which are attached to the run.
+GitHub tests the package on every push. It tests the app on `main`, and on a pull request with the label `ci:mac`, and attaches the screenshots to the run. The commands and workflows are shared with other apps through [apple-ci](https://github.com/j23n/apple-ci).
 
 ## Write
 

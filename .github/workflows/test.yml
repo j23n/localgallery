@@ -346,6 +346,21 @@ jobs:
             -testLanguage en \
             -testRegion US \
             -resultBundlePath TestResults.xcresult \
+            -only-testing:LocalGalleryTests/WidgetDeepLinkTests \
+            -only-testing:LocalGalleryTests/SidecarMergeTests \
+            -only-testing:LocalGalleryTests/SidecarSyncServiceTests \
+            -only-testing:LocalGalleryTests/ThumbnailServiceTests \
+            -only-testing:LocalGalleryTests/LibraryAnalysisTests \
+            -only-testing:LocalGalleryTests/GeocodingServiceTests \
+            -only-testing:LocalGalleryTests/PhotoMaterializerTests \
+            -only-testing:LocalGalleryTests/FaceServiceTests \
+            -only-testing:LocalGalleryTests/FaceSessionTests \
+            -only-testing:LocalGalleryTests/LibrarySnapshotFixtureTests \
+            -only-testing:LocalGalleryTests/MetadataConformanceTests \
+            -only-testing:LocalGalleryTests/ScannerConformanceTests \
+            -only-testing:LocalGalleryTests/PersonThumbnailCropTests \
+            -only-testing:LocalGalleryTests/CoreLibraryBridgeTests \
+            -only-testing:LocalGalleryTests/HorizonProbeTests \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO \

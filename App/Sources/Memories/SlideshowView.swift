@@ -53,7 +53,7 @@ private struct Player: View {
             touches.ignoresSafeArea()
             VStack(spacing: 0) {
                 top
-                Spacer(minLength: 0)
+                spokenSides
                 bottom
             }
         }
@@ -150,12 +150,20 @@ private struct Player: View {
                     }
                 )
         }
-        .accessibilityRepresentation {
-            HStack {
-                Button("Previous Photo") { go(-1) }
-                Button("Next Photo") { go(1) }
+        .accessibilityHidden(true)
+    }
+
+    /// What VoiceOver has in place of taps and swipes. It's only between the
+    /// bars, or it would lie over their buttons.
+    private var spokenSides: some View {
+        Color.clear
+            .allowsHitTesting(false)
+            .accessibilityRepresentation {
+                HStack {
+                    Button("Previous Photo") { go(-1) }
+                    Button("Next Photo") { go(1) }
+                }
             }
-        }
     }
 
     private var bottom: some View {

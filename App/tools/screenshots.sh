@@ -11,7 +11,7 @@ mkdir -p "$out"
 
 # A name for the picture, then the launch arguments.
 screens=(
-    "welcome"
+    "welcome|-library sample-new"
     "collections|-library sample"
     "memories|-library sample -open memories"
     "memory|-library sample -open days/2026-10-09"
@@ -29,6 +29,9 @@ screens=(
     "details|-library sample -open photo:lake -details YES"
     "people|-library sample -show people"
     "faces|-library sample -open photo:p2 -faces YES"
+    "people-found|-library sample-faces -show people"
+    "people-who|-library sample-faces -show people -who YES"
+    "person|-library sample-faces -open person:lena"
     "details-people|-library sample -open photo:p2 -details YES"
     "select|-library sample -open album:eibsee -select YES"
     "search|-library sample -show search -search Germany"

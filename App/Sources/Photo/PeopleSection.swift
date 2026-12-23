@@ -12,8 +12,19 @@ struct PeopleSection: View {
             ForEach(people) { person in
                 HStack(spacing: 10) {
                     PersonPicture(person: person, photo: photo).frame(width: 32, height: 32)
+                    let isGuess = photo.faces.contains { $0.person == person.id && $0.isGuess }
                     Text(person.name)
+                        .foregroundStyle(isGuess ? Design.ink2 : Design.ink)
+                        .accessibilityLabel(isGuess ? "\(person.name), recognized by LocalGallery" : person.name)
                     Spacer()
+                    if isGuess {
+                        Image(systemName: "sparkles")
+                            .foregroundStyle(Design.ink2)
+                            .help(
+                                "LocalGallery recognized them. Remove the name if it’s wrong, and it won’t come back."
+                            )
+                            .accessibilityHidden(true)
+                    }
                     Button("Remove \(person.name)", systemImage: "xmark") {
                         library.send(.removePerson(photo.id, person.id))
                     }
@@ -23,7 +34,7 @@ struct PeopleSection: View {
                 .contextMenu { CoverButton(person: person, photo: photo) }
             }
             PersonField(prompt: "Add a person", without: photo.people) { library.send(.addPerson([photo.id], $0)) }
-            if photo.canMarkFaces { Button("Name Faces on the Photo", action: markFaces) }
+            if photo.canMarkFaces { Button("Name Faces on the Photo", action: markFaces).formButton() }
         }
     }
 
@@ -52,6 +63,8 @@ struct PersonField: View {
     var without: [EntityID] = []
     /// Starts with the people in the most photos, and ready to type.
     var isOpen = false
+    /// Whether an open one gets the keyboard right away.
+    var takesKeyboard = true
     let pick: (PersonChoice) -> Void
     @State private var text = ""
     @FocusState private var isTyping: Bool
@@ -62,7 +75,7 @@ struct PersonField: View {
             .autocorrectionDisabled()
             .focused($isTyping)
             .onSubmit(submit)
-            .onAppear { if isOpen { isTyping = true } }
+            .onAppear { if isOpen, takesKeyboard { isTyping = true } }
         ForEach(people) { person in
             Button {
                 choose(.known(person.id))

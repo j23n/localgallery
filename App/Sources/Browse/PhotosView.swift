@@ -46,6 +46,7 @@ struct SourceView: View {
                     .foregroundStyle(Design.ink2)
                     .padding(16)
             }
+            if case .person(let id) = source { GuessedFaces(person: id) }
         }
         .overlay {
             if photos.isEmpty { ContentUnavailableView(empty.title, systemImage: empty.symbol) }
@@ -59,7 +60,10 @@ struct SourceView: View {
                 ToolbarItem { Button("Erase All", role: .destructive) { isErasing = true } }
             }
         }
-        .confirmationDialog("Erase \(Words.photos(photos.count)) from all your devices?", isPresented: $isErasing) {
+        .confirmationDialog(
+            "Erase \(Words.photos(photos.count)) from all your devices?", isPresented: $isErasing,
+            titleVisibility: .visible
+        ) {
             Button("Erase", role: .destructive) { library.send(.erase(photos.map(\.id))) }
         } message: {
             Text("This can’t be undone.")

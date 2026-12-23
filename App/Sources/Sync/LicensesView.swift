@@ -18,6 +18,8 @@ struct LicensesView: View {
         Library(name: "SQLCipher", use: "Encrypts the library on this device.", id: "SQLCipher"),
         Library(name: "Automerge", use: "Merges changes from several devices.", id: "Automerge"),
         Library(name: "Swift Crypto", use: "Works out the names of photos from their content.", id: "SwiftCrypto"),
+        Library(name: "YuNet", use: "Finds faces in photos.", id: "YuNet"),
+        Library(name: "SFace", use: "Tells whether two faces are the same person.", id: "SFace"),
     ]
 
     @Environment(\.dismiss) private var dismiss

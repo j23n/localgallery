@@ -118,7 +118,7 @@ h3 { font-size: 22px; line-height: 1.2; }
 /* Screens */
 
 
-.mac { overflow: hidden; max-width: 760px; border-radius: 1.8% / 2.7%; box-shadow: var(--shadow); }
+.mac { overflow: hidden; max-width: 820px; border-radius: 1.8% / 2.9%; box-shadow: var(--shadow); }
 .mac img { width: 100%; }
 .pad { overflow: hidden; padding: clamp(5px, 0.8vw, 10px); border-radius: clamp(12px, 1.8vw, 24px); background: #101312; box-shadow: var(--shadow); }
 .pad img { width: 100%; border-radius: clamp(8px, 1.2vw, 15px); }
@@ -126,7 +126,7 @@ h3 { font-size: 22px; line-height: 1.2; }
 .phone img { width: 100%; border-radius: clamp(14px, 2.5vw, 33px); }
 
 .devices { display: grid; grid-template-columns: repeat(24, 1fr); align-items: end; margin-top: clamp(36px, 5vw, 64px); }
-.devices .mac { grid-area: 1 / 1 / 2 / 15; margin-bottom: 5%; }
+.devices .mac { grid-area: 1 / 1 / 2 / 18; margin-bottom: 5%; }
 .devices .pad { grid-area: 1 / 13 / 2 / 21; }
 .devices .phone { grid-area: 1 / 20 / 2 / 25; margin-bottom: -2%; }
 
@@ -137,7 +137,7 @@ h3 { font-size: 22px; line-height: 1.2; }
 .editing { background: #0e0c09; color: #fff; }
 .editing .head p { color: #d8d2c7; }
 .editing .mac, .editing .phone { box-shadow: 0 0 0 1px rgb(255 255 255 / 0.2); }
-.pair { display: grid; grid-template-columns: minmax(0, 760px) clamp(200px, 24vw, 290px); justify-content: space-between; gap: clamp(20px, 3vw, 40px); align-items: center; margin-top: clamp(36px, 5vw, 64px); }
+.pair { display: grid; grid-template-columns: minmax(0, 820px) clamp(200px, 24vw, 290px); justify-content: space-between; gap: clamp(20px, 3vw, 40px); align-items: center; margin-top: clamp(36px, 5vw, 64px); }
 
 .conflicts { background: var(--water); }
 .review { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(32px, 6vw, 88px); align-items: center; margin-top: clamp(36px, 5vw, 64px); }

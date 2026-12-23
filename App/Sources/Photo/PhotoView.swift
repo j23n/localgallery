@@ -43,6 +43,9 @@ struct PhotoView: View {
             // details' column too.
             .background(Design.dark, ignoresSafeAreaEdges: Design.darkEdges)
             .toolbarColorScheme(.dark, for: .navigationBar, .bottomBar)
+            // In a wide window, the bar reaches over the light details.
+            .toolbarBackground(Design.dark, for: .navigationBar)
+            .toolbarBackgroundVisibility(width == .regular && showsDetails ? .visible : .automatic, for: .navigationBar)
             .onAppear { app.isOnBlack = true }
             .onDisappear { app.isOnBlack = false }
         #endif
@@ -239,6 +242,13 @@ private struct PhotoPage: View {
     @State private var player: AVPlayer?
     @State private var file: URL?
     @State private var isFetching = false
+    /// The original's pixels, only while the photo is zoomed.
+    @State private var sharp: Bitmap?
+
+    private struct Zoomed: Equatable {
+        let edit: EditID?
+        let isZoomed: Bool
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -264,9 +274,15 @@ private struct PhotoPage: View {
                 FaceMarking(photo: photo, frame: frame)
             } else {
                 ZoomView(isZoomed: $isZoomed) {
-                    PictureView(
-                        key: PictureKey(photo, size: .preview), contentMode: .fit, placeholder: .thumb)
+                    ZStack {
+                        PictureView(
+                            key: PictureKey(photo, size: .preview), contentMode: .fit, placeholder: .thumb)
+                        if let sharp {
+                            Image(decorative: sharp.image, scale: 1).resizable().aspectRatio(contentMode: .fit)
+                        }
+                    }
                 }
+                .task(id: Zoomed(edit: photo.shownEdit, isZoomed: isZoomed)) { await sharpen() }
                 .accessibilityElement()
                 .accessibilityLabel(label)
                 .accessibilityAddTraits(.isImage)
@@ -288,6 +304,15 @@ private struct PhotoPage: View {
         let kind = photo.kind == .video ? "Video" : "Photo"
         let parts = [kind, photo.caption, photo.taken.map(Words.day) ?? photo.name]
         return parts.filter { !$0.isEmpty }.joined(separator: ", ")
+    }
+
+    /// Without a connection, the preview stays.
+    private func sharpen() async {
+        sharp = nil
+        // Not for a short look.
+        guard isZoomed, (try? await Task.sleep(for: .milliseconds(300))) != nil else { return }
+        let bitmap = try? await SharpPicture.load(photo, from: library.library)
+        if !Task.isCancelled { sharp = bitmap }
     }
 
     private func play() {

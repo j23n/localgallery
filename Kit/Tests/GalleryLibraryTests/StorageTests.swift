@@ -18,7 +18,7 @@ private final class Disk: @unchecked Sendable {
 @Suite struct StorageTests {
     private func join(_ world: World, _ name: String, _ kind: Device.Kind, disk: Disk, reserve: Int64 = 1000, to other: SyncedLibrary) async throws -> SyncedLibrary {
         var configuration = world.configuration(name, kind)
-        configuration.freeSpace = { disk.free }
+        configuration.freeSpace = { _ in disk.free }
         configuration.reserve = reserve
         return try await world.join(SyncedLibraryOpener(configuration), name, to: other)
     }

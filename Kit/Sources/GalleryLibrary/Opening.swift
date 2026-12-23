@@ -16,8 +16,6 @@ public struct LibraryConfiguration: Sendable {
     /// Whether every original is kept on this device until the person says
     /// otherwise. If not, it fetches one when it's opened.
     public var keepsOriginals: Bool
-    /// The bytes that are free on the device, or nil when nobody knows.
-    var freeSpace: @Sendable () -> Int64?
     /// The bytes that the library leaves free for everything else.
     var reserve: Int64 = 5_000_000_000
     /// Whether this device's signing keys are made in the Secure Enclave.
@@ -26,6 +24,8 @@ public struct LibraryConfiguration: Sendable {
     public var syncInterval: Duration = .seconds(5)
     /// How long to wait before looking again for the other device's answer.
     public var pollInterval: Duration = .seconds(1)
+    /// How much room there is where a folder is, or nil when nobody knows.
+    var freeSpace: @Sendable (URL) -> Int64? = { Exporter.freeSpace(at: $0) }
     var now: @Sendable () -> Date = { Date() }
 
     public init(folder: URL, store: any ObjectStore, secrets: any SecretStore, deviceName: String, deviceKind: Device.Kind,
@@ -38,7 +38,6 @@ public struct LibraryConfiguration: Sendable {
         self.reader = reader
         self.renderer = renderer
         self.keepsOriginals = keepsOriginals ?? (deviceKind == .mac)
-        freeSpace = { DiskSpace.free(at: folder) }
     }
 }
 

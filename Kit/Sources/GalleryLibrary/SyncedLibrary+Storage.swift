@@ -47,7 +47,7 @@ extension SyncedLibrary {
     /// The files that fit on the device, up to the first that doesn't.
     func fitting(_ files: [StoredFile]) -> [StoredFile] {
         status.storage.missing = 0
-        guard let free = configuration.freeSpace() else { return files }
+        guard let free = configuration.freeSpace(configuration.folder) else { return files }
         // Without all originals, some more stays free, or the device would
         // delete previews to make room and then fetch them again.
         var room = free - configuration.reserve - (keepsOriginals ? 0 : 2 * margin)
@@ -67,7 +67,7 @@ extension SyncedLibrary {
     /// Deletes files here when the device gets full and the store has them:
     /// first the originals, then the previews, of the oldest photos first.
     func makeRoom() async throws {
-        guard !keepsOriginals, let free = configuration.freeSpace(), free < configuration.reserve else { return }
+        guard !keepsOriginals, let free = configuration.freeSpace(configuration.folder), free < configuration.reserve else { return }
         let missing = configuration.reserve + margin - free
         let freed = try await evict(deletable { Self.isOriginal($0) }, upTo: missing)
         if freed < missing { _ = try await evict(deletable { $0.hasPrefix("preview") }, upTo: missing - freed) }
@@ -118,23 +118,5 @@ extension SyncedLibrary {
         }
         if let failure { throw failure }
         return freed
-    }
-}
-
-/// How much room the device has.
-enum DiskSpace {
-    /// What's free on the disk that a folder is on or will be on.
-    static func free(at folder: URL) -> Int64? {
-        var folder = folder
-        while !FileManager.default.fileExists(atPath: folder.path), folder.path.count > 1 { folder.deleteLastPathComponent() }
-        #if canImport(Darwin)
-        let values = try? folder.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey, .volumeAvailableCapacityKey])
-        // The first counts what the system would delete for something that a
-        // person wants. Some disks don't have it and say 0.
-        if let bytes = values?.volumeAvailableCapacityForImportantUsage, bytes > 0 { return bytes }
-        return values?.volumeAvailableCapacity.map { Int64($0) }
-        #else
-        return (try? FileManager.default.attributesOfFileSystem(forPath: folder.path)[.systemFreeSize] as? NSNumber)?.int64Value
-        #endif
     }
 }

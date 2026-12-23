@@ -1,5 +1,6 @@
 import CoreLocation
 import Foundation
+import os
 import XCTest
 @testable import LocalGallery
 
@@ -23,7 +24,7 @@ final class GeocodingServiceTests: XCTestCase {
         return service
     }
 
-    private func paris(lat: Double, lon: Double) -> GeocodingService.CacheEntry {
+    private nonisolated static func paris(lat: Double, lon: Double) -> GeocodingService.CacheEntry {
         GeocodingService.CacheEntry(
             latitude: lat,
             longitude: lon,
@@ -36,7 +37,7 @@ final class GeocodingServiceTests: XCTestCase {
         )
     }
 
-    private func networkError() -> NSError {
+    private nonisolated static func networkError() -> NSError {
         NSError(domain: kCLErrorDomain, code: CLError.Code.network.rawValue)
     }
 
@@ -141,7 +142,7 @@ final class GeocodingServiceTests: XCTestCase {
 
     func testPlacesPathCollapsesMissingLevels() {
         XCTAssertEqual(
-            GeocodingService.placesPath(
+            placesPath(
                 country: "Italy",
                 state: "Lazio",
                 city: "Rome",
@@ -150,7 +151,7 @@ final class GeocodingServiceTests: XCTestCase {
             "Places/Italy/Lazio/Rome/Trastevere"
         )
         XCTAssertEqual(
-            GeocodingService.placesPath(
+            placesPath(
                 country: "Italy",
                 state: nil,
                 city: "Rome",
@@ -159,7 +160,7 @@ final class GeocodingServiceTests: XCTestCase {
             "Places/Italy/Rome"
         )
         XCTAssertEqual(
-            GeocodingService.placesPath(
+            placesPath(
                 country: "  ",
                 state: nil,
                 city: "Rome",
@@ -168,7 +169,7 @@ final class GeocodingServiceTests: XCTestCase {
             "Places/Rome"
         )
         XCTAssertNil(
-            GeocodingService.placesPath(
+            placesPath(
                 country: nil,
                 state: nil,
                 city: nil,
@@ -186,10 +187,9 @@ final class GeocodingServiceTests: XCTestCase {
 
     func testResolveReusesACachedLookupWithinHalfAKilometre() async throws {
         let service = makeService(makeTemp())
-        var lookups = 0
+        let lookups = CallCounter()
         service.lookup = { lat, lon in
-            lookups += 1
-            if lookups == 1 {
+            if lookups.increment() == 1 {
                 return GeocodingService.CacheEntry(
                     latitude: lat,
                     longitude: lon,
@@ -214,15 +214,15 @@ final class GeocodingServiceTests: XCTestCase {
         }
 
         let first = try await service.resolve(latitude: 48.8584, longitude: 2.2945)
-        XCTAssertEqual(lookups, 1)
+        XCTAssertEqual(lookups.count, 1)
         XCTAssertEqual(first?.path, "Places/France/Île-de-France/Paris")
 
         let nearby = try await service.resolve(latitude: 48.8586, longitude: 2.2947)
-        XCTAssertEqual(lookups, 1, "a second photo from the same street must not hit the geocoder")
+        XCTAssertEqual(lookups.count, 1, "a second photo from the same street must not hit the geocoder")
         XCTAssertEqual(nearby?.path, first?.path)
 
         let far = try await service.resolve(latitude: 41.9028, longitude: 12.4964)
-        XCTAssertEqual(lookups, 2)
+        XCTAssertEqual(lookups.count, 2)
         XCTAssertEqual(far?.country, "Italy")
     }
 
@@ -247,13 +247,13 @@ final class GeocodingServiceTests: XCTestCase {
 
         let second = GeocodingService(cacheURL: url)
         second.wait = { _ in }
-        var lookups = 0
+        let lookups = CallCounter()
         second.lookup = { _, _ in
-            lookups += 1
+            lookups.increment()
             return nil
         }
         let hit = try await second.resolve(latitude: 48.8584, longitude: 2.2945)
-        XCTAssertEqual(lookups, 0, "the on-disk cache must satisfy a relaunch")
+        XCTAssertEqual(lookups.count, 0, "the on-disk cache must satisfy a relaunch")
         XCTAssertEqual(hit?.city, "Paris")
     }
 
@@ -311,7 +311,7 @@ final class GeocodingServiceTests: XCTestCase {
         var waited: TimeInterval = 0
         let service = makeService(makeTemp()) { waited += $0 }
         service.now = { frozen }
-        service.lookup = { lat, lon in self.paris(lat: lat, lon: lon) }
+        service.lookup = { lat, lon in Self.paris(lat: lat, lon: lon) }
 
         _ = try await service.resolve(latitude: 48.8584, longitude: 2.2945)
         XCTAssertEqual(waited, 0, "the first live lookup is free")
@@ -330,7 +330,7 @@ final class GeocodingServiceTests: XCTestCase {
         var waited: TimeInterval = 0
         let service = makeService(makeTemp()) { waited += $0 }
         service.now = { frozen }
-        service.lookup = { lat, lon in self.paris(lat: lat, lon: lon) }
+        service.lookup = { lat, lon in Self.paris(lat: lat, lon: lon) }
 
         _ = try await service.resolve(latitude: 48.8584, longitude: 2.2945)
         _ = try await service.resolve(latitude: 48.8586, longitude: 2.2947)
@@ -339,24 +339,23 @@ final class GeocodingServiceTests: XCTestCase {
 
     func testNetworkThrottleIsRetriedThenSucceeds() async throws {
         let service = makeService(makeTemp())
-        var calls = 0
+        let calls = CallCounter()
         service.lookup = { lat, lon in
-            calls += 1
-            if calls < 3 { throw self.networkError() }
-            return self.paris(lat: lat, lon: lon)
+            if calls.increment() < 3 { throw Self.networkError() }
+            return Self.paris(lat: lat, lon: lon)
         }
 
         let hit = try await service.resolve(latitude: 48.8584, longitude: 2.2945)
-        XCTAssertEqual(calls, 3)
+        XCTAssertEqual(calls.count, 3)
         XCTAssertEqual(hit?.city, "Paris")
     }
 
     func testRetryBudgetExhaustionFailsTheLookup() async {
         let service = makeService(makeTemp())
-        var calls = 0
+        let calls = CallCounter()
         service.lookup = { _, _ in
-            calls += 1
-            throw self.networkError()
+            calls.increment()
+            throw Self.networkError()
         }
 
         do {
@@ -365,14 +364,14 @@ final class GeocodingServiceTests: XCTestCase {
         } catch {
             XCTAssertTrue(GeocodingService.isRetryable(error))
         }
-        XCTAssertEqual(calls, GeocodingService.maxLookupAttempts)
+        XCTAssertEqual(calls.count, GeocodingService.maxLookupAttempts)
     }
 
     func testNoResultIsNotRetried() async {
         let service = makeService(makeTemp())
-        var calls = 0
+        let calls = CallCounter()
         service.lookup = { _, _ in
-            calls += 1
+            calls.increment()
             throw NSError(domain: kCLErrorDomain, code: CLError.Code.geocodeFoundNoResult.rawValue)
         }
 
@@ -382,23 +381,23 @@ final class GeocodingServiceTests: XCTestCase {
         } catch {
             XCTAssertFalse(GeocodingService.isRetryable(error))
         }
-        XCTAssertEqual(calls, 1)
+        XCTAssertEqual(calls.count, 1)
     }
 
     func testNilPlacemarkIsASkipNotARetry() async throws {
         let service = makeService(makeTemp())
-        var calls = 0
+        let calls = CallCounter()
         service.lookup = { _, _ in
-            calls += 1
+            calls.increment()
             return nil
         }
         let hit = try await service.resolve(latitude: 48.8584, longitude: 2.2945)
         XCTAssertNil(hit)
-        XCTAssertEqual(calls, 1)
+        XCTAssertEqual(calls.count, 1)
     }
 
     func testIsRetryableCoversThrottleAndTransportOnly() {
-        XCTAssertTrue(GeocodingService.isRetryable(networkError()))
+        XCTAssertTrue(GeocodingService.isRetryable(Self.networkError()))
         XCTAssertTrue(
             GeocodingService.isRetryable(
                 NSError(domain: NSURLErrorDomain, code: NSURLErrorTimedOut)
@@ -524,13 +523,13 @@ final class GeocodingServiceTests: XCTestCase {
         try JSONEncoder().encode(v1).write(to: url)
         let service = GeocodingService(cacheURL: url)
         service.wait = { _ in }
-        var lookups = 0
+        let lookups = CallCounter()
         service.lookup = { lat, lon in
-            lookups += 1
-            return self.paris(lat: lat, lon: lon)
+            lookups.increment()
+            return Self.paris(lat: lat, lon: lon)
         }
         let hit = try await service.resolve(latitude: 48.8584, longitude: 2.2945)
-        XCTAssertEqual(lookups, 1, "v1 cache rows must not block a city re-query")
+        XCTAssertEqual(lookups.count, 1, "v1 cache rows must not block a city re-query")
         XCTAssertEqual(hit?.city, "Paris")
     }
 
@@ -616,5 +615,20 @@ final class GeocodingServiceTests: XCTestCase {
         XCTAssertFalse(isStrictPlacesPrefix("Places/France/Paris", of: "Places/France/Île-de-France/Paris"))
         XCTAssertFalse(isStrictPlacesPrefix("Places/France", of: "Places/France"))
         XCTAssertFalse(isStrictPlacesPrefix("Places/Italy", of: "Places/France/Paris"))
+    }
+}
+
+/// Counts the calls of a `@Sendable` lookup closure.
+private final class CallCounter: Sendable {
+    private let value = OSAllocatedUnfairLock(initialState: 0)
+
+    var count: Int { value.withLock { $0 } }
+
+    @discardableResult
+    func increment() -> Int {
+        value.withLock {
+            $0 += 1
+            return $0
+        }
     }
 }

@@ -7,6 +7,7 @@ struct PhotoView: View {
     @Environment(AppModel.self) private var app
     @Environment(LibraryModel.self) private var library
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.horizontalSizeClass) private var width
     let source: PhotoSource
     @State private var current: EntityID?
     @State private var isZoomed = false
@@ -16,7 +17,6 @@ struct PhotoView: View {
     @State private var isPickingAlbum = false
     /// Shows the faces on the photo, to name them.
     @State private var isMarking = Launch.marksFaces
-    @Environment(\.horizontalSizeClass) private var width
     /// Without the focus, the arrow keys wouldn't reach the pager.
     @FocusState private var isPaging: Bool
 
@@ -123,11 +123,11 @@ struct PhotoView: View {
 
     @ToolbarContentBuilder private func actions(_ photo: Photo) -> some ToolbarContent {
         if photo.trashed != nil {
-            ToolbarItem(placement: Self.actionPlacement) {
+            ToolbarItem(placement: actionPlacement) {
                 Button("Put Back", systemImage: "arrow.uturn.backward") { library.send(.restore([photo.id])) }
             }
         } else {
-            ToolbarItemGroup(placement: Self.actionPlacement) {
+            ToolbarItemGroup(placement: actionPlacement) {
                 Group {
                     let shared = SharedPhoto(photo: photo, library: library.library)
                     ShareLink(item: shared, preview: shared.preview)
@@ -182,12 +182,19 @@ struct PhotoView: View {
         photo.taken.map(Words.day) ?? photo.name
     }
 
+    /// At the bottom only on iPhone: in a wide window, the bar there would
+    /// reach into the details, where nobody sees its white buttons.
+    private var actionPlacement: ToolbarItemPlacement {
+        #if os(iOS)
+            if width == .compact { return .bottomBar }
+        #endif
+        return .primaryAction
+    }
+
     #if os(macOS)
-        private static let actionPlacement = ToolbarItemPlacement.primaryAction
         private static let actionTint = Design.accentText
         private static let detailsAtStart = true
     #else
-        private static let actionPlacement = ToolbarItemPlacement.bottomBar
         private static let actionTint = Color.white
         private static var detailsAtStart: Bool { Launch.showsDetails }
     #endif

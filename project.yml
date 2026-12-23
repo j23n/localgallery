@@ -28,6 +28,9 @@ schemes:
         LocalGallery: all
         LocalGalleryTests: [test]
     test:
+      # The tests start the app, which would open the library on this Mac.
+      commandLineArguments:
+        "-library sample": true
       targets:
         - LocalGalleryTests
 

@@ -77,8 +77,9 @@ private struct PhotoDetails: View {
                     } label: {
                         Text(Words.taken(taken))
                     }
+                    .formButton()
                 } else {
-                    Button("Add a Date…") { isDating = true }
+                    Button("Add a Date…") { isDating = true }.formButton()
                 }
                 if let place = photo.place {
                     LabeledContent("Place", value: Words.place(place))
@@ -86,6 +87,7 @@ private struct PhotoDetails: View {
                         PlaceMap(place: place)
                     } else {
                         Button("Show on a Map") { mapped = photo.id }
+                            .formButton()
                             .help("Apple sends the map and learns which area you look at.")
                     }
                 }

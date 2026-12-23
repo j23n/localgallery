@@ -31,7 +31,8 @@ simulator() {
 import json, sys
 kind = sys.argv[1]
 devices = [d for r, ds in sorted(json.load(sys.stdin)["devices"].items()) if "iOS" in r for d in ds]
-print(next((d["udid"] for d in reversed(devices) if d["name"].startswith(kind)), ""))' "$kind")"
+# Not the folding iPhone, which has two screens to take a picture of.
+print(next((d["udid"] for d in reversed(devices) if d["name"].startswith(kind) and "Duo" not in d["name"]), ""))' "$kind")"
     if [[ -z "$device" ]]; then
         echo "no $kind simulator"
         return
@@ -43,7 +44,10 @@ print(next((d["udid"] for d in reversed(devices) if d["name"].startswith(kind)),
         [[ "$screen" == *"|"* ]] && read -r -a arguments <<<"${screen#*|}"
         xcrun simctl launch --terminate-running-process "$device" "$id" ${arguments[@]+"${arguments[@]}"} >/dev/null
         sleep 5
-        xcrun simctl io "$device" screenshot "$out/$kind-$name.png" >/dev/null 2>&1
+        xcrun simctl io "$device" screenshot "$out/$kind-$name.png" >/dev/null 2>"$out/simctl.log" || {
+            echo "no screenshot of $name:"
+            cat "$out/simctl.log"
+        }
     done
     xcrun simctl shutdown "$device"
 }
@@ -57,7 +61,10 @@ mac() {
         pid=$!
         sleep 5
         screencapture -x "$out/mac-$name.png" || echo "no screenshot of $name"
-        kill "$pid" 2>/dev/null || echo "the app had quit on $name"
+        if ! kill "$pid" 2>/dev/null; then
+            echo "the app had quit on $name:"
+            head -c 1500 "$out/mac-$name.log"
+        fi
         wait "$pid" 2>/dev/null || true
     done
 }

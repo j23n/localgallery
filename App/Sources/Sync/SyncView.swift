@@ -72,6 +72,7 @@ struct SyncView: View {
                 LabeledContent("All originals", value: Words.bytes(sync.libraryBytes))
                 LabeledContent("On this device", value: Words.bytes(sync.localBytes))
             }
+            TaggingSection()
             Section {
                 ForEach(library.state.devices) { device in
                     // LabeledContent would put the button under a long name.

@@ -12,10 +12,12 @@ public struct LibraryState: Hashable, Sendable {
     public var merged: [MergeNote]
     public var devices: [Device]
     public var sync: SyncStatus
+    public var tagging: Tagging
 
     public init(
         photos: [Photo] = [], albums: [Album] = [], people: [Person] = [], reviews: [Review] = [],
-        merged: [MergeNote] = [], devices: [Device] = [], sync: SyncStatus = SyncStatus()
+        merged: [MergeNote] = [], devices: [Device] = [], sync: SyncStatus = SyncStatus(),
+        tagging: Tagging = Tagging()
     ) {
         self.photos = photos
         self.albums = albums
@@ -24,6 +26,21 @@ public struct LibraryState: Hashable, Sendable {
         self.merged = merged
         self.devices = devices
         self.sync = sync
+        self.tagging = tagging
+    }
+}
+
+/// How the app finds tags itself.
+public struct Tagging: Hashable, Sendable {
+    /// The person's choice, for the whole library. When it's off, the tags the
+    /// app found before don't show.
+    public var isOn: Bool
+    /// The photos it still has to look at.
+    public var waiting: Int
+
+    public init(isOn: Bool = true, waiting: Int = 0) {
+        self.isOn = isOn
+        self.waiting = waiting
     }
 }
 

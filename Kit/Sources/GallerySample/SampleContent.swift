@@ -69,6 +69,13 @@ struct SampleContent: Sendable {
         ]
     }
 
+    /// Adds tags as if the app had found them.
+    private mutating func find(_ tags: [String], on photo: EntityID) {
+        guard let index = state.photos.firstIndex(where: { $0.id == photo }) else { return }
+        state.photos[index].tags += tags
+        state.photos[index].foundTags = Set(tags)
+    }
+
     private mutating func addPhotos() {
         add("snow", "First snow", Self.day(2026, 12, 5, 9), at: (47.57, 11.42), tags: ["Nature/Snow"])
         add("coffee", "", Self.day(2026, 12, 12, 10), tags: ["Food/Coffee"], favorite: true)
@@ -80,6 +87,7 @@ struct SampleContent: Sendable {
         add(
             "lake", "The jetty before breakfast", Self.day(2026, 10, 11, 8), at: (47.4565, 10.9919),
             tags: ["Nature/Lake"])
+        find(["Nature/Mountain", "Places/Pier"], on: "photo:lake")
         add("lakepink", "", Self.day(2026, 10, 10, 18), at: (47.4565, 10.9919), tags: ["Nature/Lake", "Nature/Sunset"])
         add("meadow", "", Self.day(2026, 10, 10, 14), at: (47.46, 11.0), tags: ["Nature/Mountains"])
         add("mist", "", Self.day(2026, 10, 9, 7), at: (47.45, 10.98), tags: ["Nature/Forest"], favorite: true)
@@ -123,7 +131,9 @@ struct SampleContent: Sendable {
                 tags: tags, people: people.map { Self.id("person", $0) },
                 // The drawn people all look out of the same place.
                 faces: people.prefix(1).map {
-                    Face(id: "face", area: FaceArea(x: 0.3, y: 0.24, width: 0.4, height: 0.46), person: Self.id("person", $0))
+                    Face(
+                        id: "face", area: FaceArea(x: 0.3, y: 0.24, width: 0.4, height: 0.46),
+                        person: Self.id("person", $0))
                 }))
     }
 

@@ -159,6 +159,7 @@ public actor SampleLibrary: Library {
             Photo(
                 id: id, name: file.lastPathComponent, width: 0, height: 0, originalBytes: Int64(data.count),
                 added: Date()))
+        count(data)
         publish()
         return id
     }
@@ -177,7 +178,14 @@ public actor SampleLibrary: Library {
                 added: Date(), taken: photo.taken.map { CaptureDate(date: $0, offset: photo.offset ?? 0) },
                 place: photo.place, caption: photo.caption ?? "", isFavorite: photo.isFavorite,
                 isHidden: photo.isHidden, tags: photo.tags))
+        count(data)
         publish()
+    }
+
+    /// Every original of the sample is on this device.
+    private func count(_ data: Data) {
+        state.sync.libraryBytes += Int64(data.count)
+        state.sync.localBytes += Int64(data.count)
     }
 
     /// Adds the albums that aren't there yet, with the photos that are.

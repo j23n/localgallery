@@ -119,9 +119,13 @@ struct DeletedReview: View {
                 VStack(alignment: .leading, spacing: 14) {
                     ReviewPicture(photo: photo)
                     VStack(alignment: .leading, spacing: 14) {
-                        event("trash", "Deleted", by)
+                        event("trash", isRestored ? "Erased for good" : "Deleted", by)
                         Divider()
-                        event("slider.horizontal.3", "\(what) changed", change)
+                        if isRestored {
+                            event("arrow.uturn.backward", "Restored", change)
+                        } else {
+                            event("slider.horizontal.3", "\(what) changed", change)
+                        }
                     }
                     .padding(14)
                     .card()
@@ -151,6 +155,9 @@ struct DeletedReview: View {
         }
     }
 
+    /// Taken out of Recently Deleted on one device and erased on the other.
+    private var isRestored: Bool { changed == [.restored] }
+
     private var what: String {
         let names = changed.map { field in
             switch field {
@@ -162,6 +169,7 @@ struct DeletedReview: View {
             case .people: "people"
             case .album: "album"
             case .favorite: "favorite"
+            case .restored: "place in the library"
             }
         }
         return names.isEmpty ? "Something" : Words.capitalized(names.formatted(.list(type: .and)))

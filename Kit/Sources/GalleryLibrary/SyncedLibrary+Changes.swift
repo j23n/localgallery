@@ -34,7 +34,7 @@ extension SyncedLibrary {
             try await self.edit([id]) { try $0.put("edit", edit ?? StoredEdit.original) }
 
         case .trash(let ids): try await trash(ids)
-        case .restore(let ids): try await edit(ids) { try $0.set("trashed", nil) }
+        case .restore(let ids): try await restore(ids)
         case .erase(let ids):
             let known = try ids.filter { catalog.photos[$0] != nil }.map(documentID)
             try await engine.edit([], deleting: known)
@@ -144,6 +144,21 @@ extension SyncedLibrary {
         })
     }
 
+    private func restore(_ ids: [String]) async throws {
+        let device = try await deviceID(), at = Stamp.text(configuration.now())
+        var steps: [Step] = []
+        for id in ids {
+            _ = try entry(id)
+            let document = try documentID(id), erasure = try await engine.revival(of: document).map(StoredRestore.erasure)
+            let restored = try StoredRestore(at: at, device: device, erasure: erasure).text()
+            steps.append((document, Self.personal {
+                try $0.set("trashed", nil)
+                try $0.put("restored", restored)
+            }))
+        }
+        try await run(steps)
+    }
+
     /// This device's ID, or the one it will have in a vault.
     func deviceID() async throws -> String { await engine.devices().first(where: \.isThisDevice)?.id ?? "" }
 
@@ -199,7 +214,7 @@ extension SyncedLibrary {
             }
             let chosen = try [("taken", check(options.taken, taken)), ("place", check(options.place, place)), ("caption", check(options.caption, caption))]
             try await edit([photo]) { document in for (key, value) in chosen { if let value { try document.put(key, value) } } }
-        case (.deleted(let photo, _, _, _), .keepPhoto): try await edit([photo]) { try $0.set("trashed", nil) }
+        case (.deleted(let photo, _, _, _), .keepPhoto): try await restore([photo])
         case (.deleted(let photo, _, _, _), .deletePhoto): try await trash([photo])
         case (.personName(let id, let options), .useName(let name)) where options.contains { $0.id == name }:
             try await person(id) { try $0.put("name", name) }
@@ -241,7 +256,7 @@ private struct PhotoCopy: Sendable {
             default: break
             }
         }
-        for key in ["edit", "touched", "trashed"] { fields[key] = nil }
+        for key in ["edit", "touched", "trashed", "restored"] { fields[key] = nil }
     }
 
     func write(to document: Document, showing edit: EditID) throws {

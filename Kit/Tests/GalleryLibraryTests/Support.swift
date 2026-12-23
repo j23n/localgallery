@@ -70,7 +70,11 @@ final class World {
     }
 
     func join(_ name: String, _ kind: Device.Kind = .phone, to other: SyncedLibrary) async throws -> SyncedLibrary {
-        let opener = SyncedLibraryOpener(configuration(name, kind)), code = try await other.pairingCode()
+        try await join(SyncedLibraryOpener(configuration(name, kind)), name, to: other)
+    }
+
+    func join(_ opener: SyncedLibraryOpener, _ name: String, to other: SyncedLibrary) async throws -> SyncedLibrary {
+        let code = try await other.pairingCode()
         async let request = other.joinRequest()
         let number = try await opener.requestToJoin(code: code.text)
         #expect(try await request.number == number)
@@ -80,11 +84,45 @@ final class World {
         return try await library as! SyncedLibrary
     }
 
+    private var store: URL { folder.appendingPathComponent("store") }
+
+    func objects() throws -> Set<String> {
+        let base = store.resolvingSymlinksInPath().path + "/"
+        let files = FileManager.default.enumerator(at: store.resolvingSymlinksInPath(), includingPropertiesForKeys: [.isRegularFileKey])
+        var result: Set<String> = []
+        while let file = files?.nextObject() as? URL {
+            if try file.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true { result.insert(String(file.path.dropFirst(base.count))) }
+        }
+        return result
+    }
+
+    func object(_ name: String) -> URL { store.appendingPathComponent(name) }
+
+    /// Does two things at once: the second doesn't see what the first put
+    /// into the store.
+    func atOnce(_ first: () async throws -> Void, _ second: () async throws -> Void) async throws {
+        let before = try objects()
+        try await first()
+        let new = try objects().subtracting(before), away = folder.appendingPathComponent("away-" + UUID().uuidString)
+        func move(_ from: URL, _ to: URL) throws {
+            for name in new {
+                let target = to.appendingPathComponent(name)
+                try FileManager.default.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try FileManager.default.moveItem(at: from.appendingPathComponent(name), to: target)
+            }
+        }
+        try move(store, away)
+        try await second()
+        try move(away, store)
+    }
+
     /// Syncs until everything has gone around.
     func settle(_ libraries: SyncedLibrary...) async throws { for _ in 0..<3 { for library in libraries { try await library.sync() } } }
 }
 
 extension SyncedLibrary {
+    func id(of name: String) async throws -> String { try #require(await engine.devices().first { $0.name == name }).id }
+    func notices() async -> [SyncNotice] { await state().sync.notices }
     func state() async -> LibraryState { broadcast.current ?? LibraryState() }
     func add(_ urls: URL...) async throws -> ImportProgress {
         var last = ImportProgress(done: 0, total: 0)

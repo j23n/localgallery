@@ -57,7 +57,10 @@ public actor SyncedLibrary: Library {
     private func read(_ id: DocumentID) async throws {
         let key = id.description
         switch id.kind {
-        case Layout.photo: catalog.photos[key] = try await engine.read(id) { PhotoEntry(id, $0) } ?? nil
+        case Layout.photo:
+            var entry = try await engine.read(id) { PhotoEntry(id, $0) } ?? nil
+            if entry?.mayHaveBeenErased == true, let erasure = try await engine.revival(of: id) { entry?.noteErasure(erasure) }
+            catalog.photos[key] = entry
         case Layout.album: catalog.albums[key] = try await engine.read(id) { AlbumEntry(id, $0) } ?? nil
         case Layout.person: catalog.people[key] = try await engine.read(id) { PersonEntry(id, $0) } ?? nil
         case Layout.library where id == Layout.main: catalog.library = try await engine.read(id) { LibraryEntry($0) } ?? LibraryEntry()

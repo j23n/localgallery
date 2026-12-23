@@ -355,6 +355,8 @@ private struct PhotoCopy: Sendable {
             }
         }
         for key in ["edit", "touched", "trashed", "restored", FacePrints.field] { fields[key] = nil }
+        // The other app's photo stays with the first.
+        for key in fields.keys where key.hasPrefix(StoredSource.prefix) { fields[key] = nil }
     }
 
     func write(to document: Document, showing edit: EditID) throws {

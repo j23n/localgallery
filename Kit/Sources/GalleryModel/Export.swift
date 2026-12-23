@@ -152,7 +152,8 @@ public struct Exporter: Sendable {
         throw LibraryError.failed("There isn’t enough space there. The photos need \(text(needed)), and \(text(free)) are free.")
     }
 
-    private static func freeSpace(at folder: URL) -> Int64? {
+    /// How much room there is for new files, as far as the system says.
+    public static func freeSpace(at folder: URL) -> Int64? {
         let size = try? FileManager.default.attributesOfFileSystem(forPath: folder.path)[.systemFreeSize]
         guard let free = (size as? NSNumber)?.int64Value else { return nil }
         #if canImport(Darwin)

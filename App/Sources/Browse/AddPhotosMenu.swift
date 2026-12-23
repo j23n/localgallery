@@ -3,7 +3,7 @@ import GalleryModel
 import PhotosUI
 import SwiftUI
 
-/// Adds photos from files, and on iPhone and iPad from the Photos app too.
+/// Adds photos from files or from the Photos app.
 struct AddPhotosMenu: View {
     @Environment(AppModel.self) private var app
     @Environment(LibraryModel.self) private var library
@@ -18,7 +18,14 @@ struct AddPhotosMenu: View {
                     Button("From Files…", systemImage: "folder") { app.isImporting = true }
                 }
             #else
-                Button("Import Files…", systemImage: "plus") { app.isImporting = true }
+                if Libraries.canImportPhotos {
+                    Menu("Add Photos", systemImage: "plus") {
+                        ImportPhotosButton()
+                        Button("Import Files…", systemImage: "folder") { app.isImporting = true }
+                    }
+                } else {
+                    Button("Import Files…", systemImage: "plus") { app.isImporting = true }
+                }
             #endif
         }
         .photosPicker(isPresented: $isPicking, selection: $picked, preferredItemEncoding: .current)

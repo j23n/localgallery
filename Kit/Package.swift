@@ -21,6 +21,7 @@ let package = Package(
         .library(name: "GallerySample", targets: ["GallerySample"]),
         .library(name: "GalleryLibrary", targets: ["GalleryLibrary"]),
         .library(name: "GalleryFaces", targets: ["GalleryFaces"]),
+        .library(name: "GalleryWidgets", targets: ["GalleryWidgets"]),
     ],
     dependencies: [
         synckit,
@@ -51,6 +52,10 @@ let package = Package(
         // Finds faces, with two Core ML models that the README names.
         .target(name: "GalleryFaces", dependencies: ["GalleryModel", "GalleryLibrary"], exclude: ["README.md"], resources: [.copy("Models")]),
         .testTarget(name: "GalleryFacesTests", dependencies: ["GalleryFaces", "GalleryLibrary", "GalleryModel", "GallerySample"]),
+        // What the app hands to its widgets, sealed. It doesn't use SyncKit,
+        // because a widget gets little memory.
+        .target(name: "GalleryWidgets", dependencies: ["GalleryModel", .product(name: "Crypto", package: "swift-crypto")]),
+        .testTarget(name: "GalleryWidgetsTests", dependencies: ["GalleryModel", "GalleryWidgets"]),
         // A library in memory with drawn photos, to try the screens without a
         // real one.
         .target(name: "GallerySample", dependencies: ["GalleryModel"], resources: [.copy("Pictures")]),

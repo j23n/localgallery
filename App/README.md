@@ -29,6 +29,25 @@ The script can do more:
 
 Other conflicts to try: a different date or caption on each device, a photo deleted on one and edited on the other, or one erased from *Recently Deleted* on one and restored on the other.
 
+## Import from Apple Photos
+
+Needs a Mac with macOS 27, and Xcode 27 to build it. Choose *Import from Apple Photos* on the first launch or in the *File* menu. The import only reads the Photos library of this Mac.
+
+1. **Look first** counts what's there and says what comes over. Nothing is copied yet.
+2. **Try one album** copies one album. Look at it in LocalGallery before you go on.
+3. **Copy** brings everything, the newest photos first: originals with their RAW files and Live Photo videos, finished edits, dates, places, captions, keywords, ratings, favorites, hidden photos, bursts, albums and folders. You can pause or quit at any time, and it goes on where it was.
+4. **Check** reads every file back and compares the albums. *Catch Up* brings what's new or changed in Photos since.
+
+Good to know:
+
+- What you change or delete in LocalGallery stays that way. *Copy* and *Check* say where the two libraries differ.
+- An edit comes as a finished picture beside the original, because only Photos can read its steps. People and titles aren't in Apple's API either.
+- Photos leaves out hidden photos while its Hidden album is locked. Turn the lock off in Photos' settings first.
+- A photo keeps the time zone that Photos knows, from macOS 27.3 on. Otherwise the one in the file counts.
+- The copy takes as much room again as the originals. The import stops while 10 GB are left.
+
+`App/tools/run.sh mac main -library sample-new -import look` tries it with drawn photos instead of your own.
+
 ## Try it with iCloud
 
 You need a paid Apple developer account, and two devices that are signed in to the same iCloud account.
@@ -52,6 +71,21 @@ An app from Xcode uses the container's development environment. Apps from TestFl
 ## Work on it
 
 Run `make project` and open `LocalGallery.xcodeproj`. The launch arguments are in `Sources/Library/Libraries.swift` and `Launch.swift`; `-library sample` opens drawn sample photos.
+
+## Widgets
+
+The *Photos* widget shows a photo that changes every hour, on the home screen, on the Mac's desktop and in Notification Center. Edit the widget to choose all photos, favorites, an album, a person or a tag. A click opens the photo in the app. A widget that's new, or shows something else now, gets its photos when the app is open.
+
+The widgets can't open the library. The app leaves these for them, outside of it:
+
+- the names of all albums and tags, and of the people who aren't hidden, to choose from.
+- for what a widget on this device shows, up to 24 smaller copies of photos, with their dates. They change every day the app runs. Copies that no widget needs are deleted.
+
+Hidden and deleted photos, and photos of people you hid, are never among them. These files are encrypted with a key of their own, which is in the Keychain and never leaves the device. In a build without a team, the key is in a file next to them, in `/Users/Shared/LocalGallery Test`.
+
+The system keeps the finished pictures of the widgets itself, and the name of what each one shows. The app can't encrypt those. On an iPhone or iPad that's locked, the widgets hide their photos.
+
+With a team, the app and its widgets share the app group `group.com.j23n.localgallery.next` and a Keychain group. Xcode registers them the first time.
 
 ## People
 
@@ -94,4 +128,3 @@ Originals come out as they went in, with their Live Photo video and RAW file. An
 
 - Uploading while the app is closed. An iPhone sends large files only while it's open.
 - Freeing up space on a device whose photos are all in iCloud.
-- Importing a library from Apple's Photos app.

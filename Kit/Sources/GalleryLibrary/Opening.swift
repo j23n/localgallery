@@ -26,6 +26,10 @@ public struct LibraryConfiguration: Sendable {
     public var syncInterval: Duration = .seconds(5)
     /// How long to wait before looking again for the other device's answer.
     public var pollInterval: Duration = .seconds(1)
+    /// How much room an import from another app leaves on the disk.
+    public var reservedSpace: Int64 = 10_000_000_000
+    /// How much room there is where a folder is, or nil when nobody knows.
+    var freeSpace: @Sendable (URL) -> Int64? = { Exporter.freeSpace(at: $0) }
     var now: @Sendable () -> Date = { Date() }
 
     public init(folder: URL, store: any ObjectStore, secrets: any SecretStore, deviceName: String, deviceKind: Device.Kind,

@@ -71,7 +71,9 @@ struct SyncedLibraryTests {
         let thumb = try await phone.picture(of: photo.id, edit: nil, size: .thumb)
         #expect(Bitmap.decode(thumb, longestSide: 400)?.image.width == 400)
 
-        // Offline, both edit it.
+        // Offline, both edit it. The iPhone only has the preview, as after
+        // opening the photo.
+        _ = try await phone.picture(of: photo.id, edit: nil, size: .preview)
         first.connection.isOn = false
         second.connection.isOn = false
         try await mac.perform(.saveEdit(photo.id, EditSteps(light: .init(exposure: 0.5)), base: nil))

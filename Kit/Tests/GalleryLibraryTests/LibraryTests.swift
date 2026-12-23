@@ -189,6 +189,17 @@ import Testing
 }
 
 @Suite struct PictureTests {
+    @Test func editsOfflineWithoutTheOriginal() async throws {
+        let world = try World(), mac = try await world.first(), phone = try await world.join("Phone", to: mac)
+        let id = try #require(try await mac.add(world.file("a.jpg", "photo a")).added.first)
+        try await world.settle(mac, phone)
+        #expect(await phone.state().photos.first?.onDevice == [.thumb, .preview])
+        try FileManager.default.moveItem(at: world.folder.appendingPathComponent("store"), to: world.folder.appendingPathComponent("away"))
+        try await phone.perform(.saveEdit(id, EditSteps(mono: .init()), base: nil))
+        let edit = await phone.state().photos.first?.shownEdit
+        #expect(try await phone.text(id, edit) == #"preview of photo a {"mono":{"strength":1}} 400"#)
+    }
+
     @Test func aPictureComesLaterThanItsPhoto() async throws {
         let world = try World(), mac = try await world.first(), phone = try await world.join("Phone", to: mac)
         try await world.settle(mac, phone)

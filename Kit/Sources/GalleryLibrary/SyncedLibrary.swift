@@ -143,10 +143,14 @@ public actor SyncedLibrary: Library {
         return try await configuration.renderer(base(entry, version.base), steps, size.longestSide)
     }
 
-    /// The content of the picture that steps start from.
+    /// The content of the picture that steps start from. Its preview will do
+    /// when the original can't be fetched, so that an iPhone can edit offline.
     func base(_ entry: PhotoEntry, _ base: EditID?) async throws -> Data {
         guard let reference = entry.blobs[base.map { "render." + $0 } ?? "original"] else { throw LibraryError.notFound }
-        return try await content(reference, of: entry.photo.id)
+        do { return try await content(reference, of: entry.photo.id) } catch LibraryError.notReachable {
+            guard let preview = entry.reference(.preview, base), engine.isOnDevice(preview) else { throw LibraryError.notReachable }
+            return try await engine.read(preview)
+        }
     }
 
     private func content(_ reference: BlobReference, of photo: String) async throws -> Data {

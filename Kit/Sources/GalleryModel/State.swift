@@ -1,0 +1,160 @@
+import Foundation
+
+/// Everything the screens show, except for the pictures.
+public struct LibraryState: Hashable, Sendable {
+    /// Newest first, with hidden and trashed ones.
+    public var photos: [Photo]
+    /// In no particular order; `Album.parent` and `Album.order` arrange them.
+    public var albums: [Album]
+    public var people: [Person]
+    public var reviews: [Review]
+    /// What was merged without asking in the last days, newest first.
+    public var merged: [MergeNote]
+    public var devices: [Device]
+    public var sync: SyncStatus
+
+    public init(
+        photos: [Photo] = [], albums: [Album] = [], people: [Person] = [], reviews: [Review] = [],
+        merged: [MergeNote] = [], devices: [Device] = [], sync: SyncStatus = SyncStatus()
+    ) {
+        self.photos = photos
+        self.albums = albums
+        self.people = people
+        self.reviews = reviews
+        self.merged = merged
+        self.devices = devices
+        self.sync = sync
+    }
+}
+
+public struct Album: Identifiable, Hashable, Sendable {
+    /// A folder holds albums and folders, an album holds photos.
+    public enum Kind: String, Hashable, Sendable { case album, folder }
+
+    public let id: EntityID
+    public var name: String
+    public var kind: Kind
+    /// The folder it's in; nil at the top.
+    public var parent: EntityID?
+    /// Sorts it among its siblings, compared as text.
+    public var order: String
+    public var cover: EntityID?
+    /// In the album's order.
+    public var photos: [EntityID]
+
+    public init(
+        id: EntityID, name: String, kind: Kind = .album, parent: EntityID? = nil, order: String = "",
+        cover: EntityID? = nil, photos: [EntityID] = []
+    ) {
+        self.id = id
+        self.name = name
+        self.kind = kind
+        self.parent = parent
+        self.order = order
+        self.cover = cover
+        self.photos = photos
+    }
+}
+
+public struct Person: Identifiable, Hashable, Sendable {
+    public let id: EntityID
+    public var name: String
+    public var isHidden: Bool
+    public var isFeatured: Bool
+    public var cover: EntityID?
+
+    public init(id: EntityID, name: String, isHidden: Bool = false, isFeatured: Bool = false, cover: EntityID? = nil) {
+        self.id = id
+        self.name = name
+        self.isHidden = isHidden
+        self.isFeatured = isFeatured
+        self.cover = cover
+    }
+}
+
+public struct Device: Identifiable, Hashable, Sendable {
+    public enum Kind: String, Hashable, Sendable { case mac, phone, pad }
+
+    public let id: String
+    public var name: String
+    public var kind: Kind
+    public var isThisDevice: Bool
+    public var lastSeen: Date?
+    /// Away for so long that it holds up erasing deleted photos.
+    public var isQuiet: Bool
+
+    public init(
+        id: String, name: String, kind: Kind, isThisDevice: Bool = false, lastSeen: Date? = nil, isQuiet: Bool = false
+    ) {
+        self.id = id
+        self.name = name
+        self.kind = kind
+        self.isThisDevice = isThisDevice
+        self.lastSeen = lastSeen
+        self.isQuiet = isQuiet
+    }
+}
+
+public struct SyncStatus: Hashable, Sendable {
+    public enum Phase: Hashable, Sendable {
+        /// The library is only on this device.
+        case off
+        case idle
+        case syncing
+        /// A sentence to show.
+        case failed(String)
+    }
+
+    public var phase: Phase
+    public var lastSync: Date?
+    /// Files that still have to go out.
+    public var upload: Transfer?
+    /// The size of all originals.
+    public var libraryBytes: Int64
+    /// What the library takes on this device.
+    public var localBytes: Int64
+
+    public init(
+        phase: Phase = .off, lastSync: Date? = nil, upload: Transfer? = nil, libraryBytes: Int64 = 0,
+        localBytes: Int64 = 0
+    ) {
+        self.phase = phase
+        self.lastSync = lastSync
+        self.upload = upload
+        self.libraryBytes = libraryBytes
+        self.localBytes = localBytes
+    }
+}
+
+public struct Transfer: Hashable, Sendable {
+    public var done: Int64
+    public var total: Int64
+
+    public init(done: Int64, total: Int64) {
+        self.done = done
+        self.total = total
+    }
+
+    public var fraction: Double { total > 0 ? min(1, Double(done) / Double(total)) : 0 }
+}
+
+/// Changes from several devices that went together without a question.
+public struct MergeNote: Identifiable, Hashable, Sendable {
+    public enum What: Hashable, Sendable {
+        case addedToAlbum(name: String, photos: Int)
+        case tags(photos: Int)
+        case favorites(photos: Int)
+    }
+
+    public let id: String
+    public var what: What
+    public var devices: [String]
+    public var date: Date
+
+    public init(id: String, what: What, devices: [String], date: Date) {
+        self.id = id
+        self.what = what
+        self.devices = devices
+        self.date = date
+    }
+}

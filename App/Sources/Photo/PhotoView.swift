@@ -1,0 +1,259 @@
+import AVKit
+import GalleryModel
+import SwiftUI
+
+/// One photo at a time, with its details, its versions and the editor.
+struct PhotoView: View {
+    @Environment(AppModel.self) private var app
+    @Environment(LibraryModel.self) private var library
+    @Environment(\.dismiss) private var dismiss
+    let source: PhotoSource
+    @State private var current: EntityID?
+    @State private var isZoomed = false
+    @State private var isEditing = Launch.edits
+    @State private var showsDetails = Self.detailsAtStart
+    @State private var detailsPage = PhotoInspector.Page.details
+    @State private var isPickingAlbum = false
+    /// Without the focus, the arrow keys wouldn't reach the pager.
+    @FocusState private var isPaging: Bool
+
+    init(first: EntityID, source: PhotoSource) {
+        self.source = source
+        _current = State(initialValue: first)
+    }
+
+    var body: some View {
+        let photos = library.photos(in: source)
+        Group {
+            if isEditing, let photo {
+                EditorView(photo: photo) { isEditing = false }
+            } else {
+                pager(photos)
+            }
+        }
+        .withoutTabBar()
+        .inlineTitle()
+        .navigationTitle(isEditing ? "Edit Photo" : photo.map(title) ?? "Photo")
+        .navigationSubtitle(photo.map { isEditing ? $0.name : $0.caption } ?? "")
+        #if !os(macOS)
+            // Light text over the black background, which has to reach under the
+            // details' column too.
+            .background(Design.dark, ignoresSafeAreaEdges: Design.darkEdges)
+            .toolbarColorScheme(.dark, for: .navigationBar, .bottomBar)
+            .onAppear { app.isOnBlack = true }
+            .onDisappear { app.isOnBlack = false }
+        #endif
+        .sheet(isPresented: $isPickingAlbum) {
+            AlbumPicker { album in if let photo { library.send(.addToAlbum(album, [photo.id])) } }
+        }
+        .onChange(of: photos.map(\.id)) { before, now in
+            // A deleted photo leaves its place to the next one.
+            guard let current, !now.contains(current) else { return }
+            let place = before.firstIndex(of: current) ?? 0
+            if now.isEmpty { dismiss() } else { self.current = now[min(place, now.count - 1)] }
+        }
+    }
+
+    private var photo: Photo? { current.flatMap { library.index.photos[$0] } }
+
+    private var review: Review? { library.state.reviews.first { $0.photo == current } }
+
+    private func pager(_ photos: [Photo]) -> some View {
+        ScrollView(.horizontal) {
+            LazyHStack(spacing: 0) {
+                ForEach(photos) { photo in
+                    PhotoPage(photo: photo, isZoomed: photo.id == current ? $isZoomed : .constant(false))
+                        .containerRelativeFrame([.horizontal, .vertical])
+                }
+            }
+            .scrollTargetLayout()
+        }
+        #if os(macOS)
+            .scrollTargetBehavior(PageSnapping())
+            // Or the photos next to it show through the sidebar.
+            .clipped()
+        #else
+            .scrollTargetBehavior(.paging)
+        #endif
+        .scrollPosition(id: $current)
+        .scrollIndicators(.never)
+        .scrollDisabled(isZoomed)
+        .overlay(alignment: .bottom) { if let review { ReviewCapsule(review: review) } }
+        .background(Design.dark, ignoresSafeAreaEdges: Design.darkEdges)
+        .focusable()
+        .focusEffectDisabled()
+        .focused($isPaging)
+        .onAppear { isPaging = true }
+        .onKeyPress(.leftArrow) { move(-1, in: photos) }
+        .onKeyPress(.rightArrow) { move(1, in: photos) }
+        .toolbar { if let photo { actions(photo) } }
+        .inspector(isPresented: $showsDetails) {
+            Group {
+                if let photo { PhotoInspector(photo: photo, page: $detailsPage).id(photo.id) }
+            }
+            .inspectorColumnWidth(min: 260, ideal: 320, max: 420)
+        }
+    }
+
+    private func move(_ step: Int, in photos: [Photo]) -> KeyPress.Result {
+        guard let current, let place = photos.firstIndex(where: { $0.id == current }),
+            photos.indices.contains(place + step)
+        else { return .ignored }
+        isZoomed = false
+        self.current = photos[place + step].id
+        return .handled
+    }
+
+    @ToolbarContentBuilder private func actions(_ photo: Photo) -> some ToolbarContent {
+        if photo.trashed != nil {
+            ToolbarItem(placement: Self.actionPlacement) {
+                Button("Put Back", systemImage: "arrow.uturn.backward") { library.send(.restore([photo.id])) }
+            }
+        } else {
+            ToolbarItemGroup(placement: Self.actionPlacement) {
+                Group {
+                    ShareLink(
+                        item: SharedPhoto(photo: photo, library: library.library), preview: SharePreview(photo.name))
+                    Button(
+                        photo.isFavorite ? "Remove from Favorites" : "Favorite",
+                        systemImage: photo.isFavorite ? "heart.fill" : "heart"
+                    ) { library.send(.setFavorite([photo.id], !photo.isFavorite)) }
+                    if photo.kind == .image {
+                        Button("Edit", systemImage: "slider.horizontal.3") { isEditing = true }
+                    }
+                    #if os(iOS)
+                        // The Mac has them beside the photo.
+                        Button("Versions", systemImage: "clock.arrow.circlepath") {
+                            detailsPage = .versions
+                            showsDetails = true
+                        }
+                    #endif
+                    Button("Delete", systemImage: "trash") { library.send(.trash([photo.id])) }
+                        .keyboardShortcut(.delete, modifiers: .command)
+                }
+                .tint(Self.actionTint)
+            }
+        }
+        ToolbarItemGroup(placement: .primaryAction) {
+            Menu("More", systemImage: "ellipsis") {
+                Button("Add to Album…", systemImage: "rectangle.stack.badge.plus") { isPickingAlbum = true }
+                Button(photo.isHidden ? "Show in Library" : "Hide", systemImage: photo.isHidden ? "eye" : "eye.slash") {
+                    library.send(.setHidden([photo.id], !photo.isHidden))
+                }
+                if photo.shownEdit != nil {
+                    Button("Show Original", systemImage: "arrow.counterclockwise") {
+                        library.send(.showEdit(photo.id, nil))
+                    }
+                }
+            }
+            .tint(Self.actionTint)
+            Button("Details", systemImage: "info.circle") {
+                #if os(iOS)
+                    detailsPage = .details
+                #endif
+                showsDetails.toggle()
+            }
+            .tint(Self.actionTint)
+            .keyboardShortcut("i")
+        }
+    }
+
+    private func title(_ photo: Photo) -> String {
+        photo.taken.map(Words.day) ?? photo.name
+    }
+
+    #if os(macOS)
+        private static let actionPlacement = ToolbarItemPlacement.primaryAction
+        private static let actionTint = Design.accentText
+        private static let detailsAtStart = true
+    #else
+        private static let actionPlacement = ToolbarItemPlacement.bottomBar
+        private static let actionTint = Color.white
+        private static let detailsAtStart = false
+    #endif
+}
+
+#if os(macOS)
+    /// Stops at one photo. When the photo's place is first set, the system's
+    /// paging counts the width of the sidebar twice and moves it aside.
+    private struct PageSnapping: ScrollTargetBehavior {
+        func updateTarget(_ target: inout ScrollTarget, context: TargetContext) {
+            // Nothing moves, so it's in its place already.
+            guard target.rect != context.originalTarget.rect else { return }
+            PagingScrollTargetBehavior().updateTarget(&target, context: context)
+        }
+    }
+#endif
+
+/// Leads from a photo to the question about it.
+private struct ReviewCapsule: View {
+    @Environment(LibraryModel.self) private var library
+    let review: Review
+
+    var body: some View {
+        NavigationLink(value: Route.review(review.id)) {
+            Label(text, systemImage: "square.on.square")
+        }
+        .buttonStyle(MainButtonStyle())
+        .padding(16)
+    }
+
+    private var text: String {
+        if case .edits = review.question { return "Edited on two devices" }
+        return review.title(in: library)
+    }
+}
+
+private struct PhotoPage: View {
+    @Environment(LibraryModel.self) private var library
+    let photo: Photo
+    @Binding var isZoomed: Bool
+    @State private var player: AVPlayer?
+    @State private var file: URL?
+    @State private var isFetching = false
+
+    var body: some View {
+        ZStack {
+            if let player {
+                VideoPlayer(player: player)
+            } else {
+                ZoomView(isZoomed: $isZoomed) {
+                    PictureView(
+                        key: PictureKey(photo, size: .preview), contentMode: .fit, placeholder: .thumb)
+                }
+                if photo.kind == .video {
+                    Button("Play", systemImage: "play.fill", action: play)
+                        .labelStyle(.iconOnly)
+                        .font(.largeTitle)
+                        .buttonStyle(.plain)
+                        .padding(24)
+                        .glassEffect(in: .circle)
+                        .disabled(isFetching)
+                        .overlay { if isFetching { ProgressView() } }
+                }
+            }
+        }
+        .accessibilityLabel(photo.caption.isEmpty ? photo.name : photo.caption)
+        .onDisappear {
+            player?.pause()
+            player = nil
+            if let file { Task { await library.library.release(file) } }
+            file = nil
+        }
+    }
+
+    private func play() {
+        isFetching = true
+        Task {
+            do {
+                let url = try await library.library.original(of: photo.id)
+                file = url
+                player = AVPlayer(url: url)
+                player?.play()
+            } catch {
+                library.failure = error.localizedDescription
+            }
+            isFetching = false
+        }
+    }
+}

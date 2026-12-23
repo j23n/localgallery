@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# Takes screenshots of the app with sample photos, into App/build/screenshots.
+# Run `test.sh mac` and `test.sh iphone` first, which build it.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+out="$PWD/build/screenshots"
+products="$PWD/build/DerivedData/Build/Products"
+id="com.j23n.localgallery.next"
+mkdir -p "$out"
+
+# A name for the picture, then the launch arguments.
+screens=(
+    "welcome"
+    "collections|-library sample"
+    "photos|-library sample -show photos"
+    "photo|-library sample -open photo:lake"
+    "editor|-library sample -open photo:lake -edit YES"
+    "album|-library sample -open album:eibsee"
+    "reviews|-library sample -show reviews -open reviews"
+    "review-edits|-library sample -open review-lake"
+    "review-details|-library sample -open review-sail"
+    "review-deleted|-library sample -open review-balloons"
+    "review-people|-library sample -open review-jonas"
+    "sync|-library sample -open sync"
+)
+
+simulator() {
+    local kind="$1" device
+    device="$(xcrun simctl list devices available -j | python3 -c '
+import json, sys
+kind = sys.argv[1]
+devices = [d for r, ds in sorted(json.load(sys.stdin)["devices"].items()) if "iOS" in r for d in ds]
+# Not the folding iPhone, which has two screens to take a picture of.
+print(next((d["udid"] for d in reversed(devices) if d["name"].startswith(kind) and "Duo" not in d["name"]), ""))' "$kind")"
+    if [[ -z "$device" ]]; then
+        echo "no $kind simulator"
+        return
+    fi
+    xcrun simctl bootstatus "$device" -b >/dev/null
+    xcrun simctl install "$device" "$products/Debug-iphonesimulator/LocalGallery.app"
+    for screen in "${screens[@]}"; do
+        local name="${screen%%|*}" arguments=()
+        [[ "$screen" == *"|"* ]] && read -r -a arguments <<<"${screen#*|}"
+        xcrun simctl launch --terminate-running-process "$device" "$id" ${arguments[@]+"${arguments[@]}"} >/dev/null
+        sleep 5
+        xcrun simctl io "$device" screenshot "$out/$kind-$name.png" >/dev/null 2>"$out/simctl.log" || {
+            echo "no screenshot of $name:"
+            cat "$out/simctl.log"
+        }
+    done
+    xcrun simctl shutdown "$device"
+}
+
+mac() {
+    local app="$products/Debug/LocalGallery.app/Contents/MacOS/LocalGallery"
+    for screen in "${screens[@]}"; do
+        local name="${screen%%|*}" arguments=() pid
+        [[ "$screen" == *"|"* ]] && read -r -a arguments <<<"${screen#*|}"
+        "$app" -ApplePersistenceIgnoreState YES ${arguments[@]+"${arguments[@]}"} >"$out/mac-$name.log" 2>&1 &
+        pid=$!
+        sleep 5
+        screencapture -x "$out/mac-$name.png" || echo "no screenshot of $name"
+        if ! kill "$pid" 2>/dev/null; then
+            echo "the app had quit on $name:"
+            head -c 1500 "$out/mac-$name.log"
+        fi
+        wait "$pid" 2>/dev/null || true
+    done
+}
+
+[[ -d "$products/Debug" ]] && mac
+if [[ -d "$products/Debug-iphonesimulator" ]]; then
+    simulator "iPhone"
+    simulator "iPad"
+fi
+ls "$out"

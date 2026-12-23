@@ -1,0 +1,172 @@
+import Automerge
+import Foundation
+import GalleryModel
+import SyncKit
+
+/// A field's values from devices that set it at the same time, and who did.
+struct Contest: Hashable, Sendable {
+    /// In the same order on every device.
+    var values: [String]
+    var shown: String?
+    var writers: [String: Writer]
+
+    /// Nil when there's nothing to ask.
+    init?(_ key: String, in document: Document, _ history: () -> History) {
+        values = document.strings(key)
+        guard values.count > 1 else { return nil }
+        shown = document.string(key)
+        let history = history()
+        writers = [:]
+        for value in values { writers[value] = history.writer(of: key, value) }
+    }
+
+    var date: Date { writers.values.map(\.date).max() ?? .distantPast }
+}
+
+/// What a photo's document says, read once and kept in memory.
+struct PhotoEntry: Sendable {
+    /// Without the names of its editors and without what's on this device.
+    var photo: Photo
+    var hash: String
+    var blobs: [String: BlobReference]
+    var editors: [EditID: Writer]
+    /// People by entity ID, as the document has them, also those that became
+    /// part of another.
+    var people: [String]
+    var contests: [String: Contest]
+    /// Set when it was deleted by someone who didn't know of another change.
+    var comeback: Comeback?
+
+    struct Comeback: Hashable, Sendable {
+        var by: Writer
+        var change: Writer
+        var fields: [ChangedField]
+    }
+
+    static let asked = ["taken", "place", "caption", "edit"]
+    /// The fields whose changes count as the person's, and what to call them.
+    private static let personal: [(key: String, field: ChangedField)] = [
+        ("edit", .edit), ("taken", .taken), ("place", .place), ("caption", .caption), ("tags", .tags), ("people", .people), ("favorite", .favorite),
+    ]
+
+    /// Nil while the photo isn't complete, such as when its import stopped.
+    init?(_ id: DocumentID, _ document: Document) {
+        guard let name = document.string("name"), let hash = document.string("hash"), let added = document.string("added").flatMap(Stamp.date) else { return nil }
+        self.hash = hash
+        var history: History?
+        func readHistory() -> History {
+            let result = history ?? History(document)
+            history = result
+            return result
+        }
+
+        blobs = [:]
+        for key in document.keys(obj: .ROOT) where key.hasPrefix("blob.") {
+            if let reference = document.string(key).flatMap({ BlobReference($0) }) { blobs[String(key.dropFirst(5))] = reference }
+        }
+
+        var edits: [PhotoEdit] = []
+        editors = [:]
+        for (key, value) in Self.entries("edits", document) {
+            guard let stored = StoredEdit(text: value), let at = Stamp.date(stored.at) else { continue }
+            editors[key] = Writer(device: stored.device, date: at)
+            edits.append(PhotoEdit(id: key, steps: stored.steps, base: stored.base == StoredEdit.original ? nil : stored.base,
+                                   author: Author(device: "", deviceKind: .mac, date: at)))
+        }
+        edits.sort { ($0.author.date, $0.id) < ($1.author.date, $1.id) }
+
+        people = Set(Self.entries("people", document).compactMap { StoredPerson(text: $0.value) }.filter { $0.by != Mark.no }.map(\.person)).sorted()
+
+        let touched = document.strings("touched")
+        let deletions = document.strings("trashed").compactMap { StoredTrash(text: $0) }
+        let informed = deletions.filter { Set($0.seen).isSuperset(of: touched) }
+        let trashed = informed.compactMap { Stamp.date($0.at) }.max()
+
+        contests = [:]
+        if trashed == nil { for key in Self.asked { contests[key] = Contest(key, in: document, readHistory) } }
+
+        if trashed == nil, let deletion = deletions.max(by: { ($0.at, $0.device) < ($1.at, $1.device) }), let text = try? deletion.text() {
+            let news = readHistory().changed(unknownTo: "trashed", text, among: Self.personal.map(\.key))
+            let by = Writer(device: deletion.device, date: Stamp.date(deletion.at) ?? .distantPast)
+            comeback = Comeback(by: by, change: news.last ?? by, fields: Self.personal.filter { news.fields.contains($0.key) }.map(\.field))
+        }
+
+        let shown = document.string("edit"), kind = document.string("type") ?? ""
+        photo = Photo(
+            id: id.description, name: name, kind: kind.hasPrefix("video/") ? .video : .image,
+            width: Int(document.number("width") ?? 0), height: Int(document.number("height") ?? 0), duration: document.number("duration"),
+            camera: document.string("camera"), originalBytes: Int64(blobs["original"]?.size ?? 0), added: added,
+            taken: document.string("taken").flatMap { CaptureDate(text: $0) }, place: document.string("place").flatMap { Place(text: $0) },
+            caption: document.string("caption") ?? "", isFavorite: document.flag("favorite") ?? false, isHidden: document.flag("hidden") ?? false,
+            trashed: trashed, tags: Self.tags(document), people: [], edits: edits, shownEdit: edits.contains { $0.id == shown } ? shown : nil,
+            burst: document.string("burst"), isPick: document.flag("pick") ?? true, isLive: blobs["live"] != nil, hasRaw: blobs["raw"] != nil,
+            onDevice: [])
+    }
+
+    private static func entries(_ key: String, _ document: Document) -> [(key: String, value: String)] {
+        guard let map = document.map(key) else { return [] }
+        return document.keys(obj: map).compactMap { entry in document.string(entry, in: map).map { (entry, $0) } }
+    }
+
+    /// The tags that are there. One that a person added stays when another
+    /// device said no at the same time.
+    private static func tags(_ document: Document) -> [String] {
+        guard let map = document.map("tags") else { return [] }
+        return document.keys(obj: map).filter { tag in
+            let marks = document.strings(tag, in: map)
+            return marks.contains(Mark.me) || (marks.contains(Mark.auto) && !marks.contains(Mark.no))
+        }.sorted()
+    }
+
+    /// The pictures to have on every device, for each version that may be shown.
+    func reference(_ size: PictureSize, _ edit: EditID?) -> BlobReference? { blobs[Self.blob(size, edit)] }
+
+    static func blob(_ size: PictureSize, _ edit: EditID?) -> String {
+        (size == .thumb ? "thumb" : "preview") + (edit.map { "." + $0 } ?? "")
+    }
+}
+
+struct AlbumEntry: Sendable {
+    var album: Album
+
+    init?(_ id: DocumentID, _ document: Document) {
+        guard let name = document.string("name") else { return nil }
+        var places: [(place: String, photo: String)] = []
+        if let map = document.map("photos") {
+            for photo in document.keys(obj: map) { if let place = document.string(photo, in: map) { places.append((place, photo)) } }
+        }
+        places.sort { $0 < $1 }
+        album = Album(id: id.description, name: name, kind: document.string("kind").flatMap { Album.Kind(rawValue: $0) } ?? .album,
+                      parent: document.string("parent"), order: document.string("order") ?? "", cover: document.string("cover"), photos: places.map(\.photo))
+    }
+}
+
+struct PersonEntry: Sendable {
+    var person: Person
+    /// The person this one became part of.
+    var merged: String?
+    var contest: Contest?
+    var added: Writer?
+
+    init?(_ id: DocumentID, _ document: Document) {
+        guard let name = document.string("name") else { return nil }
+        person = Person(id: id.description, name: name, isHidden: document.flag("hidden") ?? false, isFeatured: document.flag("featured") ?? false,
+                        cover: document.string("cover"))
+        merged = document.string("merged")
+        contest = Contest("name", in: document) { History(document) }
+        if let first = document.getHistory().first.flatMap({ document.change(hash: $0) }) {
+            added = Writer(device: SyncEngine.writer(of: first.actorId), date: first.timestamp)
+        }
+    }
+}
+
+/// What `library:main` says.
+struct LibraryEntry: Sendable {
+    /// Pairs of people with one name that the person keeps apart.
+    var apart: Set<String> = []
+
+    init() {}
+    init(_ document: Document) { if let map = document.map("apart") { apart = Set(document.keys(obj: map)) } }
+
+    static func pair(_ a: String, _ b: String) -> String { min(a, b) + " " + max(a, b) }
+}

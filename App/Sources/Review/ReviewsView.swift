@@ -39,7 +39,7 @@ struct ReviewsView: View {
                     .frame(width: 290)
                     Divider()
                     if let id = shown.wrappedValue {
-                        ReviewView(id: id).id(id)
+                        ReviewView(id: id, isBesideList: true).id(id)
                     } else if library.isLoaded, !library.state.merged.isEmpty {
                         ContentUnavailableView("Nothing to review", systemImage: "checkmark.circle")
                     } else {
@@ -217,6 +217,9 @@ struct ReviewView: View {
     @Environment(\.horizontalSizeClass) private var width
     @Environment(\.dismiss) private var dismiss
     let id: String
+    /// The list goes on to the next question by itself. A question opened on
+    /// its own, as from its photo, closes once it's answered.
+    var isBesideList = false
 
     var body: some View {
         if let review = library.state.reviews.first(where: { $0.id == id }) {
@@ -235,7 +238,9 @@ struct ReviewView: View {
         } else {
             ContentUnavailableView(
                 "This is answered", systemImage: "checkmark.circle",
-                description: Text("Every device shows the answer after its next sync."))
+                description: Text("Every device shows the answer after its next sync.")
+            )
+            .background(Design.background)
         }
     }
 
@@ -266,8 +271,7 @@ struct ReviewView: View {
 
     private func answer(_ answer: ReviewAnswer) {
         Task {
-            // In a wide window, the list goes on to the next question by itself.
-            if await library.perform(.answer(reviewID: id, answer)), width == .compact { dismiss() }
+            if await library.perform(.answer(reviewID: id, answer)), !isBesideList { dismiss() }
         }
     }
 }

@@ -21,6 +21,11 @@ public protocol Library: Sendable {
     /// Copies files, and what's in folders, into the library. The stream ends when it's done.
     func importFiles(_ urls: [URL]) -> AsyncThrowingStream<ImportProgress, any Error>
 
+    /// Copies photos out of the library into a folder, as files that any app
+    /// opens. It fetches originals that aren't on this device. The stream ends
+    /// when it's done; what's there stays when it's stopped before.
+    func exportFiles(_ selection: ExportSelection, to folder: URL) -> AsyncThrowingStream<ExportProgress, any Error>
+
     func sync() async throws
 
     // MARK: Devices

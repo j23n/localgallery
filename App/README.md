@@ -1,4 +1,4 @@
-# The new LocalGallery
+# The app
 
 One app for iPhone, iPad and Mac. Its library is in the app, encrypted, and syncs between your devices with [SyncKit](https://github.com/j23n/synckit). `Sources/` has the screens, and `../Kit` has everything below them.
 

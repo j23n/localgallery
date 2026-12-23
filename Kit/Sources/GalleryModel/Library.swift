@@ -176,6 +176,8 @@ public enum LibraryChange: Hashable, Sendable {
     case setHidden([EntityID], Bool)
     case addTag([EntityID], String)
     case removeTag([EntityID], String)
+    /// Has the app find tags itself, or not, on all devices.
+    case setFindsTags(Bool)
     case setTaken(EntityID, CaptureDate?)
     case setPlace(EntityID, Place?)
     case setCaption(EntityID, String)

@@ -108,3 +108,14 @@ private func state(of library: SampleLibrary) async throws -> LibraryState {
     try await library.dismiss(.recoveryCodeChanged)
     #expect(await notices() == [])
 }
+
+@Test func foundTagsShowOnlyWhileFindingIsOn() async throws {
+    let library = filled()
+    func lake() async throws -> Photo { try #require(await state(of: library).photos.first { $0.id == "photo:lake" }) }
+    #expect(try await lake().tags == ["Nature/Lake", "Nature/Mountain", "Places/Pier"])
+    try await library.perform(.addTag(["photo:lake"], "Places/Pier"))
+    try await library.perform(.setFindsTags(false))
+    #expect(try await lake().tags == ["Nature/Lake", "Places/Pier"])
+    try await library.perform(.setFindsTags(true))
+    #expect(try await lake().foundTags == ["Nature/Mountain"])
+}

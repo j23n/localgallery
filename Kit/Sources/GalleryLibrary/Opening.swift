@@ -13,6 +13,8 @@ public struct LibraryConfiguration: Sendable {
     public var deviceKind: Device.Kind
     public var reader: any MediaReader
     public var renderer: PictureRenderer
+    /// Finds tags; nil finds none on this device.
+    public var tagger: (any PhotoTagger)?
     /// Whether every original is kept on this device. Otherwise it fetches one
     /// when it's opened.
     public var keepsOriginals: Bool
@@ -25,7 +27,7 @@ public struct LibraryConfiguration: Sendable {
     var now: @Sendable () -> Date = { Date() }
 
     public init(folder: URL, store: any ObjectStore, secrets: any SecretStore, deviceName: String, deviceKind: Device.Kind,
-                reader: any MediaReader, renderer: @escaping PictureRenderer, keepsOriginals: Bool? = nil) {
+                reader: any MediaReader, renderer: @escaping PictureRenderer, tagger: (any PhotoTagger)? = nil, keepsOriginals: Bool? = nil) {
         self.folder = folder
         self.store = store
         self.secrets = secrets
@@ -33,6 +35,7 @@ public struct LibraryConfiguration: Sendable {
         self.deviceKind = deviceKind
         self.reader = reader
         self.renderer = renderer
+        self.tagger = tagger
         self.keepsOriginals = keepsOriginals ?? (deviceKind == .mac)
     }
 }

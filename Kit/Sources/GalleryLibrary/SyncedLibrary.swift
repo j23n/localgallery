@@ -31,17 +31,21 @@ public actor SyncedLibrary: Library {
     private var syncs = 0
     /// What there was to upload when the upload began.
     var uploadTotal: Int64 = 0
+    /// Files that haven't all gone up. Nil until the first look.
+    var waiting: Set<BlobReference>?
+    /// When a file was last read, so that nothing deletes it meanwhile.
+    var readAt: [BlobReference: Date] = [:]
     /// The code that this device shows, and when it began to.
     var offer: (code: SyncKit.PairingCode, at: Date)?
     var requests: [String: SyncKit.JoinRequest] = [:]
-    var noticed: Noticed
+    var notes: DeviceNotes
     /// Another vault in the same store, which the last sync found.
     var otherVault: String?
 
     init(engine: SyncEngine, configuration: LibraryConfiguration) async throws {
         self.engine = engine
         self.configuration = configuration
-        noticed = Noticed(of: configuration.folder)
+        notes = DeviceNotes(of: configuration.folder)
         temporary = FileManager.default.temporaryDirectory.appendingPathComponent("LocalGallery-" + UUID().uuidString)
         try await load()
     }
@@ -108,9 +112,7 @@ public actor SyncedLibrary: Library {
         var state = catalog.state(author: author)
         state.devices = devices
         status.libraryBytes = catalog.photos.values.reduce(0) { $0 + $1.photo.originalBytes }
-        status.localBytes = catalog.photos.values.reduce(0) { sum, entry in
-            sum + entry.blobs.values.filter(engine.isOnDevice).reduce(0) { $0 + Int64($1.size) }
-        }
+        measure()
         state.sync = status
         broadcast.send(state)
     }
@@ -203,6 +205,7 @@ public actor SyncedLibrary: Library {
     }
 
     func fetch(_ reference: BlobReference, of photo: String) async throws {
+        readAt[reference] = configuration.now()
         guard !engine.isOnDevice(reference) else { return }
         do { try await engine.download(reference) } catch is CancellationError { throw CancellationError() } catch { throw LibraryError.notReachable }
         if let entry = catalog.photos[photo] { catalog.photos[photo]?.photo.onDevice = onDevice(entry) }

@@ -31,6 +31,14 @@ public protocol Library: Sendable {
     /// account that's signed in now.
     func startAgain() async throws
 
+    // MARK: This device's space
+
+    /// Says whether this device keeps every original (`DeviceStorage`).
+    func setKeepsOriginals(_ keeps: Bool) async throws
+    /// Deletes the originals on this device that are in iCloud. They come back
+    /// when they're opened. Returns how many bytes that freed.
+    func freeUpSpace() async throws -> Int64
+
     // MARK: Devices
 
     /// A code to type or scan on a new device.

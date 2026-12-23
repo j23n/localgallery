@@ -13,9 +13,13 @@ public struct LibraryConfiguration: Sendable {
     public var deviceKind: Device.Kind
     public var reader: any MediaReader
     public var renderer: PictureRenderer
-    /// Whether every original is kept on this device. Otherwise it fetches one
-    /// when it's opened.
+    /// Whether every original is kept on this device until the person says
+    /// otherwise. If not, it fetches one when it's opened.
     public var keepsOriginals: Bool
+    /// The bytes that are free on the device, or nil when nobody knows.
+    var freeSpace: @Sendable () -> Int64?
+    /// The bytes that the library leaves free for everything else.
+    var reserve: Int64 = 5_000_000_000
     /// Whether this device's signing keys are made in the Secure Enclave.
     public var usesEnclave = true
     /// How long to wait between two syncs.
@@ -34,6 +38,7 @@ public struct LibraryConfiguration: Sendable {
         self.reader = reader
         self.renderer = renderer
         self.keepsOriginals = keepsOriginals ?? (deviceKind == .mac)
+        freeSpace = { DiskSpace.free(at: folder) }
     }
 }
 

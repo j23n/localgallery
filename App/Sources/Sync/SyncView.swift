@@ -70,8 +70,8 @@ struct SyncView: View {
                 }
                 LabeledContent("Photos and videos", value: library.index.grid.count.formatted())
                 LabeledContent("All originals", value: Words.bytes(sync.libraryBytes))
-                LabeledContent("On this device", value: Words.bytes(sync.localBytes))
             }
+            StorageSection()
             Section {
                 ForEach(library.state.devices) { device in
                     // LabeledContent would put the button under a long name.

@@ -60,6 +60,7 @@ final class World {
         result.syncInterval = .seconds(3600)
         result.pollInterval = .milliseconds(10)
         result.now = { [clock] in clock.now }
+        result.freeSpace = { nil }
         return result
     }
 

@@ -49,6 +49,12 @@ An app from Xcode uses the container's development environment. Apps from TestFl
 
 `run.sh` ignores the team, so its test libraries never get to iCloud.
 
+## Uploads and space
+
+An iPhone or iPad goes on with an upload after you leave the app: for some seconds to send your last change, after an import or *Sync Now* until it's done, and at times while it charges and you don't use it. The system shows the upload after an import and lets you stop it. It can end any of these early; then the upload goes on later where it stopped. If you swipe the app away in the app switcher, it uploads nothing until you open it again. A Mac uploads while the app is running, also without a window, and doesn't go to sleep by itself meanwhile.
+
+Thumbnails are on every device. Whether all originals are too is a switch in *Sync and Devices*, which is on for a Mac at first. While it's off, the button below it deletes the originals here that are in iCloud. When less than 5 GB are free, the app does that by itself, for the oldest photos first, and after the originals the larger previews. What's deleted here comes back when it's opened. If you turn the switch off on all your devices, the only copy of an original may be the one in iCloud.
+
 ## Work on it
 
 Run `make project` and open `LocalGallery.xcodeproj`. The launch arguments are in `Sources/Library/Libraries.swift` and `Launch.swift`; `-library sample` opens drawn sample photos.
@@ -67,7 +73,5 @@ Originals come out as they went in, with their Live Photo video and RAW file. An
 
 ## What's missing
 
-- Uploading while the app is closed. An iPhone sends large files only while it's open.
-- Freeing up space on a device whose photos are all in iCloud.
 - Tags and faces that the app finds itself, and memories.
 - Importing a library from Apple's Photos app.

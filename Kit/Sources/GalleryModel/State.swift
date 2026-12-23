@@ -127,6 +127,7 @@ public struct SyncStatus: Hashable, Sendable {
     public var libraryBytes: Int64
     /// What the library takes on this device.
     public var localBytes: Int64
+    public var storage = DeviceStorage()
 
     public init(
         phase: Phase = .off, lastSync: Date? = nil, upload: Transfer? = nil, libraryBytes: Int64 = 0,
@@ -182,6 +183,24 @@ public enum SyncNotice: Hashable, Sendable {
         case .removed, .leftOut, .held, .waiting: true
         case .disputed, .needsNewerApp, .otherLibrary, .recoveryCodeChanged, .tooLarge, .unreadable, .behind: false
         }
+    }
+}
+
+/// Which originals are on this device. Thumbnails always are.
+public struct DeviceStorage: Hashable, Sendable {
+    /// Whether it keeps every original. Otherwise it fetches one when it's
+    /// opened, and deletes some when the device gets full.
+    public var keepsOriginals: Bool
+    /// The size of the originals here that could be deleted, because they have
+    /// gone up.
+    public var freeable: Int64
+    /// The size of the originals that should be here but don't fit.
+    public var missing: Int64
+
+    public init(keepsOriginals: Bool = true, freeable: Int64 = 0, missing: Int64 = 0) {
+        self.keepsOriginals = keepsOriginals
+        self.freeable = freeable
+        self.missing = missing
     }
 }
 

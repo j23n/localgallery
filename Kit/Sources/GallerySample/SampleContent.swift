@@ -42,6 +42,7 @@ struct SampleContent: Sendable {
         let bytes = content.state.photos.reduce(0) { $0 + $1.originalBytes }
         content.state.sync = SyncStatus(
             phase: .idle, lastSync: Date().addingTimeInterval(-120), libraryBytes: bytes, localBytes: bytes)
+        content.state.sync.storage.freeable = bytes
         content.state.photos.sort { ($0.sortDate, $0.id) > ($1.sortDate, $1.id) }
         return content
     }

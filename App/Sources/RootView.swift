@@ -43,6 +43,6 @@ struct RootView: View {
         }
         .background(Design.background)
         .foregroundStyle(Design.ink)
-        .task { await app.open() }
+        .task { await app.start() }
     }
 }

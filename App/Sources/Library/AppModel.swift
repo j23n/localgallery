@@ -1,3 +1,4 @@
+import Foundation
 import GalleryModel
 import Observation
 
@@ -15,11 +16,19 @@ final class AppModel {
     private(set) var opener: any LibraryOpener
     /// Shows the file picker.
     var isImporting = false
+    private var hasStarted = false
 
     init(opener: any LibraryOpener) { self.opener = opener }
 
     var library: LibraryModel? {
         if case .open(let library) = phase { library } else { nil }
+    }
+
+    /// Opens the library once, however many windows there are.
+    func start() async {
+        guard !hasStarted else { return }
+        hasStarted = true
+        await open()
     }
 
     func open() async {

@@ -78,6 +78,7 @@ struct SourceView: View {
         case .trashed: "Recently Deleted"
         case .album(let id): library.index.albums[id]?.name ?? "Album"
         case .person(let id): library.index.people[id]?.name ?? "Person"
+        case .tag(let tag): tag
         case .search(let text): text
         }
     }

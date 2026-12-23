@@ -53,6 +53,21 @@ An app from Xcode uses the container's development environment. Apps from TestFl
 
 Run `xcodegen` in the repository's folder and open `LocalGallery.xcodeproj`. The launch arguments are in `Sources/Library/Libraries.swift` and `Launch.swift`; `-library sample` opens drawn sample photos.
 
+## Widgets
+
+The *Photos* widget shows a photo that changes every hour, on the home screen, on the Mac's desktop and in Notification Center. Edit the widget to choose all photos, favorites, an album, a person or a tag. A click opens the photo in the app. A widget that's new, or shows something else now, gets its photos when the app is open.
+
+The widgets can't open the library. The app leaves these for them, outside of it:
+
+- the names of all albums and tags, and of the people who aren't hidden, to choose from.
+- for what a widget on this device shows, up to 24 smaller copies of photos, with their dates. They change every day the app runs. Copies that no widget needs are deleted.
+
+Hidden and deleted photos are never among them. These files are encrypted with a key of their own, which is in the Keychain and never leaves the device. In a build without a team, the key is in a file next to them, in `/Users/Shared/LocalGallery Test`.
+
+The system keeps the finished pictures of the widgets itself, and the name of what each one shows. The app can't encrypt those. On an iPhone or iPad that's locked, the widgets hide their photos.
+
+With a team, the app and its widgets share the app group `group.com.j23n.localgallery.next` and a Keychain group. Xcode registers them the first time.
+
 ## Place names
 
 A photo's place shows the nearest town, and a search finds photos by town and country. A larger town is found by its names in other languages too, such as Köln by *Cologne*. The names come from a list of 170,000 towns in the app, made from [GeoNames](https://www.geonames.org) data (`Kit/tools/towns.py`), so no place leaves the device for them. A map does need Apple's map service, which learns the area. That's why a photo's details show it only after a click on *Show on a Map*.

@@ -8,11 +8,13 @@ A photo library for iPhone, iPad and Mac. The library is in the app, encrypted, 
 - **`App/`** has the screens: one SwiftUI target for iOS 26 and macOS 26, laid out by width.
   - `Sources/Library/Libraries.swift` is the one place that decides which library the app opens. `Launch.swift` has the launch arguments.
   - `Sources/Edit/Renderer.swift` applies an edit's steps with Core Image.
+  - `Widgets/` is the widgets' own target. `Widgets/Shared/` is in the app too. `Sources/Library/WidgetPublisher.swift` leaves the photos for them.
   - `Signing/Signing.xcconfig` turns on iCloud when there's a team. The team is in `App/Signing.xcconfig`, which Git ignores. Never commit a team.
 - **`Kit/`** is a Swift package with everything below the screens:
   - `GalleryModel`: value types and the `Library` protocol, which the screens use. Foundation only.
   - `GalleryLibrary`: the library on SyncKit. Its documents are the truth, and the state for the screens is worked out from them.
   - `GalleryPlaces`: names for places, from a list of towns in the app that `tools/towns.py` makes.
+  - `GalleryWidgets`: what the app hands to its widgets, sealed. The widgets don't open the library.
   - `GallerySample`: a library in memory with drawn photos and every kind of conflict.
 - **`site/`** is the website. A push to `main` that changes it publishes it. Read `site/README.md` first.
 - **`prototypes/photos-import/`** is a separate app that tests how to import an Apple Photos library.

@@ -1,5 +1,6 @@
 import Foundation
 import GalleryModel
+import GalleryWidgets
 import Observation
 
 /// Opens the library and holds it while the app runs.
@@ -18,6 +19,9 @@ final class AppModel {
     var isImporting = false
     /// A photo is on a black screen, where the iPhone's clock would be black too.
     var isOnBlack = false
+    /// Where a click on a widget leads, until the library shows it.
+    var link: WidgetLink?
+    @ObservationIgnored private var widgets: WidgetPublisher?
     private var hasStarted = false
 
     init(opener: any LibraryOpener) { self.opener = opener }
@@ -50,10 +54,16 @@ final class AppModel {
     /// What goes wrong is in the library's state.
     func sync() async {
         await start()
+        widgets?.refresh()
         try? await library?.library.sync()
+        await widgets?.finish()
     }
 
-    func show(_ library: any Library) { phase = .open(LibraryModel(library)) }
+    func show(_ library: any Library) {
+        phase = .open(LibraryModel(library))
+        widgets?.stop()
+        widgets = Libraries.widgets(for: opener).map { WidgetPublisher(library, in: $0) }
+    }
 
     func openSample() async {
         opener = Libraries.sample()

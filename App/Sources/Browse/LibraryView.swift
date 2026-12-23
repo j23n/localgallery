@@ -43,28 +43,8 @@ struct LibraryView: View {
                 Screens { SearchView() }
             }
             if width != .compact {
-                Tab("People", systemImage: "person.crop.circle", value: Section.people) {
-                    Screens { PeopleView() }
-                }
-                Tab("Favorites", systemImage: "heart", value: Section.favorites) {
-                    Screens { SourceView(source: .favorites) }
-                }
-                Tab("To Review", systemImage: "square.on.square", value: Section.reviews) {
-                    Screens { ReviewsView() }
-                }
-                .badge(library.state.reviews.count)
-                Tab("Recently Deleted", systemImage: "trash", value: Section.trash) {
-                    Screens { SourceView(source: .trashed) }
-                }
-                ForEach(groups) { group in
-                    TabSection(group.title) {
-                        ForEach(group.albums) { album in
-                            Tab(album.name, systemImage: "photo.stack", value: Section.album(album.id)) {
-                                Screens { AlbumView(id: album.id) }
-                            }
-                        }
-                    }
-                }
+                sidebarTabs
+                albumTabs
             }
         }
         .tabViewStyle(.sidebarAdaptable)
@@ -83,6 +63,35 @@ struct LibraryView: View {
         }
         .modifier(RenameAlert())
         .modifier(QuestionAlert())
+    }
+
+    // In parts, because Xcode 26's compiler crashes on all tabs in one body.
+    @TabContentBuilder<Section> private var sidebarTabs: some TabContent<Section> {
+        Tab("People", systemImage: "person.crop.circle", value: Section.people) {
+            Screens { PeopleView() }
+        }
+        Tab("Favorites", systemImage: "heart", value: Section.favorites) {
+            Screens { SourceView(source: .favorites) }
+        }
+        Tab("To Review", systemImage: "square.on.square", value: Section.reviews) {
+            Screens { ReviewsView() }
+        }
+        .badge(library.state.reviews.count)
+        Tab("Recently Deleted", systemImage: "trash", value: Section.trash) {
+            Screens { SourceView(source: .trashed) }
+        }
+    }
+
+    @TabContentBuilder<Section> private var albumTabs: some TabContent<Section> {
+        ForEach(groups) { group in
+            TabSection(group.title) {
+                ForEach(group.albums) { album in
+                    Tab(album.name, systemImage: "photo.stack", value: Section.album(album.id)) {
+                        Screens { AlbumView(id: album.id) }
+                    }
+                }
+            }
+        }
     }
 
     private struct Group: Identifiable {

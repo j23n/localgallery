@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import GalleryMemories
 import GalleryModel
@@ -57,4 +58,17 @@ import Testing
     var empty = Slides(count: 0)
     empty.go(1)
     #expect(empty.index == 0 && empty.progress(.now) == 0)
+}
+
+@Test func aSwipeOnASlideshowIsNoTap() {
+    func touch(at x: CGFloat, by width: CGFloat = 0, _ height: CGFloat = 0) -> SlideTouch? {
+        SlideTouch(from: CGPoint(x: x, y: 400), by: CGSize(width: width, height: height), width: 900)
+    }
+    #expect(touch(at: 100) == .back && touch(at: 800) == .forward)
+    #expect(touch(at: 800, by: 4, -3) == .forward)
+    // Where it starts doesn't matter for a swipe.
+    #expect(touch(at: 800, by: 200, 30) == .back && touch(at: 100, by: 200, 30) == .back)
+    #expect(touch(at: 800, by: -200, 30) == .forward && touch(at: 100, by: -200, 30) == .forward)
+    #expect(touch(at: 800, by: 20, 200) == .close)
+    #expect(touch(at: 800, by: 0, -200) == nil && touch(at: 800, by: 20) == nil && touch(at: 800, by: 0, 30) == nil)
 }

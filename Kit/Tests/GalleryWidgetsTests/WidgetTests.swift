@@ -115,6 +115,7 @@ private final class Place {
     let hours = content.hours(of: "all", from: start, count: 4)
     #expect(hours.map(\.photo.id) == ["a", "b", "c", "a"])
     #expect(hours.map { $0.date.timeIntervalSince(start) } == [0, 3000, 6600, 10_200])
+    #expect(content.hours(of: "all", from: start, count: 4, shift: 1).map(\.photo.id) == ["b", "c", "a", "b"])
     #expect(content.hours(of: "one", from: start, count: 4).count == 1)
     #expect(content.hours(of: "none", from: start, count: 4).isEmpty)
     #expect(content.hours(of: "gone", from: start, count: 4).isEmpty)
@@ -215,10 +216,66 @@ private final class Place {
     #expect(try key.readOrMake() == made)
 }
 
+// MARK: Memories
+
+private let berlin: Calendar = {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(identifier: "Europe/Berlin")!
+    return calendar
+}()
+
+private func time(_ day: Int, _ hour: Int, _ minute: Int = 0) -> Date {
+    berlin.date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour, minute: minute))!
+}
+
+private func memory(_ id: String) -> WidgetMemory {
+    WidgetMemory(id: id, title: id, dates: "", photo: WidgetPhoto(id: "photo:\(id)", picture: id))
+}
+
+@Test func theBestMemoryComesInTheMorning() {
+    let content = WidgetContent(memories: [
+        "2026-12-23": ["a", "b", "c", "d"].map(memory), "2026-12-24": [memory("e")],
+    ])
+    let shown = content.memories(from: time(23, 7, 30), count: 5, calendar: berlin)
+    #expect(shown.map(\.memory.id) == ["a", "b", "c", "e", "e"])
+    #expect(shown.map(\.date) == [time(23, 7, 30), time(23, 12), time(23, 18), time(24, 0), time(24, 6)])
+    #expect(content.memories(from: time(23, 2), count: 1, calendar: berlin).map(\.memory.id) == ["d"])
+}
+
+@Test func memoriesEndWithTheLastDay() {
+    let content = WidgetContent(memories: ["2026-12-23": [memory("a")]])
+    #expect(content.memories(from: time(23, 13), count: 8, calendar: berlin).count == 2)
+    #expect(content.memories(from: time(24, 13), count: 8, calendar: berlin).isEmpty)
+    #expect(WidgetContent().memories(from: time(23, 13), count: 8, calendar: berlin).isEmpty)
+}
+
+@Test func aMemoryNeedsAPictureOnThisDevice() {
+    var video = photo("video"), missing = photo("missing")
+    video.kind = .video
+    missing.onDevice = []
+    let memory = WidgetPlan.Memory(id: "m", title: "", dates: "", photos: [video, missing, photo("a"), photo("b")])
+    #expect(memory?.photo.id == "photo:a")
+    #expect(WidgetPlan.Memory(id: "m", title: "", dates: "", photos: [video, missing]) == nil)
+}
+
+@Test func memoriesAreWrittenAndDeleted() async throws {
+    let place = Place()
+    let state = LibraryState(photos: [photo("a")])
+    let memory = try #require(WidgetPlan.Memory(id: "m", title: "Lake", dates: "2024", photos: state.photos))
+    let day = WidgetMemory.day(now)
+    #expect(try await place.write(WidgetPlan(state, wanted: [], memories: [day: [memory]], day: now)))
+    let shown = try #require(place.store.content()?.memories?[day]?.first)
+    #expect(shown.title == "Lake")
+    #expect(try place.store.picture(of: shown.photo) == Data("photo:a original".utf8))
+    #expect(try await place.write(plan(state, [])))
+    #expect(place.store.content()?.memories == nil)
+    #expect(place.files == ["content"])
+}
+
 // MARK: Links and pictures
 
 @Test func aLinkComesBackFromItsURL() throws {
-    for link in [WidgetLink(choice: "all"), WidgetLink(choice: "tag:Food & Drink/Café", photo: "photo:a")] {
+    for link in [WidgetLink.photos(of: "all"), .photos(of: "tag:Food & Drink/Café", photo: "photo:a"), .memory("on/12-23")] {
         #expect(WidgetLink(try #require(link.url)) == link)
     }
     #expect(WidgetLink(try #require(URL(string: "https://photos?of=all"))) == nil)

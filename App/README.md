@@ -80,12 +80,17 @@ Run `make project` and open `LocalGallery.xcodeproj`. The launch arguments are i
 
 ## Widgets
 
-The *Photos* widget shows a photo that changes every hour, on the home screen, on the Mac's desktop and in Notification Center. Edit the widget to choose all photos, favorites, an album, a person or a tag. A click opens the photo in the app. A widget that's new, or shows something else now, gets its photos when the app is open.
+The *Photos* widget shows a photo that changes every hour, on the home screen, on the Mac's desktop and in Notification Center. Edit the widget to choose all photos, favorites, an album, a person or a tag. A click opens the photo in the app.
+
+The *Memories* widget shows four of the day's memories, one for each quarter of the day. A click opens the memory. It has memories for a week without the app.
+
+A widget that's new, or shows something else now, gets its photos when the app is open.
 
 The widgets can't open the library. The app leaves these for them, outside of it:
 
 - the names of all albums and tags, and of the people who aren't hidden, to choose from.
 - for what a widget on this device shows, up to 24 smaller copies of photos, with their dates. They change every day the app runs. Copies that no widget needs are deleted.
+- while there's a *Memories* widget, the titles and dates of the memories of the next seven days, and one smaller photo for each.
 
 Hidden and deleted photos, and photos of people you hid, are never among them. These files are encrypted with a key of their own, which is in the Keychain and never leaves the device. In a build without a team, the key is in a file next to them, in `/Users/Shared/LocalGallery Test`.
 

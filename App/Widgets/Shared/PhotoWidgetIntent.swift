@@ -1,11 +1,15 @@
 import AppIntents
 import GalleryWidgets
 
+/// The names under which the system knows the widgets.
+enum WidgetKind {
+    static let photos = "Photos"
+    static let memories = "Memories"
+}
+
 /// The settings of a photo widget. The app has them too, to see which photos
 /// its widgets need.
 struct PhotoWidgetIntent: WidgetConfigurationIntent {
-    static let kind = "Photos"
-
     static let title: LocalizedStringResource = "Photos"
     static let description = IntentDescription("Shows a photo from your library, a new one every hour.")
 

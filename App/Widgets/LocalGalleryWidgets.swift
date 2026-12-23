@@ -5,5 +5,6 @@ import WidgetKit
 struct LocalGalleryWidgets: WidgetBundle {
     var body: some Widget {
         PhotoWidget()
+        MemoryWidget()
     }
 }

@@ -41,21 +41,39 @@ public struct WidgetStore: Sendable {
         for (choice, photos) in plan.photos {
             var written: [WidgetPhoto] = []
             for photo in photos {
-                try Task.checkCancellation()
-                let name = name(of: photo)
-                if !FileManager.default.fileExists(atPath: url(name).path) {
-                    guard let data = try? await picture(photo) else { continue }
-                    try seal(data, as: name)
-                }
-                written.append(WidgetPhoto(id: photo.id, picture: name, taken: photo.taken))
+                if let photo = try await write(photo, picture: picture) { written.append(photo) }
             }
             content.photos[choice] = written
+        }
+        if let days = plan.memories {
+            var written: [String: [WidgetMemory]] = [:]
+            for (day, memories) in days {
+                for memory in memories {
+                    guard let photo = try await write(memory.photo, picture: picture) else { continue }
+                    written[day, default: []].append(
+                        WidgetMemory(id: memory.id, title: memory.title, dates: memory.dates, photo: photo))
+                }
+            }
+            content.memories = written
         }
         let isNew = content != self.content()
         if isNew { try seal(JSONEncoder().encode(content), as: Self.contentName) }
         // Only now, because a widget may still read what was there before.
-        try removeAll(except: Set(content.photos.values.joined().map(\.picture)).union([Self.contentName]))
+        let memories = (content.memories ?? [:]).values.joined().map(\.photo)
+        let needed = (Array(content.photos.values.joined()) + memories).map(\.picture)
+        try removeAll(except: Set(needed).union([Self.contentName]))
         return isNew
+    }
+
+    /// Writes a photo's picture unless it's there. Nil when it can't be made.
+    private func write(_ photo: Photo, picture: (Photo) async throws -> Data) async throws -> WidgetPhoto? {
+        try Task.checkCancellation()
+        let name = name(of: photo)
+        if !FileManager.default.fileExists(atPath: url(name).path) {
+            guard let data = try? await picture(photo) else { return nil }
+            try seal(data, as: name)
+        }
+        return WidgetPhoto(id: photo.id, picture: name, taken: photo.taken)
     }
 
     /// Deletes everything in a store's folder.

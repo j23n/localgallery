@@ -1,3 +1,4 @@
+import CoreImage
 import Foundation
 import GalleryModel
 import GallerySample
@@ -44,4 +45,25 @@ import Testing
     let library = try await openSample()
     let trips = try #require(library.index.albums["album:trips"])
     #expect(library.cover(of: trips)?.id == "photo:lakepink")
+}
+
+/// A file with this many pixels.
+private func file(width: Int, height: Int) throws -> URL {
+    let url = URL.temporaryDirectory.appending(path: "\(UUID().uuidString).jpg")
+    let image = CIImage(color: .init(red: 0.2, green: 0.4, blue: 0.6))
+        .cropped(to: CGRect(x: 0, y: 0, width: width, height: height))
+    let data = CIContext().jpegRepresentation(of: image, colorSpace: CGColorSpaceCreateDeviceRGB())
+    try #require(data).write(to: url)
+    return url
+}
+
+@Test func zoomingInShowsMorePixelsThanThePreview() async throws {
+    let url = try file(width: 4000, height: 3000)
+    defer { try? FileManager.default.removeItem(at: url) }
+    let whole = try #require(await SharpPicture.draw(url, steps: nil))
+    #expect(whole.image.width == 4000)
+    let half = EditSteps(crop: .init(x: 0, y: 0, width: 0.5, height: 1), mono: .init())
+    let cropped = try #require(await SharpPicture.draw(url, steps: half))
+    #expect(cropped.image.width == 2000)
+    #expect(cropped.image.height == 3000)
 }

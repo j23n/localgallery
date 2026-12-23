@@ -25,13 +25,28 @@ extension SyncedLibrary {
         AsyncThrowingStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
             let task = Task {
                 do {
-                    let run = try await OutsideImport(contents, from: outside, album: album, into: self)
-                    try await run.run { continuation.yield($0) }
+                    try await self.importAfterTheLast {
+                        let run = try await OutsideImport(contents, from: outside, album: album, into: self)
+                        try await run.run { continuation.yield($0) }
+                    }
                     continuation.finish()
                 } catch { continuation.finish(throwing: error) }
             }
             continuation.onTermination = { _ in task.cancel() }
         }
+    }
+
+    /// One that was stopped still puts away what it was at. The next one waits
+    /// for that, or both would copy the same photos.
+    private func importAfterTheLast(_ work: @escaping @Sendable () async throws -> Void) async throws {
+        let last = lastImport
+        let run = Task {
+            await last?.value
+            try Task.checkCancellation()
+            try await work()
+        }
+        lastImport = Task { _ = await run.result }
+        try await withTaskCancellationHandler { try await run.value } onCancel: { run.cancel() }
     }
 
     // MARK: Which photo here

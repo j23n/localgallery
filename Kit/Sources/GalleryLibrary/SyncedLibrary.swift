@@ -29,6 +29,8 @@ public actor SyncedLibrary: Library {
     let uploads = Repeating(), downloads = Repeating(), tagging = Repeating()
     /// Photos that the tagger failed on, until the app starts again.
     var untaggable: Set<String> = []
+    /// The last import from another app, until it has ended.
+    var lastImport: Task<Void, Never>?
     /// How many syncs have ended, whether they worked or not.
     private var syncs = 0
     /// What there was to upload when the upload began.

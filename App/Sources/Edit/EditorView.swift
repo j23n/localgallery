@@ -14,6 +14,8 @@ final class EditorModel {
     var steps: EditSteps { didSet { if steps != oldValue { draw() } } }
     /// While cropping, the whole picture shows under the frame.
     var showsWhole = false { didSet { if showsWhole != oldValue { draw() } } }
+    /// While someone holds the button, the picture shows without the steps.
+    var showsOriginal = false { didSet { if showsOriginal != oldValue { draw() } } }
     private(set) var bitmap: Bitmap?
     private(set) var failure: String?
 
@@ -52,7 +54,7 @@ final class EditorModel {
         drawing = Task {
             while isStale {
                 isStale = false
-                var steps = steps
+                var steps = showsOriginal ? EditSteps() : steps
                 if showsWhole { steps.crop = nil }
                 let wanted = steps
                 bitmap = await Task.detached { Renderer.bitmap(wanted, of: image.image, longestSide: 1600) }.value
@@ -87,14 +89,22 @@ struct EditorView: View {
             canvas
             panel
                 .frame(maxWidth: width == .compact ? .infinity : 300)
-                .background(Design.background)
+                .background(Design.darkPanel, ignoresSafeAreaEdges: Design.darkEdges)
+                .environment(\.colorScheme, .dark)
         }
-        .background(Color.black)
         .navigationBarBackButtonHidden()
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel", action: close) }
+            ToolbarItem(placement: .cancellationAction) {
+                Button("Cancel", action: close)
+                    #if os(iOS)
+                        .foregroundStyle(.white)
+                    #endif
+            }
             ToolbarItem(placement: .confirmationAction) {
-                Button("Done", action: save).disabled(!editor.isChanged || isSaving)
+                Button(action: save) { Text("Done").foregroundStyle(Design.ink) }
+                    .buttonStyle(.glassProminent)
+                    .tint(Design.accent)
+                    .disabled(!editor.isChanged || isSaving)
             }
         }
         .task { await editor.load(from: library.library) }
@@ -102,13 +112,34 @@ struct EditorView: View {
     }
 
     private var canvas: some View {
+        VStack(spacing: 14) {
+            picture.frame(maxWidth: .infinity, maxHeight: .infinity)
+            Text("Hold to See Original")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 14)
+                .frame(height: 32)
+                .background(.white.opacity(editor.showsOriginal ? 0.3 : 0.16), in: .capsule)
+                .onLongPressGesture(minimumDuration: 60) {
+                } onPressingChanged: {
+                    editor.showsOriginal = $0
+                }
+                .accessibilityAddTraits(.isToggle)
+                .accessibilityAction { editor.showsOriginal.toggle() }
+        }
+        .padding([.horizontal, .top], 24)
+        .padding(.bottom, 14)
+        .background(Design.dark, ignoresSafeAreaEdges: Design.darkEdges)
+    }
+
+    private var picture: some View {
         ZStack {
             if let bitmap = editor.bitmap {
                 Image(decorative: bitmap.image, scale: 1)
                     .resizable()
                     .aspectRatio(contentMode: .fit)
                     .overlay {
-                        if tool == .crop { CropFrame(crop: crop) }
+                        if tool == .crop, !editor.showsOriginal { CropFrame(crop: crop) }
                     }
             } else if let failure = editor.failure {
                 Text(failure).foregroundStyle(.white)
@@ -116,8 +147,6 @@ struct EditorView: View {
                 ProgressView().tint(.white)
             }
         }
-        .padding(24)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private var panel: some View {
@@ -155,11 +184,16 @@ struct EditorView: View {
             Button("Back to the Original") { editor.steps = EditSteps() }
                 .buttonStyle(.plain)
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Design.accentText)
+                .foregroundStyle(Design.accent)
                 .disabled(editor.steps.cleaned.isEmpty)
+            if width != .compact {
+                Text("Done saves a new version. The original and every earlier version stay.")
+                    .font(.footnote)
+                    .foregroundStyle(.white.opacity(0.65))
+            }
         }
         .padding(18)
-        .foregroundStyle(Design.ink)
+        .foregroundStyle(.white)
     }
 
     private func slider(_ title: String, _ value: Binding<Double>, in range: ClosedRange<Double> = -1...1) -> some View
@@ -170,20 +204,23 @@ struct EditorView: View {
                 Spacer()
                 Text(
                     range.upperBound > 1
-                        ? "\(value.wrappedValue.formatted(.number.precision(.fractionLength(1))))°"
-                        : "\(Int((value.wrappedValue * 100).rounded()))"
+                        ? "\(value.wrappedValue.formatted(sign.precision(.fractionLength(1))))°"
+                        : (value.wrappedValue * 100).formatted(sign.precision(.fractionLength(0)))
                 )
                 .monospacedDigit()
-                .foregroundStyle(Design.ink2)
+                .foregroundStyle(Design.accent)
             }
             .font(.subheadline)
-            Slider(value: value, in: range) { Text(title) }
+            // Filled from the middle, where nothing changes.
+            Slider(value: value, in: range, neutralValue: 0) { Text(title) }
                 .labelsHidden()
                 .tint(Design.accent)
                 // A double tap puts it back.
                 .simultaneousGesture(TapGesture(count: 2).onEnded { value.wrappedValue = 0 })
         }
     }
+
+    private var sign: FloatingPointFormatStyle<Double> { .number.sign(strategy: .always(includingZero: false)) }
 
     private func light(_ path: WritableKeyPath<EditSteps.Light, Double> & Sendable) -> Binding<Double> {
         Binding {

@@ -10,7 +10,7 @@ struct PhotoInspector: View {
     }
 
     let photo: Photo
-    @State private var page = Page.details
+    @Binding var page: Page
 
     var body: some View {
         VStack(spacing: 0) {
@@ -42,7 +42,7 @@ private struct PhotoDetails: View {
     var body: some View {
         Form {
             Section("Caption") {
-                TextField("Add a caption", text: $caption, axis: .vertical)
+                TextField("Caption", text: $caption, prompt: Text("Add a caption"), axis: .vertical)
                     .labelsHidden()
                     .focused($isTyping)
                     .onSubmit(saveCaption)
@@ -81,6 +81,9 @@ private struct PhotoDetails: View {
                     }
                 }
             }
+            if !albums.isEmpty {
+                Section("Albums") { ForEach(albums) { Text($0.name) } }
+            }
             Section("Tags") {
                 ForEach(photo.tags, id: \.self) { tag in
                     HStack {
@@ -91,7 +94,8 @@ private struct PhotoDetails: View {
                             .buttonStyle(.borderless)
                     }
                 }
-                TextField("Add a tag", text: $tag)
+                TextField("Tag", text: $tag, prompt: Text("Add a tag"))
+                    .labelsHidden()
                     .onSubmit {
                         let name = tag.trimmingCharacters(in: .whitespaces)
                         if !name.isEmpty { library.send(.addTag([photo.id], name)) }
@@ -116,6 +120,10 @@ private struct PhotoDetails: View {
     }
 
     private var people: [Person] { photo.people.compactMap { library.index.people[$0] }.filter { !$0.isHidden } }
+
+    private var albums: [Album] {
+        library.state.albums.filter { $0.kind == .album && $0.photos.contains(photo.id) }.sorted { $0.name < $1.name }
+    }
 
     private func saveCaption() {
         if caption != photo.caption { library.send(.setCaption(photo.id, caption)) }

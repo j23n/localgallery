@@ -4,6 +4,7 @@ import SwiftUI
 
 /// One photo at a time, with its details, its versions and the editor.
 struct PhotoView: View {
+    @Environment(AppModel.self) private var app
     @Environment(LibraryModel.self) private var library
     @Environment(\.dismiss) private var dismiss
     let source: PhotoSource
@@ -11,7 +12,10 @@ struct PhotoView: View {
     @State private var isZoomed = false
     @State private var isEditing = Launch.edits
     @State private var showsDetails = Self.detailsAtStart
+    @State private var detailsPage = PhotoInspector.Page.details
     @State private var isPickingAlbum = false
+    /// Without the focus, the arrow keys wouldn't reach the pager.
+    @FocusState private var isPaging: Bool
 
     init(first: EntityID, source: PhotoSource) {
         self.source = source
@@ -29,7 +33,16 @@ struct PhotoView: View {
         }
         .withoutTabBar()
         .inlineTitle()
-        .navigationTitle(isEditing ? "Edit" : photo.map(title) ?? "Photo")
+        .navigationTitle(isEditing ? "Edit Photo" : photo.map(title) ?? "Photo")
+        .navigationSubtitle(photo.map { isEditing ? $0.name : $0.caption } ?? "")
+        #if !os(macOS)
+            // Light text over the black background, which has to reach under the
+            // details' column too.
+            .background(Design.dark, ignoresSafeAreaEdges: Design.darkEdges)
+            .toolbarColorScheme(.dark, for: .navigationBar, .bottomBar)
+            .onAppear { app.isOnBlack = true }
+            .onDisappear { app.isOnBlack = false }
+        #endif
         .sheet(isPresented: $isPickingAlbum) {
             AlbumPicker { album in if let photo { library.send(.addToAlbum(album, [photo.id])) } }
         }
@@ -43,6 +56,8 @@ struct PhotoView: View {
 
     private var photo: Photo? { current.flatMap { library.index.photos[$0] } }
 
+    private var review: Review? { library.state.reviews.first { $0.photo == current } }
+
     private func pager(_ photos: [Photo]) -> some View {
         ScrollView(.horizontal) {
             LazyHStack(spacing: 0) {
@@ -53,19 +68,28 @@ struct PhotoView: View {
             }
             .scrollTargetLayout()
         }
-        .scrollTargetBehavior(.paging)
+        #if os(macOS)
+            .scrollTargetBehavior(PageSnapping())
+            // Or the photos next to it show through the sidebar.
+            .clipped()
+        #else
+            .scrollTargetBehavior(.paging)
+        #endif
         .scrollPosition(id: $current)
-        .scrollIndicators(.hidden)
+        .scrollIndicators(.never)
         .scrollDisabled(isZoomed)
-        .background(Self.background)
+        .overlay(alignment: .bottom) { if let review { ReviewCapsule(review: review) } }
+        .background(Design.dark, ignoresSafeAreaEdges: Design.darkEdges)
         .focusable()
         .focusEffectDisabled()
+        .focused($isPaging)
+        .onAppear { isPaging = true }
         .onKeyPress(.leftArrow) { move(-1, in: photos) }
         .onKeyPress(.rightArrow) { move(1, in: photos) }
         .toolbar { if let photo { actions(photo) } }
         .inspector(isPresented: $showsDetails) {
             Group {
-                if let photo { PhotoInspector(photo: photo).id(photo.id) }
+                if let photo { PhotoInspector(photo: photo, page: $detailsPage).id(photo.id) }
             }
             .inspectorColumnWidth(min: 260, ideal: 320, max: 420)
         }
@@ -87,16 +111,27 @@ struct PhotoView: View {
             }
         } else {
             ToolbarItemGroup(placement: Self.actionPlacement) {
-                ShareLink(item: SharedPhoto(photo: photo, library: library.library), preview: SharePreview(photo.name))
-                Button(
-                    photo.isFavorite ? "Remove from Favorites" : "Favorite",
-                    systemImage: photo.isFavorite ? "heart.fill" : "heart"
-                ) { library.send(.setFavorite([photo.id], !photo.isFavorite)) }
-                if photo.kind == .image {
-                    Button("Edit", systemImage: "slider.horizontal.3") { isEditing = true }
+                Group {
+                    ShareLink(
+                        item: SharedPhoto(photo: photo, library: library.library), preview: SharePreview(photo.name))
+                    Button(
+                        photo.isFavorite ? "Remove from Favorites" : "Favorite",
+                        systemImage: photo.isFavorite ? "heart.fill" : "heart"
+                    ) { library.send(.setFavorite([photo.id], !photo.isFavorite)) }
+                    if photo.kind == .image {
+                        Button("Edit", systemImage: "slider.horizontal.3") { isEditing = true }
+                    }
+                    #if os(iOS)
+                        // The Mac has them beside the photo.
+                        Button("Versions", systemImage: "clock.arrow.circlepath") {
+                            detailsPage = .versions
+                            showsDetails = true
+                        }
+                    #endif
+                    Button("Delete", systemImage: "trash") { library.send(.trash([photo.id])) }
+                        .keyboardShortcut(.delete, modifiers: .command)
                 }
-                Button("Delete", systemImage: "trash") { library.send(.trash([photo.id])) }
-                    .keyboardShortcut(.delete, modifiers: .command)
+                .tint(Self.actionTint)
             }
         }
         ToolbarItemGroup(placement: .primaryAction) {
@@ -111,24 +146,62 @@ struct PhotoView: View {
                     }
                 }
             }
-            Button("Details", systemImage: "info.circle") { showsDetails.toggle() }
-                .keyboardShortcut("i")
+            .tint(Self.actionTint)
+            Button("Details", systemImage: "info.circle") {
+                #if os(iOS)
+                    detailsPage = .details
+                #endif
+                showsDetails.toggle()
+            }
+            .tint(Self.actionTint)
+            .keyboardShortcut("i")
         }
     }
 
     private func title(_ photo: Photo) -> String {
-        photo.caption.isEmpty ? photo.taken.map(Words.day) ?? photo.name : photo.caption
+        photo.taken.map(Words.day) ?? photo.name
     }
 
     #if os(macOS)
         private static let actionPlacement = ToolbarItemPlacement.primaryAction
-        private static let background = Design.background
+        private static let actionTint = Design.accentText
         private static let detailsAtStart = true
     #else
         private static let actionPlacement = ToolbarItemPlacement.bottomBar
-        private static let background = Color.black
+        private static let actionTint = Color.white
         private static let detailsAtStart = false
     #endif
+}
+
+#if os(macOS)
+    /// Stops at one photo. When the photo's place is first set, the system's
+    /// paging counts the width of the sidebar twice and moves it aside.
+    private struct PageSnapping: ScrollTargetBehavior {
+        func updateTarget(_ target: inout ScrollTarget, context: TargetContext) {
+            // Nothing moves, so it's in its place already.
+            guard target.rect != context.originalTarget.rect else { return }
+            PagingScrollTargetBehavior().updateTarget(&target, context: context)
+        }
+    }
+#endif
+
+/// Leads from a photo to the question about it.
+private struct ReviewCapsule: View {
+    @Environment(LibraryModel.self) private var library
+    let review: Review
+
+    var body: some View {
+        NavigationLink(value: Route.review(review.id)) {
+            Label(text, systemImage: "square.on.square")
+        }
+        .buttonStyle(MainButtonStyle())
+        .padding(16)
+    }
+
+    private var text: String {
+        if case .edits = review.question { return "Edited on two devices" }
+        return review.title(in: library)
+    }
 }
 
 private struct PhotoPage: View {

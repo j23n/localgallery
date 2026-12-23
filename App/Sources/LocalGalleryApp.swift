@@ -14,6 +14,7 @@ struct LocalGalleryApp: App {
         }
         #if os(macOS)
             .defaultSize(width: 1280, height: 800)
+            .windowResizability(.contentMinSize)
         #endif
         .commands {
             CommandGroup(after: .importExport) {

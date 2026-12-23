@@ -16,6 +16,8 @@ final class AppModel {
     private(set) var opener: any LibraryOpener
     /// Shows the file picker.
     var isImporting = false
+    /// A photo is on a black screen, where the iPhone's clock would be black too.
+    var isOnBlack = false
     private var hasStarted = false
 
     init(opener: any LibraryOpener) { self.opener = opener }

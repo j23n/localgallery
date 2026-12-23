@@ -42,6 +42,16 @@ struct RootView: View {
             }
         }
         .background(Design.background)
+        #if os(macOS)
+            // Otherwise the title bar is white over the off-white screens.
+            .containerBackground(Design.background, for: .window)
+            .toolbarBackground(.hidden, for: .windowToolbar)
+            // The sidebar and a photo's buttons need this much room.
+            .frame(minWidth: 860, minHeight: 560)
+        #endif
+        #if os(iOS)
+            .statusBarHidden(app.isOnBlack)
+        #endif
         .foregroundStyle(Design.ink)
         .task { await app.start() }
     }

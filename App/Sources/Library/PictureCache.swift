@@ -53,19 +53,34 @@ final class PictureCache {
     }
 
     private let library: any Library
-    private let entries = NSCache<Key, Entry>()
+    /// One for each size, so that paging through large photos leaves the
+    /// grid's small ones.
+    private let thumbs = NSCache<Key, Entry>()
+    private let previews = NSCache<Key, Entry>()
+
+    /// The bytes of the pictures in each. What has been on the screen takes
+    /// about three times as much, because the system keeps copies of its own.
+    #if os(macOS)
+        private static let limit = 120_000_000
+    #else
+        private static let limit = 60_000_000
+    #endif
 
     init(_ library: any Library) {
         self.library = library
-        entries.totalCostLimit = 300_000_000
+        thumbs.totalCostLimit = Self.limit
+        previews.totalCostLimit = Self.limit
     }
 
-    func cached(_ key: PictureKey) -> Bitmap? { entries.object(forKey: Key(key))?.bitmap }
+    private func entries(_ size: PictureSize) -> NSCache<Key, Entry> { size == .thumb ? thumbs : previews }
+
+    func cached(_ key: PictureKey) -> Bitmap? { entries(key.size).object(forKey: Key(key))?.bitmap }
 
     func bitmap(_ key: PictureKey) async throws -> Bitmap {
         if let bitmap = cached(key) { return bitmap }
         let bitmap = try await Self.load(key, from: library)
-        entries.setObject(Entry(bitmap), forKey: Key(key), cost: bitmap.image.bytesPerRow * bitmap.image.height)
+        let bytes = bitmap.image.bytesPerRow * bitmap.image.height
+        entries(key.size).setObject(Entry(bitmap), forKey: Key(key), cost: bytes)
         return bitmap
     }
 

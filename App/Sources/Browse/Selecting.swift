@@ -31,14 +31,6 @@ private struct Selecting: ViewModifier {
             .sheet(isPresented: $isPickingAlbum) {
                 AlbumPicker { album in finish(.addToAlbum(album, ids)) }
             }
-            .confirmationDialog(
-                "Erase \(Words.photos(ids.count)) from all your devices?", isPresented: $isErasing,
-                titleVisibility: .visible
-            ) {
-                Button("Erase", role: .destructive) { finish(.erase(ids)) }
-            } message: {
-                Text("This can’t be undone.")
-            }
     }
 
     private var ids: [EntityID] {
@@ -53,6 +45,14 @@ private struct Selecting: ViewModifier {
             if source == .trashed {
                 button("Put Back", "arrow.uturn.backward") { finish(.restore(ids)) }
                 button("Erase", "trash") { isErasing = true }
+                    .confirmationDialog(
+                        "Erase \(Words.photos(ids.count)) from all your devices?", isPresented: $isErasing,
+                        titleVisibility: .visible
+                    ) {
+                        Button("Erase", role: .destructive) { finish(.erase(ids)) }
+                    } message: {
+                        Text("This can’t be undone.")
+                    }
             } else {
                 button("Favorite", "heart") { finish(.setFavorite(ids, true)) }
                 button("Add to Album", "rectangle.stack.badge.plus") { isPickingAlbum = true }

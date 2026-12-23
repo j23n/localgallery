@@ -21,8 +21,10 @@ struct EditsReview: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     if width == .compact {
-                        picture(choice).frame(height: 300).frame(maxWidth: .infinity)
-                            .background(.black, in: .rect(cornerRadius: Design.cardRadius))
+                        Color.clear
+                            .aspectRatio(4 / 3, contentMode: .fit)
+                            .overlay { picture(choice) }
+                            .background(Design.grouped)
                             .clipShape(.rect(cornerRadius: Design.cardRadius))
                         ForEach(versions, id: \.self) { id in row(.edit(id)) }
                         if combined != nil { row(.combined) }
@@ -34,15 +36,19 @@ struct EditsReview: View {
                         if combined != nil { row(.combined) }
                     }
                     if combined == nil { Text(whyNot).font(.footnote).foregroundStyle(Design.ink2) }
+                    // Next to the buttons it would push the last choice off the screen.
+                    if width == .compact { Text(note).font(.footnote).foregroundStyle(Design.ink2) }
                 }
                 .padding(16)
             }
             ReviewButtons(
-                note: "What you don’t choose stays in the photo’s versions.",
+                note: width == .compact ? nil : note,
                 main: main, mainAction: { answer(choice.answer) },
                 second: "Keep Both as Two Photos", secondAction: { answer(.keepBothEdits) })
         }
     }
+
+    private var note: String { "What you don’t choose stays in the photo’s versions." }
 
     private var edits: [PhotoEdit] { versions.compactMap(edit) }
 
@@ -61,8 +67,9 @@ struct EditsReview: View {
 
     private var main: String {
         switch choice {
-        case .combined: "Combine Both"
-        case .edit(let id): "Keep \(edit(id).map(name) ?? "the Original")"
+        case .combined: "Use Combined Edit"
+        case .edit(let id):
+            "\(id == shown ? "Keep" : "Use") \(edit(id).map { name($0, noun: "Edit") } ?? "the Original")"
         }
     }
 
@@ -76,9 +83,10 @@ struct EditsReview: View {
     }
 
     /// The device, or the time as well when both came from one device.
-    private func name(_ edit: PhotoEdit) -> String {
+    private func name(_ edit: PhotoEdit, noun: String = "edit") -> String {
         let same = edits.filter { $0.author.device == edit.author.device }.count > 1
-        return same ? "\(edit.author.device) edit, \(Words.when(edit.author.date))" : "\(edit.author.device) edit"
+        let name = "\(edit.author.device) \(noun)"
+        return same ? "\(name), \(Words.when(edit.author.date))" : name
     }
 
     @ViewBuilder private func picture(_ choice: Choice) -> some View {
@@ -123,7 +131,8 @@ struct EditsReview: View {
         } label: {
             HStack(spacing: 14) {
                 Color.clear
-                    .frame(width: width == .compact ? 64 : 150, height: width == .compact ? 64 : 110)
+                    .aspectRatio(width == .compact ? 1 : 15 / 11, contentMode: .fit)
+                    .frame(minWidth: 56, maxWidth: width == .compact ? 56 : 150)
                     .overlay { picture(choice) }
                     .background(Design.grouped)
                     .clipShape(.rect(cornerRadius: 10))
@@ -142,11 +151,8 @@ struct EditsReview: View {
         VStack(alignment: .leading, spacing: 3) {
             switch choice {
             case .edit(let id):
-                HStack(spacing: 6) {
-                    Text(edit(id).map(name) ?? "Original").font(.subheadline.weight(.semibold))
-                    if id == shown {
-                        Text("Showing now").font(.caption.weight(.medium)).foregroundStyle(Design.accentText)
-                    }
+                OptionTitle(isShown: id == shown) {
+                    Text(edit(id).map { name($0) } ?? "Original").font(.subheadline.weight(.semibold))
                 }
                 if let edit = edit(id) {
                     Text(Words.steps(edit)).font(.subheadline)
@@ -216,8 +222,31 @@ extension View {
     }
 }
 
+/// An option's title, and whether it's the one that shows now: after the title,
+/// or under it if both don't fit in one line.
+struct OptionTitle<Title: View>: View {
+    let isShown: Bool
+    @ViewBuilder let title: Title
+
+    var body: some View {
+        if isShown {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 6) { content }
+                VStack(alignment: .leading, spacing: 2) { content }
+            }
+        } else {
+            title
+        }
+    }
+
+    @ViewBuilder private var content: some View {
+        title
+        Text("Showing now").font(.caption.weight(.medium)).foregroundStyle(Design.accentText)
+    }
+}
+
 /// The answers at the bottom of a question: under each other in a narrow
-/// window, in a row in a wide one.
+/// window, in a row where they fit.
 struct ReviewButtons: View {
     @Environment(\.horizontalSizeClass) private var width
     var note: String?
@@ -228,21 +257,37 @@ struct ReviewButtons: View {
     var secondColor = Design.ink
 
     var body: some View {
-        if width == .compact {
-            VStack(spacing: 10) {
-                if let note { Text(note).font(.footnote).foregroundStyle(Design.ink2) }
-                Button(main, action: mainAction).buttonStyle(MainButtonStyle(isWide: true))
-                Button(second, action: secondAction).buttonStyle(SecondButtonStyle(isWide: true, color: secondColor))
+        Group {
+            if width == .compact {
+                column
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    row
+                    column
+                }
             }
-            .padding(16)
-        } else {
-            HStack(spacing: 10) {
-                if let note { Text(note).font(.footnote).foregroundStyle(Design.ink2) }
+        }
+        .padding(16)
+    }
+
+    private var column: some View {
+        VStack(spacing: 10) {
+            if let note { Text(note).font(.footnote).foregroundStyle(Design.ink2) }
+            Button(main, action: mainAction).buttonStyle(MainButtonStyle(isWide: true))
+            Button(second, action: secondAction).buttonStyle(SecondButtonStyle(isWide: true, color: secondColor))
+        }
+    }
+
+    private var row: some View {
+        HStack(spacing: 10) {
+            if let note {
+                Text(note).font(.footnote).foregroundStyle(Design.ink2)
+                    .frame(minWidth: 160, idealWidth: 160, maxWidth: .infinity, alignment: .leading)
+            } else {
                 Spacer()
-                Button(second, action: secondAction).buttonStyle(SecondButtonStyle(color: secondColor))
-                Button(main, action: mainAction).buttonStyle(MainButtonStyle())
             }
-            .padding(16)
+            Button(second, action: secondAction).buttonStyle(SecondButtonStyle(color: secondColor)).fixedSize()
+            Button(main, action: mainAction).buttonStyle(MainButtonStyle()).fixedSize()
         }
     }
 }

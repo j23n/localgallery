@@ -3,6 +3,7 @@ import SwiftUI
 
 /// Different dates, places or captions of one photo.
 struct DetailsReview: View {
+    @Environment(\.horizontalSizeClass) private var width
     let photo: Photo
     let options: DetailOptions
     let answer: (ReviewAnswer) -> Void
@@ -35,9 +36,9 @@ struct DetailsReview: View {
                 .frame(maxWidth: .infinity)
             }
             HStack {
-                Spacer(minLength: 0)
+                if width != .compact { Spacer(minLength: 0) }
                 Button("Save") { answer(.useDetails(taken: taken, place: place, caption: caption)) }
-                    .buttonStyle(MainButtonStyle())
+                    .buttonStyle(MainButtonStyle(isWide: width == .compact))
                     .disabled(!isAnswered)
             }
             .padding(16)
@@ -66,12 +67,8 @@ private struct OptionList<Value: Hashable & Sendable>: View {
                 } label: {
                     HStack(spacing: 12) {
                         VStack(alignment: .leading, spacing: 3) {
-                            HStack(spacing: 6) {
+                            OptionTitle(isShown: option.isShown) {
                                 Text(text(option.value)).font(.body.weight(.medium))
-                                if option.isShown {
-                                    Text("Showing now").font(.caption.weight(.medium))
-                                        .foregroundStyle(Design.accentText)
-                                }
                             }
                             Text(Words.author(option.author)).font(.caption).foregroundStyle(Design.ink2)
                         }

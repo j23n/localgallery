@@ -11,13 +11,37 @@ struct ReviewsView: View {
         Group {
             if width == .compact {
                 List { rows { review in NavigationLink(value: Route.review(review.id)) { ReviewRow(review: review) } } }
+            } else if isEmpty {
+                Color.clear
             } else {
                 HStack(spacing: 0) {
-                    List(selection: $chosen) { rows { review in ReviewRow(review: review).tag(review.id) } }
-                        .frame(width: 290)
+                    Group {
+                        // On the Mac, rows that come into an empty list are only
+                        // as high as one line.
+                        if library.isLoaded {
+                            List(selection: shown) {
+                                rows { review in
+                                    ReviewRow(review: review).tag(review.id)
+                                        #if os(iOS)
+                                            .listRowBackground(highlight(review))
+                                        #endif
+                                }
+                            }
+                            .environment(\.defaultMinListRowHeight, 52)
+                            #if os(iOS)
+                                // Cards would touch the line next to them.
+                                .listStyle(.plain)
+                            #endif
+                        } else {
+                            Color.clear
+                        }
+                    }
+                    .frame(width: 290)
                     Divider()
-                    if let id = chosen ?? library.state.reviews.first?.id {
+                    if let id = shown.wrappedValue {
                         ReviewView(id: id).id(id)
+                    } else if library.isLoaded, !library.state.merged.isEmpty {
+                        ContentUnavailableView("Nothing to review", systemImage: "checkmark.circle")
                     } else {
                         Color.clear
                     }
@@ -27,13 +51,14 @@ struct ReviewsView: View {
         .scrollContentBackground(.hidden)
         .background(Design.background)
         .overlay {
-            if library.state.reviews.isEmpty, library.state.merged.isEmpty {
+            if isEmpty {
                 ContentUnavailableView(
                     "Nothing to review", systemImage: "checkmark.circle",
                     description: Text("Changes from your devices went together."))
             }
         }
         .navigationTitle("To Review")
+        .inlineTitle()
         .onChange(of: library.state.reviews.map(\.id)) { before, now in
             // After an answer, the next question takes the place of this one.
             guard let id = chosen, !now.contains(id) else { return }
@@ -42,18 +67,47 @@ struct ReviewsView: View {
         }
     }
 
+    private var isEmpty: Bool { library.state.reviews.isEmpty && library.state.merged.isEmpty }
+
+    /// The first question until someone picks another.
+    private var shown: Binding<String?> {
+        Binding {
+            chosen ?? library.state.reviews.first?.id
+        } set: {
+            chosen = $0
+        }
+    }
+
+    #if os(iOS)
+        private func highlight(_ review: Review) -> some View {
+            RoundedRectangle(cornerRadius: 12)
+                .fill(review.id == shown.wrappedValue ? Design.soft : .clear)
+                .padding(.horizontal, 8)
+        }
+    #endif
+
+    private var explanation: some View {
+        Text("Your devices made different changes while they were apart. Both are kept until you choose.")
+    }
+
     @ViewBuilder private func rows(@ViewBuilder row: @escaping (Review) -> some View) -> some View {
         if !library.state.reviews.isEmpty {
             Section {
+                // A list on the Mac cuts a long header off after one line.
+                if width != .compact {
+                    explanation.foregroundStyle(Design.ink2).padding(.bottom, 6).listRowBackground(Color.clear)
+                }
                 ForEach(library.state.reviews) { row($0) }
             } header: {
-                Text("Your devices made different changes while they were apart. Both are kept until you choose.")
-                    .textCase(nil)
+                if width == .compact {
+                    explanation.font(.subheadline).foregroundStyle(Design.ink2).textCase(nil)
+                }
             }
         }
         if !library.state.merged.isEmpty {
             Section("Merged Without Asking") {
                 ForEach(library.state.merged) { MergeRow(note: $0) }
+                    .listRowBackground(width == .compact ? nil : Color.clear)
             }
         }
     }
@@ -95,8 +149,10 @@ private struct MergeRow: View {
 
     var body: some View {
         Label {
-            Text(text).font(.subheadline)
-            Text(note.devices.formatted(.list(type: .and))).font(.caption).foregroundStyle(Design.ink2)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(text).font(.subheadline)
+                Text(note.devices.formatted(.list(type: .and))).font(.caption).foregroundStyle(Design.ink2)
+            }
         } icon: {
             Image(systemName: symbol).foregroundStyle(Design.accentText)
         }
@@ -164,12 +220,18 @@ struct ReviewView: View {
 
     var body: some View {
         if let review = library.state.reviews.first(where: { $0.id == id }) {
-            screen(review)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Design.background)
-                .navigationTitle(width == .compact ? review.title(in: library) : "To Review")
-                .inlineTitle()
-                .withoutTabBar()
+            VStack(alignment: .leading, spacing: 0) {
+                if width != .compact {
+                    Text(review.title(in: library)).font(.title2.bold()).padding([.horizontal, .top], 16)
+                        .padding(.bottom, -10)
+                        .accessibilityAddTraits(.isHeader)
+                }
+                screen(review).frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            .background(Design.background)
+            .navigationTitle(width == .compact ? review.title(in: library) : "To Review")
+            .inlineTitle()
+            .withoutTabBar()
         } else {
             ContentUnavailableView(
                 "This is answered", systemImage: "checkmark.circle",

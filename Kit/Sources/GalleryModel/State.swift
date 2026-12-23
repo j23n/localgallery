@@ -108,7 +108,16 @@ public struct SyncStatus: Hashable, Sendable {
         case failed(String)
     }
 
+    /// Sync has stopped until the person says what to do.
+    public enum Question: Hashable, Sendable {
+        /// The app's data in iCloud was deleted, in iCloud's settings.
+        case dataDeleted
+        /// Another iCloud account is signed in.
+        case otherAccount
+    }
+
     public var phase: Phase
+    public var question: Question?
     public var lastSync: Date?
     /// Files that still have to go out.
     public var upload: Transfer?

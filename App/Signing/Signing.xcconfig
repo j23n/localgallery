@@ -1,0 +1,25 @@
+// Without a team, the app is signed for this Mac only, and its devices meet in
+// a folder. With one, it syncs through iCloud. The team comes from
+// App/Signing.xcconfig, which isn't in Git and has one line:
+//
+//     DEVELOPMENT_TEAM = <your team's ID>
+
+DEVELOPMENT_TEAM =
+#include? "../Signing.xcconfig"
+
+// `signed` for any team, because only the empty one has a setting here.
+SIGNED_ = unsigned
+SIGNING = $(SIGNED_$(DEVELOPMENT_TEAM):default=signed)
+
+CLOUD_CONTAINER_signed = iCloud.com.j23n.localgallery
+CLOUD_CONTAINER_unsigned =
+CLOUD_CONTAINER = $(CLOUD_CONTAINER_$(SIGNING))
+
+MAC_IDENTITY_signed = Apple Development
+MAC_IDENTITY_unsigned = -
+MAC_IDENTITY = $(MAC_IDENTITY_$(SIGNING))
+
+APP_ENTITLEMENTS_signed[sdk=macosx*] = Signing/Mac.entitlements
+APP_ENTITLEMENTS_signed[sdk=iphone*] = Signing/iPhone.entitlements
+APP_ENTITLEMENTS_unsigned =
+APP_ENTITLEMENTS = $(APP_ENTITLEMENTS_$(SIGNING))

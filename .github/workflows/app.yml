@@ -49,6 +49,10 @@ jobs:
       - name: Test the package
         run: swift test --package-path Kit
 
+      - name: Check the signing settings
+        if: ${{ !cancelled() }}
+        run: /bin/bash App/tools/check-signing.sh
+
       - name: Test on the Mac
         if: ${{ !cancelled() }}
         run: /bin/bash App/tools/test.sh mac

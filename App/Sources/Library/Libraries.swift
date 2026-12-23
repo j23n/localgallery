@@ -14,7 +14,7 @@ import GallerySample
 ///   at the first launch without anything.
 /// - `-profile <name>` keeps a library of its own under that name, so a second
 ///   copy of the app on one Mac is a second device.
-/// - `-store <folder>` is where the devices meet.
+/// - `-store <folder>` is where the devices meet instead of in iCloud.
 @MainActor
 enum Libraries {
     static var profile: String { UserDefaults.standard.string(forKey: "profile") ?? "main" }
@@ -26,24 +26,45 @@ enum Libraries {
         switch UserDefaults.standard.string(forKey: "library") {
         case "sample": sample()
         case "sample-new": SampleOpener(startsFilled: false, render: Renderer.jpeg)
-        default: SyncedLibraryOpener(test)
+        default: SyncedLibraryOpener(cloud ?? test)
         }
+    }
+
+    /// Whether the devices meet in iCloud.
+    static var usesCloud: Bool { container != nil && store == nil }
+
+    /// The iCloud container that the app is signed for. A build without a team
+    /// has none, and CloudKit would stop it.
+    private static var container: String? {
+        let name = Bundle.main.object(forInfoDictionaryKey: "LocalGalleryCloudContainer") as? String
+        return name.flatMap { $0.isEmpty ? nil : $0 }
+    }
+
+    private static var store: URL? {
+        UserDefaults.standard.string(forKey: "store").map { URL(filePath: $0, directoryHint: .isDirectory) }
+    }
+
+    private static var cloud: LibraryConfiguration? {
+        guard usesCloud, let container else { return nil }
+        return .cloud(
+            container: container, profile: profile,
+            home: .applicationSupportDirectory.appending(path: "LocalGallery", directoryHint: .isDirectory),
+            deviceName: deviceName, deviceKind: deviceKind, reader: SystemMediaReader(), renderer: Renderer.jpeg)
     }
 
     /// For the button on the first launch.
     static func sample() -> any LibraryOpener { SampleOpener(startsFilled: true, render: Renderer.jpeg) }
 
-    /// Until the app syncs through iCloud, its devices meet in a folder on the
-    /// Mac. The app in the simulator can use it too.
+    /// Without iCloud, the devices meet in a folder on the Mac. The app in the
+    /// simulator can use it too.
     private static var test: LibraryConfiguration {
         let home = URL.applicationSupportDirectory.appending(path: "LocalGallery Test", directoryHint: .isDirectory)
         #if os(macOS) || targetEnvironment(simulator)
             let shared = URL(filePath: "/Users/Shared/LocalGallery Test", directoryHint: .isDirectory)
         #else
-            // Nobody else sees this one, so an iPhone is on its own for now.
+            // Nobody else sees this one, so an iPhone is on its own.
             let shared = home.appending(path: "Store", directoryHint: .isDirectory)
         #endif
-        let store = UserDefaults.standard.string(forKey: "store").map { URL(filePath: $0, directoryHint: .isDirectory) }
         return .test(
             profile: profile, home: home, store: store ?? shared, connection: connection, deviceName: deviceName,
             deviceKind: deviceKind, reader: SystemMediaReader(), renderer: Renderer.jpeg)

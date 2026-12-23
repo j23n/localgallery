@@ -27,6 +27,9 @@ public protocol Library: Sendable {
     func exportFiles(_ selection: ExportSelection, to folder: URL) -> AsyncThrowingStream<ExportProgress, any Error>
 
     func sync() async throws
+    /// Goes on after a `SyncStatus.Question`: puts the library into the iCloud
+    /// account that's signed in now.
+    func startAgain() async throws
 
     // MARK: Devices
 
@@ -48,6 +51,10 @@ public protocol Library: Sendable {
     /// may count all the same: the person keeps both and tries again with the
     /// same two.
     func changeRecoveryCode(from current: String, to new: String) async throws
+}
+
+extension Library {
+    public func startAgain() async throws { try await sync() }
 }
 
 /// Opens this device's library, or gets it one.

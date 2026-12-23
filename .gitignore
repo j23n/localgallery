@@ -30,3 +30,5 @@ __pycache__/
 # The new app
 App/LocalGallery.xcodeproj
 App/build/
+# The owner's team
+App/Signing.xcconfig

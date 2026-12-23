@@ -22,6 +22,9 @@ public protocol Library: Sendable {
     func importFiles(_ urls: [URL]) -> AsyncThrowingStream<ImportProgress, any Error>
 
     func sync() async throws
+    /// Goes on after a `SyncStatus.Question`: puts the library into the iCloud
+    /// account that's signed in now.
+    func startAgain() async throws
 
     // MARK: Devices
 
@@ -33,6 +36,10 @@ public protocol Library: Sendable {
     func approve(_ request: JoinRequest) async throws
     func decline(_ request: JoinRequest) async
     func removeDevice(_ id: String) async throws
+}
+
+extension Library {
+    public func startAgain() async throws { try await sync() }
 }
 
 /// Opens this device's library, or gets it one.

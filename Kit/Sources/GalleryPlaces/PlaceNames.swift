@@ -14,27 +14,40 @@ public final class PlaceNames: Sendable {
 
     /// Such as `Grainau, Germany` or `Near Grainau, Germany`; nil when no town
     /// is around, as at sea.
-    public func name(of place: Place) -> String? {
+    public func name(of place: Place) -> String? { names(of: place)?.name }
+
+    /// The name with what the town is called in other languages, for a search:
+    /// `Cologne` and `Colonia` find `Köln, Germany`.
+    public func searchText(for place: Place) -> String? {
+        names(of: place).map { ([$0.name] + $0.others).joined(separator: "\n") }
+    }
+
+    private struct Names {
+        var name: String
+        var others: [String]
+    }
+
+    private func names(of place: Place) -> Names? {
         // To about 100 m, so that the photos of one spot are looked up once.
         let place = Place(latitude: (place.latitude * 1000).rounded() / 1000, longitude: (place.longitude * 1000).rounded() / 1000)
-        return cache.name(of: place) {
+        return cache.names(of: place) {
             guard let (town, distance) = towns?.nearest(to: place) else { return nil }
             let country = Locale.current.localizedString(forRegionCode: town.country)
             let name = [town.name, country].compactMap { $0 }.joined(separator: ", ")
-            return distance > 5 ? "Near \(name)" : name
+            return Names(name: distance > 5 ? "Near \(name)" : name, others: town.otherNames)
         }
     }
 
     /// The screens ask again and again.
     private final class Cache: @unchecked Sendable {
         private let lock = NSLock()
-        private var names: [Place: String?] = [:]
+        private var known: [Place: Names?] = [:]
 
-        func name(of place: Place, _ find: () -> String?) -> String? {
-            if let known = lock.withLock({ names[place] }) { return known }
-            let name = find()
-            lock.withLock { names[place] = .some(name) }
-            return name
+        func names(of place: Place, _ find: () -> Names?) -> Names? {
+            if let names = lock.withLock({ known[place] }) { return names }
+            let names = find()
+            lock.withLock { known[place] = .some(names) }
+            return names
         }
     }
 }
@@ -44,6 +57,8 @@ struct Towns: Sendable {
     struct Town: Equatable {
         var name: String
         var country: String
+        /// What it's called in other languages, in larger towns.
+        var otherNames: [String] = []
     }
 
     private static let cells = 64800, recordSize = 16
@@ -113,6 +128,8 @@ struct Towns: Sendable {
         let offset = records + Self.recordSize * record
         let start = min(names + Int(number(at: offset + 12, as: UInt32.self)), data.count)
         let end = data[start...].firstIndex(of: 0) ?? data.count
-        return Town(name: String(decoding: data[start..<end], as: UTF8.self), country: String(decoding: data[offset + 10..<offset + 12], as: UTF8.self))
+        let names = String(decoding: data[start..<end], as: UTF8.self).split(separator: "\t").map(String.init)
+        return Town(
+            name: names.first ?? "", country: String(decoding: data[offset + 10..<offset + 12], as: UTF8.self), otherNames: Array(names.dropFirst()))
     }
 }

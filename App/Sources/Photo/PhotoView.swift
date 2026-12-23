@@ -109,8 +109,8 @@ struct PhotoView: View {
         } else {
             ToolbarItemGroup(placement: Self.actionPlacement) {
                 Group {
-                    ShareLink(
-                        item: SharedPhoto(photo: photo, library: library.library), preview: SharePreview(photo.name))
+                    let shared = SharedPhoto(photo: photo, library: library.library)
+                    ShareLink(item: shared, preview: shared.preview)
                     Button(
                         photo.isFavorite ? "Remove from Favorites" : "Favorite",
                         systemImage: photo.isFavorite ? "heart.fill" : "heart"
@@ -166,7 +166,7 @@ struct PhotoView: View {
     #else
         private static let actionPlacement = ToolbarItemPlacement.bottomBar
         private static let actionTint = Color.white
-        private static let detailsAtStart = false
+        private static var detailsAtStart: Bool { Launch.showsDetails }
     #endif
 }
 

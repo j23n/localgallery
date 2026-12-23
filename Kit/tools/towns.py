@@ -17,13 +17,37 @@ The file, little-endian:
     16 bytes a town  latitude and longitude in 1/100000 degree as Int32,
                      radius in 100 m as UInt16, country as 2 letters,
                      where its name starts as UInt32
-    the names        UTF-8, each ended by a zero byte
+    the names        UTF-8, each ended by a zero byte. In a town of at least
+                     15000 people, its names in other languages follow the
+                     first one, each after a tab: a search finds those too.
 """
 import json
 import math
 import pathlib
 import struct
 import sys
+import unicodedata
+
+
+def folded(name):
+    """As a search compares names."""
+    return "".join(c for c in unicodedata.normalize("NFKD", name) if not unicodedata.combining(c)).lower()
+
+
+def other_names(town):
+    """In Latin letters, without codes such as CGN and without names that a
+    search finds through one before."""
+    known, others = [folded(town["name"])], []
+    for name in town["alternatenames"]:
+        if len(name) < 3 or name.isupper() or not name[0].isupper() or "LATIN" not in unicodedata.name(name[0], ""):
+            continue
+        # "Lungsod ng" is "city of" in Cebuano.
+        if name.startswith("Lungsod") or "\t" in name or any(folded(name) in other for other in known):
+            continue
+        known.append(folded(name))
+        others.append(name)
+    return others
+
 
 towns = []
 for town in json.load(open(sys.argv[1], encoding="utf-8")).values():
@@ -34,6 +58,8 @@ for town in json.load(open(sys.argv[1], encoding="utf-8")).values():
     latitude, longitude = round(town["latitude"] * 1e5), round(town["longitude"] * 1e5)
     # About the built-up area: cities have some 8000 people on a square kilometer.
     radius = min(65535, round(math.sqrt(town["population"] / 8000 / math.pi) * 10))
+    if town["population"] >= 15000:
+        name = "\t".join([name, *other_names(town)])
     row, column = min(179, latitude // 100000 + 90), min(359, longitude // 100000 + 180)
     towns.append((row * 360 + column, latitude, longitude, radius, country, name))
 towns.sort()

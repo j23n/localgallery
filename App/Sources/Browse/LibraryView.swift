@@ -108,6 +108,14 @@ struct LibraryView: View {
         }
     }
 
+    #if os(macOS)
+        private static let countsAlbums = true
+    #else
+        // Any badge puts a red dot on the button of a closed sidebar. It's only
+        // for what waits in To Review.
+        private static let countsAlbums = false
+    #endif
+
     @TabContentBuilder<Section> private var albumTabs: some TabContent<Section> {
         ForEach(groups) { group in tabs(of: group) }
     }
@@ -118,7 +126,7 @@ struct LibraryView: View {
                 Tab(album.name, systemImage: "photo.stack", value: Section.album(album.id)) {
                     Screens { AlbumView(id: album.id) }
                 }
-                .badge(library.photos(in: .album(album.id)).count)
+                .badge(Self.countsAlbums ? library.photos(in: .album(album.id)).count : 0)
             }
         }
         .sectionActions {

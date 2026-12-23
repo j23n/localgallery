@@ -23,6 +23,11 @@ screens=(
     "review-deleted|-library sample -open review-balloons"
     "review-people|-library sample -open review-jonas"
     "sync|-library sample -open sync"
+    "details|-library sample -open photo:lake -details YES"
+    "select|-library sample -open album:eibsee -select YES"
+    "search|-library sample -show search -search Germany"
+    "sync-end|-library sample -open sync -end YES"
+    "recovery-code|-library sample -open sync -code YES"
 )
 
 simulator() {
@@ -55,12 +60,14 @@ print(next((d["udid"] for d in reversed(devices) if d["name"].startswith(kind) a
 mac() {
     local app="$products/Debug/LocalGallery.app/Contents/MacOS/LocalGallery"
     for screen in "${screens[@]}"; do
-        local name="${screen%%|*}" arguments=() pid
+        local name="${screen%%|*}" arguments=() pid window
         [[ "$screen" == *"|"* ]] && read -r -a arguments <<<"${screen#*|}"
         "$app" -ApplePersistenceIgnoreState YES ${arguments[@]+"${arguments[@]}"} >"$out/mac-$name.log" 2>&1 &
         pid=$!
         sleep 5
-        screencapture -x "$out/mac-$name.png" || echo "no screenshot of $name"
+        # The window alone, or all of the screen when it isn't found.
+        window="$(swift tools/window.swift "$pid" || true)"
+        screencapture -x ${window:+-o -l "$window"} "$out/mac-$name.png" || echo "no screenshot of $name"
         if ! kill "$pid" 2>/dev/null; then
             echo "the app had quit on $name:"
             head -c 1500 "$out/mac-$name.log"

@@ -28,7 +28,7 @@ struct SyncView: View {
     @State private var isAdding = false
     @State private var removing: Device?
     @State private var toExport: ExportSelection?
-    @State private var isChangingCode = false
+    @State private var isChangingCode = Launch.changesCode
     @State private var isConnected = Libraries.connection.isOn
 
     var body: some View {
@@ -104,7 +104,7 @@ struct SyncView: View {
             }
             Section("Place names") {
                 Text(
-                    "The names of places come from a list of towns in the app, so nobody learns where you took your photos. The list is by [GeoNames](https://www.geonames.org), under the [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) license."
+                    "The names of places come from a list of towns in the app, so nobody learns where you took your photos. Only when you show a photo’s place on a map does Apple send that map and learn the area. The list is by [GeoNames](https://www.geonames.org), under the [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) license."
                 )
                 .font(.subheadline)
                 .foregroundStyle(Design.ink2)
@@ -125,6 +125,7 @@ struct SyncView: View {
             }
         }
         .formStyle(.grouped)
+        .defaultScrollAnchor(Launch.showsEnd ? .bottom : nil)
         .scrollContentBackground(.hidden)
         .background(Design.background)
         .navigationTitle("Sync and Devices")

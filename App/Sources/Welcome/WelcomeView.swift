@@ -238,7 +238,9 @@ struct CodeField: View {
     var body: some View {
         TextField("Code", text: $code)
             .textFieldStyle(.plain)
-            .font(.title3.monospaced())
+            // A whole recovery code fits, so its last letter can be checked.
+            .font(.body.monospaced())
+            .minimumScaleFactor(0.6)
             .multilineTextAlignment(.center)
             .autocorrectionDisabled()
             #if os(iOS)

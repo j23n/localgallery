@@ -35,7 +35,7 @@ struct SyncView: View {
                     if case .syncing = sync.phase {
                         ProgressView().controlSize(.small)
                     } else {
-                        Button("Sync Now") { library.sync() }
+                        Button("Sync Now") { library.sync() }.formButton()
                     }
                 } label: {
                     Text(status)
@@ -56,18 +56,25 @@ struct SyncView: View {
             }
             Section {
                 ForEach(library.state.devices) { device in
-                    LabeledContent {
-                        if !device.isThisDevice { Button("Remove") { removing = device } }
-                    } label: {
+                    // LabeledContent would put the button under a long name.
+                    HStack {
                         Label {
-                            Text(device.name)
-                            Text(detail(device)).foregroundStyle(Design.ink2)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(device.name)
+                                Text(detail(device)).font(.subheadline).foregroundStyle(Design.ink2)
+                            }
                         } icon: {
+                            // As wide as the widest, so the names line up on the Mac.
                             Image(systemName: Words.symbol(device.kind)).foregroundStyle(Design.accentText)
+                                .frame(width: 24)
+                        }
+                        Spacer(minLength: 12)
+                        if !device.isThisDevice {
+                            Button("Remove") { removing = device }.formButton().fixedSize()
                         }
                     }
                 }
-                Button("Add a Device…", systemImage: "plus") { isAdding = true }
+                Button("Add a Device…", systemImage: "plus") { isAdding = true }.formButton()
             } header: {
                 Text("Devices")
             } footer: {
@@ -83,7 +90,8 @@ struct SyncView: View {
                 } header: {
                     Text("For testing")
                 } footer: {
-                    Text("Turn it off on two devices, change one photo on both, and turn it on again to get a conflict.")
+                    Text(
+                        "Turn it off on two devices, change one photo on both, and turn it on again to get a conflict.")
                 }
             }
         }
@@ -227,6 +235,16 @@ struct AddDeviceView: View {
 }
 
 extension View {
+    /// Amber on iPhone and iPad, where a button in a form would look like
+    /// text. The Mac draws a frame around it.
+    @ViewBuilder fileprivate func formButton() -> some View {
+        #if os(iOS)
+            foregroundStyle(Design.accentText)
+        #else
+            self
+        #endif
+    }
+
     /// The button for sync and devices. The Mac has them in its settings.
     func syncButton(isShown: Bool = true) -> some View { modifier(SyncButton(isShown: isShown)) }
 }

@@ -23,7 +23,7 @@ struct PhotosView: View {
                 AddPhotosMenu()
             }
         }
-        .selecting($selection, in: .all)
+        .selecting($selection, in: .all, isEmpty: library.index.grid.isEmpty)
         // A wide window has it in Collections, and Select needs the room.
         .syncButton(isShown: width == .compact)
     }
@@ -63,12 +63,13 @@ struct SourceView: View {
         } message: {
             Text("This can’t be undone.")
         }
-        .selecting($selection, in: source)
+        .selecting($selection, in: source, isEmpty: photos.isEmpty)
     }
 
     private var title: String {
         switch source {
         case .all: "Photos"
+        case .month(let id): library.index.months.first { $0.id == id }.map(Words.month) ?? "Photos"
         case .favorites: "Favorites"
         case .hidden: "Hidden"
         case .trashed: "Recently Deleted"
@@ -117,7 +118,7 @@ struct SearchView: View {
         }
         .navigationTitle("Search")
         .searchable(text: $text, placement: Self.fieldPlacement, prompt: "Files, people, captions, tags")
-        .selecting($selection, in: .search(query))
+        .selecting($selection, in: .search(query), isEmpty: photos.isEmpty)
     }
 }
 

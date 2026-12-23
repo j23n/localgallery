@@ -8,6 +8,7 @@ enum PhotoSource: Hashable, Sendable {
     case favorites
     case hidden
     case trashed
+    case month(PhotoMonth.ID)
     case album(EntityID)
     case person(EntityID)
     case search(String)
@@ -25,6 +26,8 @@ final class LibraryModel {
     var failure: String?
     /// What gets a new name, while the person types it.
     var renaming: Renaming?
+    /// An album or a folder to make, while the person types its name.
+    var making: NewAlbum?
     /// A change that can't be taken back, until the person says yes or no.
     var question: Question?
 
@@ -45,6 +48,11 @@ final class LibraryModel {
             case .person(let person): .renamePerson(person.id, name)
             }
         }
+    }
+
+    struct NewAlbum {
+        var kind = Album.Kind.album
+        var parent: EntityID?
     }
 
     struct Question {
@@ -102,6 +110,7 @@ final class LibraryModel {
     func photos(in source: PhotoSource) -> [Photo] {
         switch source {
         case .all: index.grid
+        case .month(let id): index.months.first { $0.id == id }?.photos ?? []
         case .favorites: index.grid.filter(\.isFavorite)
         case .hidden: state.photos.filter { $0.isHidden && $0.trashed == nil }
         case .trashed: state.photos.filter { $0.trashed != nil }

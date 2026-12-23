@@ -54,6 +54,9 @@ public struct Album: Identifiable, Hashable, Sendable {
         self.cover = cover
         self.photos = photos
     }
+
+    /// The ID for a new album or folder. SyncKit takes only lowercase letters in it.
+    public static func newID() -> EntityID { "album:\(UUID().uuidString.lowercased())" }
 }
 
 public struct Person: Identifiable, Hashable, Sendable {

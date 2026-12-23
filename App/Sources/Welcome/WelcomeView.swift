@@ -171,12 +171,13 @@ private struct JoinView: View {
                 title: "Enter the code",
                 text: "On a device that has your library, open Sync and Devices and choose Add a Device."
             ) {
+                // Above the field, because the keyboard covers what's below it.
+                FailureText(failure)
                 CodeField(code: $code, submit: ask)
                 Button("Continue", action: ask)
                     .buttonStyle(MainButtonStyle(isWide: true))
                     .disabled(isWaiting || code.trimmingCharacters(in: .whitespaces).isEmpty)
                 if isWaiting { ProgressView() }
-                FailureText(failure)
             }
         }
     }
@@ -206,12 +207,12 @@ private struct RecoverView: View {
 
     var body: some View {
         WelcomeStep(title: "Enter your recovery code", text: "You saved it when you started your library.") {
+            FailureText(failure)
             CodeField(code: $code, submit: recover)
             Button("Open My Library", action: recover)
                 .buttonStyle(MainButtonStyle(isWide: true))
                 .disabled(isWorking || code.trimmingCharacters(in: .whitespaces).isEmpty)
             if isWorking { ProgressView() }
-            FailureText(failure)
         }
     }
 

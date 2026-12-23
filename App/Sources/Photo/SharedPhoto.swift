@@ -24,7 +24,8 @@ struct SharedPhoto: Transferable {
     }
 
     func file() async throws -> URL {
-        guard let edit = photo.shown else { return try await library.original(of: photo.id) }
+        // A finished picture from another app is a file of its own.
+        guard let edit = photo.shown, edit.steps != nil else { return try await library.original(of: photo.id) }
         let data: Data
         if let steps = edit.steps, edit.base == nil {
             let original = try await library.original(of: photo.id)

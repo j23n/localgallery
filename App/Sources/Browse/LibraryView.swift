@@ -218,22 +218,28 @@ private struct SidebarSync: View {
 
 /// How far an import is.
 struct ImportBanner: View {
+    @Environment(AppModel.self) private var app
     @Environment(LibraryModel.self) private var library
 
     var body: some View {
-        if let progress = library.importing {
-            HStack(spacing: 12) {
-                ProgressView(value: Double(progress.done), total: Double(max(1, progress.total)))
-                    .progressViewStyle(.circular)
-                    .controlSize(.small)
-                Text("Importing \(progress.done) of \(progress.total)")
-                    .font(.callout.weight(.medium))
-                    .monospacedDigit()
-            }
-            .padding(.horizontal, 18)
-            .padding(.vertical, 12)
-            .glassEffect()
+        if let progress = library.importing { banner(progress.done, progress.total) }
+        if let photos = app.photosImport, photos.isCopying, let progress = photos.progress {
+            banner(progress.done, progress.total)
         }
+    }
+
+    private func banner(_ done: Int, _ total: Int) -> some View {
+        HStack(spacing: 12) {
+            ProgressView(value: Double(done), total: Double(max(1, total)))
+                .progressViewStyle(.circular)
+                .controlSize(.small)
+            Text("Importing \(done.formatted()) of \(total.formatted())")
+                .font(.callout.weight(.medium))
+                .monospacedDigit()
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 12)
+        .glassEffect()
     }
 }
 

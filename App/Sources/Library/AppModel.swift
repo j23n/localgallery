@@ -16,6 +16,10 @@ final class AppModel {
     private(set) var opener: any LibraryOpener
     /// Shows the file picker.
     var isImporting = false
+    /// Opens the import from Apple Photos as soon as there's a library.
+    var opensPhotosImport = Launch.importStep != nil
+    /// The import into the open library, once its window was open.
+    private(set) var photosImport: PhotosImport?
     /// A photo is on a black screen, where the iPhone's clock would be black too.
     var isOnBlack = false
     private var hasStarted = false
@@ -53,7 +57,10 @@ final class AppModel {
         try? await library?.library.sync()
     }
 
-    func show(_ library: any Library) { phase = .open(LibraryModel(library)) }
+    func show(_ library: any Library) {
+        phase = .open(LibraryModel(library))
+        photosImport = Libraries.outside(for: library).map { PhotosImport(from: $0, into: library) }
+    }
 
     func openSample() async {
         opener = Libraries.sample()

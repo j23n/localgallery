@@ -37,6 +37,23 @@ enum Libraries {
         }
     }
 
+    /// Whether there's a Photos library that this app can read.
+    static var canImportPhotos: Bool {
+        #if os(macOS) && compiler(>=6.4)
+            if #available(macOS 27, *) { return true }
+        #endif
+        return false
+    }
+
+    /// Where an import comes from. The samples have a library of drawn photos.
+    static func outside(for library: any Library) -> (any OutsideLibrary)? {
+        #if os(macOS) && compiler(>=6.4)
+            if library is SampleLibrary { return SampleOutsideLibrary() }
+            if #available(macOS 27, *) { return ApplePhotos() }
+        #endif
+        return nil
+    }
+
     /// Whether the devices meet in iCloud.
     static var usesCloud: Bool { container != nil && store == nil }
 

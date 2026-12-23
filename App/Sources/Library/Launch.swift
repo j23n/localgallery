@@ -10,6 +10,8 @@ import Foundation
 /// - `-search lake`: the search for a text.
 /// - `-code YES`: a new recovery code, in the sync settings.
 /// - `-end YES`: the end of the sync settings.
+/// - `-import look`: the import from Apple Photos, at a step by its name in
+///   `PhotosImport.Step`.
 @MainActor
 enum Launch {
     static var section: LibraryView.Section? {
@@ -38,6 +40,8 @@ enum Launch {
     static var search: String { text("search") ?? "" }
     static var changesCode: Bool { isOn("code") }
     static var showsEnd: Bool { isOn("end") }
+
+    static var importStep: PhotosImport.Step? { text("import").flatMap { PhotosImport.Step(rawValue: $0) } }
 
     private static func isOn(_ name: String) -> Bool { UserDefaults.standard.bool(forKey: name) }
 

@@ -33,6 +33,7 @@ struct SyncView: View {
 
     var body: some View {
         Form {
+            CloudSection()
             Section("Library") {
                 LabeledContent {
                     if case .syncing = sync.phase {
@@ -108,7 +109,7 @@ struct SyncView: View {
                 .font(.subheadline)
                 .foregroundStyle(Design.ink2)
             }
-            if app.opener is SyncedLibraryOpener {
+            if app.opener is SyncedLibraryOpener, !Libraries.usesCloud {
                 Section {
                     Toggle("Connected to the other devices", isOn: $isConnected)
                         .onChange(of: isConnected) {

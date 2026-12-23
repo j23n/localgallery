@@ -22,10 +22,15 @@ public actor SyncedLibrary: Library {
     private var sleeper: Task<Void, any Error>?
     /// Set when something changed since the last sync began.
     private var isAwake = false
+    /// What went wrong last, with the sync and with the files.
+    private var syncFailure: String?
+    var transferFailures = TransferFailures()
+    private var isSubscribed = false
+    let uploads = Repeating(), downloads = Repeating()
     /// How many syncs have ended, whether they worked or not.
     private var syncs = 0
     /// What there was to upload when the upload began.
-    private var uploadTotal: Int64 = 0
+    var uploadTotal: Int64 = 0
     /// The code that this device shows, and when it began to.
     var offer: (code: SyncKit.PairingCode, at: Date)?
     var requests: [String: SyncKit.JoinRequest] = [:]
@@ -61,7 +66,7 @@ public actor SyncedLibrary: Library {
         if let entry = catalog.photos[key] { catalog.photos[key]?.photo.onDevice = onDevice(entry) }
     }
 
-    private func onDevice(_ entry: PhotoEntry) -> PictureSizes {
+    func onDevice(_ entry: PhotoEntry) -> PictureSizes {
         func has(_ reference: BlobReference?) -> Bool { reference.map(engine.isOnDevice) ?? false }
         var result: PictureSizes = []
         if has(entry.reference(.thumb, entry.photo.shownEdit)) { result.insert(.thumb) }
@@ -205,7 +210,8 @@ public actor SyncedLibrary: Library {
         guard loop == nil else { return }
         loop = Task { [weak self, interval = configuration.syncInterval] in
             while !Task.isCancelled {
-                try? await self?.sync()
+                try? await self?.syncDocuments()
+                await self?.startTransfers()
                 if let nap = await self?.nap(interval) { try? await nap.value } else if self == nil { return }
             }
         }
@@ -235,11 +241,23 @@ public actor SyncedLibrary: Library {
         sleeper?.cancel()
         await loop?.value
         loop = nil
+        await uploads.stop()
+        await downloads.stop()
         try? FileManager.default.removeItem(at: temporary)
         await engine.close()
     }
 
+    /// Syncs, then waits until the files have gone up and come down.
     public func sync() async throws {
+        try await syncDocuments()
+        startTransfers()
+        for transfers in [uploads, downloads] { await transfers.finish() }
+        if let failure = transferFailures.first { throw LibraryError.failed(failure) }
+    }
+
+    /// Sends and reads changes. Files go apart from this, because they can take
+    /// hours.
+    func syncDocuments() async throws {
         isAwake = false
         defer { syncs += 1 }
         do {
@@ -247,21 +265,47 @@ public actor SyncedLibrary: Library {
             let report = try await engine.sync()
             try await take(report)
             try await eraseOld()
-            await noteUploads()
-            try await engine.uploadBlobs()
-            try await downloadPictures()
-            status.phase = Self.trouble(report).map { .failed($0) } ?? .idle
+            await subscribe()
+            syncFailure = Self.trouble(report)
+            status.question = nil
             status.lastSync = await engine.lastSynced
             await noteUploads()
-            await publish()
+            await showPhase()
         } catch is CancellationError {
             throw CancellationError()
         } catch {
             // Part of it may be done.
             if let report = try? await engine.unhandledChanges() { try? await take(report) }
-            status.phase = .failed(Self.sentence(error))
-            await publish()
+            syncFailure = Self.sentence(error)
+            status.question = Self.question(error)
+            await showPhase()
             throw LibraryError.failed(Self.sentence(error))
+        }
+    }
+
+    /// Without pushes, sync only comes later. So a failure is no news.
+    private func subscribe() async {
+        guard !isSubscribed, let store = configuration.store as? any CloudStore else { return }
+        isSubscribed = (try? await store.subscribe()) != nil
+    }
+
+    func showPhase() async {
+        status.phase = (syncFailure ?? transferFailures.first).map { .failed($0) } ?? .idle
+        await publish()
+    }
+
+    public func startAgain() async throws {
+        guard let store = configuration.store as? any CloudStore else { return }
+        do { try await store.startAgain() } catch { throw LibraryError.failed(Self.sentence(error)) }
+        isSubscribed = false
+        try await sync()
+    }
+
+    private static func question(_ error: any Error) -> SyncStatus.Question? {
+        switch error {
+        case is CloudDataCleared: .dataDeleted
+        case is CloudAccountChanged: .otherAccount
+        default: nil
         }
     }
 
@@ -270,35 +314,6 @@ public actor SyncedLibrary: Library {
         guard !report.changed.isEmpty else { return }
         try await refresh(report.changed)
         try await engine.handled(report)
-    }
-
-    private func noteUploads() async {
-        let left = ((try? await engine.blobsToUpload()) ?? []).reduce(Int64(0)) { $0 + Int64($1.size) }
-        uploadTotal = left == 0 ? 0 : max(uploadTotal, left)
-        let upload = left == 0 ? nil : Transfer(done: uploadTotal - left, total: uploadTotal)
-        guard upload != status.upload else { return }
-        status.upload = upload
-        await publish()
-    }
-
-    /// Fetches what every device has: thumbnails first, then previews. A Mac
-    /// has the originals too.
-    private func downloadPictures() async throws {
-        var wanted: [(photo: String, blob: BlobReference)] = []
-        let entries = catalog.photos.values.sorted { ($0.photo.sortDate, $0.photo.id) > ($1.photo.sortDate, $1.photo.id) }
-        func want(_ names: (PhotoEntry) -> [String]) {
-            for entry in entries { for name in names(entry) { if let blob = entry.blobs[name], !engine.isOnDevice(blob) { wanted.append((entry.photo.id, blob)) } } }
-        }
-        want { $0.blobs.keys.filter { $0 == "thumb" || $0.hasPrefix("thumb.") } }
-        want { $0.blobs.keys.filter { $0 == "preview" || $0.hasPrefix("preview.") } }
-        if configuration.keepsOriginals { want { Array($0.blobs.keys) } }
-        for (count, next) in wanted.enumerated() where !engine.isOnDevice(next.blob) {
-            try Task.checkCancellation()
-            // One that isn't there yet comes with a later sync.
-            do { try await engine.download(next.blob) } catch is SyncError { continue }
-            if let entry = catalog.photos[next.photo] { catalog.photos[next.photo]?.photo.onDevice = onDevice(entry) }
-            if count % 20 == 19 { await publish() }
-        }
     }
 
     /// Erases photos that were in Recently Deleted for 30 days.
@@ -327,6 +342,8 @@ public actor SyncedLibrary: Library {
         case SyncError.contentLost: "The content of a photo on this device is damaged."
         case SyncError.inUse: "LocalGallery already has this library open."
         case SyncError.unreadableCopy: "The library on this device can’t be opened, because its key is missing."
+        case is CloudDataCleared: "LocalGallery’s data was deleted in iCloud. Your photos are still on this device."
+        case is CloudAccountChanged: "Another iCloud account is signed in on this device. Your library isn’t synced with it."
         case ObjectStoreError.unavailable(TestStore.offline): "Offline"
         case ObjectStoreError.unavailable(let reason): "The other devices can’t be reached: \(reason)"
         case let error as LibraryError: error.errorDescription ?? "Something went wrong."

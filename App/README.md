@@ -2,9 +2,11 @@
 
 One app for iPhone, iPad and Mac. Its library is in the app, encrypted, and syncs between your devices with [SyncKit](https://github.com/j23n/synckit). `Sources/` has the screens, and `../Kit` has everything below them.
 
-For now the devices don't meet in iCloud but in a folder on the Mac, `/Users/Shared/LocalGallery Test`. An app in a simulator can use it too, so one Mac is enough to try sync. **Only use copies of photos:** the keys of these test libraries are in a file next to them, and the format can still change.
+The devices meet in iCloud when the app is signed with your team. Otherwise they meet in a folder on the Mac, `/Users/Shared/LocalGallery Test`. An app in a simulator can use it too, so one Mac is enough to try sync.
 
-## Try it
+**Only use copies of photos.** The format can still change, and nobody outside has reviewed SyncKit. The keys of the test libraries are in a file next to them.
+
+## Try it without iCloud
 
 You need Xcode 26 or newer with an iOS simulator. In the repository's folder:
 
@@ -22,7 +24,29 @@ App/tools/run.sh reset          # deletes the test libraries
 
 Other conflicts to try: a different date or caption on each device, or a photo deleted on one and edited on the other.
 
-To work on the app, run `xcodegen` in `App/` and open `LocalGallery.xcodeproj`. The launch arguments are in `Sources/Library/Libraries.swift` and `Launch.swift`; `-library sample` opens drawn sample photos.
+## Try it with iCloud
+
+You need a paid Apple developer account, and two devices that are signed in to the same iCloud account.
+
+1. **Name your team.** Make the file `App/Signing.xcconfig` with the line `DEVELOPMENT_TEAM = ` and your team's ID, which is under *Membership details* on [developer.apple.com/account](https://developer.apple.com/account). Git ignores the file.
+2. **Run it on the Mac.** Run `xcodegen` in `App/`, open `LocalGallery.xcodeproj` and run the app on *My Mac*. The first time, Xcode registers the app and its iCloud container, `iCloud.com.j23n.localgallery`.
+3. **Run it on the iPhone.** Connect it, choose it in Xcode and run the app there too.
+4. **Start a library** on the Mac and add the iPhone, as in the test without iCloud.
+
+Then see that:
+
+- A favorite on one device shows on the other within a few seconds while both are open, or within a minute if the push is lost.
+- Two edits of one photo, made with both devices in airplane mode, become a question on both.
+- An original that's only in iCloud opens on the iPhone.
+- After you delete the app's data in the iPhone's iCloud settings, both devices ask before they upload it again.
+
+An app from Xcode uses the container's development environment. Apps from TestFlight and the App Store use another one, which is empty at first and needs the schema: deploy it in the [CloudKit Console](https://icloud.developer.apple.com) before the first TestFlight build.
+
+`run.sh` ignores the team, so its test libraries never get to iCloud.
+
+## Work on it
+
+Run `xcodegen` in `App/` and open `LocalGallery.xcodeproj`. The launch arguments are in `Sources/Library/Libraries.swift` and `Launch.swift`; `-library sample` opens drawn sample photos.
 
 ## Place names
 
@@ -38,6 +62,7 @@ Originals come out as they went in, with their Live Photo video and RAW file. An
 
 ## What's missing
 
-- Sync through iCloud. An app on a real iPhone is on its own until then.
+- Uploading while the app is closed. An iPhone sends large files only while it's open.
+- Freeing up space on a device whose photos are all in iCloud.
 - Tags and faces that the app finds itself, and memories.
 - Importing a library from Apple's Photos app.

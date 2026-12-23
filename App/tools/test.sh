@@ -17,7 +17,7 @@ mkdir -p build
 log="build/test-$1.log"
 # One compiler run for the whole target reports the errors of all files.
 if ! xcodebuild test -project LocalGallery.xcodeproj -scheme LocalGallery -destination "$destination" \
-    -derivedDataPath build/DerivedData SWIFT_COMPILATION_MODE=wholemodule >"$log" 2>&1; then
+    -derivedDataPath build/DerivedData SWIFT_COMPILATION_MODE=wholemodule DEVELOPMENT_TEAM= >"$log" 2>&1; then
     grep -E "error:|✘|failed" "$log" | sort -u | head -100 || true
     # Where the compiler was when it crashed.
     grep -E "^[0-9]+\.[[:space:]]" "$log" | cut -c1-400 | sort -u | head -20 || true

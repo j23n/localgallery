@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 /// Whatever fits the library's state: the first launch, or the library.
 struct RootView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         @Bindable var app = app
@@ -54,5 +55,8 @@ struct RootView: View {
         #endif
         .foregroundStyle(Design.ink)
         .task { await app.start() }
+        .onChange(of: scenePhase) {
+            if scenePhase == .active { Task { await app.sync() } }
+        }
     }
 }

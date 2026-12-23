@@ -180,6 +180,11 @@ final class LibraryModel {
         }
     }
 
+    /// Puts the library into iCloud again, after a `SyncStatus.Question`.
+    func startAgain() async {
+        do { try await library.startAgain() } catch { failure = error.localizedDescription }
+    }
+
     /// Copies photos into a folder that the person picked.
     func export(_ selection: ExportSelection, to folder: URL) {
         guard exporting == nil else { return }

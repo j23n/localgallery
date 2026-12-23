@@ -74,7 +74,7 @@ h3 { font-size: 22px; line-height: 1.2; }
 .hero > .bar { width: 100%; }
 .scene { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: 60% 100%; }
 .noise { opacity: 0; image-rendering: pixelated; }
-.hero:has(#p-service:checked) .noise { opacity: 1; }
+.hero:has(#p-icloud:checked) .noise { opacity: 1; }
 
 .pitch { width: 100%; max-width: 1256px; margin: 0 auto; padding: clamp(20px, 4vh, 56px) var(--gutter) 40px; }
 .pitch h1 { max-width: 12em; }

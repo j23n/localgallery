@@ -11,7 +11,7 @@ python3 -m http.server --directory site
 ## Keep it true
 
 - The page says what the app does today. When something under "Not in it yet" ships, change that list, "Before you add photos" and the privacy page.
-- The page is about encrypted sync through a service people choose, and about getting files back out. Where the app can't do that yet, the page says so: under the headline, in "Sync" and "Export", and under "Not in it yet". Change all of them together.
+- The page is about encrypted sync through iCloud, and about getting files back out. Where the app can't do that yet, the page says so: under the headline, in "Sync" and "Export", and under "Not in it yet". Change all of them together.
 - The pictures of the app are drawings of the design. When screenshots replace them, keep the file names and sizes, and drop the note under the first ones.
 - The photos and people are drawn too. Don't use real ones.
 

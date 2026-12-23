@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
   <title>LocalGallery: sync your photos through a cloud that can’t see them</title>
-  <meta name="description" content="A photo library for Mac, iPhone and iPad. End-to-end encrypted sync through a service you choose, and files you can always take back out.">
+  <meta name="description" content="A photo library for Mac, iPhone and iPad. End-to-end encrypted sync through your own iCloud, and files you can always take back out.">
   <meta name="theme-color" content="#1b4a78">
   <meta property="og:type" content="website">
   <meta property="og:title" content="LocalGallery: sync your photos through a cloud that can’t see them">
-  <meta property="og:description" content="A photo library for Mac, iPhone and iPad. End-to-end encrypted sync through a service you choose, and files you can always take back out.">
+  <meta property="og:description" content="A photo library for Mac, iPhone and iPad. End-to-end encrypted sync through your own iCloud, and files you can always take back out.">
   <meta property="og:url" content="https://j23n.github.io/localgallery/">
   <meta property="og:image" content="https://j23n.github.io/localgallery/images/share.png">
   <meta property="og:image:alt" content="A mountain lake that turns into encrypted noise halfway across">
@@ -39,18 +39,18 @@
 
     <div class="pitch">
       <h1>Sync your photos through a cloud that can’t see them</h1>
-      <p>A photo library for Mac, iPhone and iPad, built to sync your files end-to-end encrypted through iCloud or another service you choose, and to give them back whenever you like.</p>
+      <p>A photo library for Mac, iPhone and iPad, built to sync your files end-to-end encrypted through your own iCloud, and to give them back whenever you like.</p>
       <div class="actions">
         <a class="button" href="#try">Try it on your Mac</a>
         <a class="button quiet" href="https://github.com/j23n/localgallery">Follow it on GitHub</a>
       </div>
-      <p class="early">Early test version. Still to come: iCloud and other services, and exporting many photos at once.</p>
+      <p class="early">Early test version. Still to come: sync through iCloud, and exporting many photos at once.</p>
     </div>
 
     <fieldset class="places">
       <legend>One photo, seen from two places. Pick one.</legend>
       <label><input type="radio" name="place" id="p-device" checked><img src="images/lake-thumb.webp" alt="" width="56" height="56"><span><strong>On your devices</strong> The photo</span></label>
-      <label><input type="radio" name="place" id="p-service"><img src="images/encrypted.png" alt="" width="56" height="56"><span><strong>At your sync service</strong> Only noise</span></label>
+      <label><input type="radio" name="place" id="p-icloud"><img src="images/encrypted.png" alt="" width="56" height="56"><span><strong>In iCloud</strong> Only noise</span></label>
     </fieldset>
   </div>
 
@@ -58,19 +58,19 @@
     <section class="sync" id="sync">
       <div class="wrap">
         <div class="head">
-          <h2>Bring your own cloud</h2>
-          <p>LocalGallery is made to sync through a service you already use, such as iCloud. Photos are encrypted before they leave your device, and only your devices can open them.</p>
+          <h2>Encrypted before it reaches iCloud</h2>
+          <p>LocalGallery is made to sync through the iCloud storage you already have. Photos are encrypted before they leave your device, and only your devices can open them.</p>
         </div>
         <div class="join">
           <dl class="facts">
-            <div><dt>The service sees noise</dt><dd>It can tell how much you store and when, but not what’s in it.</dd></div>
+            <div><dt>iCloud holds noise</dt><dd>Apple can tell how much you store and when, but not what’s in it.</dd></div>
             <div><dt>No account with us</dt><dd>There’s nothing to sign up for, and we don’t run a server that holds your photos.</dd></div>
             <div><dt>You let devices in</dt><dd>A new device needs a code from one you already use. Both show a number, and you approve it if they match.</dd></div>
             <div><dt>A way back</dt><dd>If you lose every device, the recovery code you saved opens your library again.</dd></div>
           </dl>
           <div class="phone"><img src="images/phone-add-device-390.webp" srcset="images/phone-add-device-390.webp 390w, images/phone-add-device-780.webp 780w" sizes="280px" width="390" height="844" loading="lazy" alt="Adding a Mac to the library on an iPhone, which asks whether the Mac shows the same number"></div>
         </div>
-        <p class="note"><strong>Not built yet:</strong> iCloud and other services. For now, test devices sync through a folder on one Mac, encrypted the same way.</p>
+        <p class="note"><strong>Not built yet:</strong> sync through iCloud. For now, test devices sync through a folder on one Mac, encrypted the same way.</p>
       </div>
     </section>
 
@@ -185,7 +185,7 @@ App/tools/run.sh ipad      <span># in a simulator</span></code></pre>
         <div>
           <h3>Not in it yet</h3>
           <ul>
-            <li><strong>Sync through iCloud or another service.</strong> Test devices meet in a folder on one Mac, so a real iPhone or iPad is on its own.</li>
+            <li><strong>Sync through iCloud.</strong> Test devices meet in a folder on one Mac, so a real iPhone or iPad is on its own.</li>
             <li><strong>Exporting</strong> several photos, an album or the whole library at once.</li>
             <li><strong>Moving in from Apple Photos</strong> with your albums and edits.</li>
             <li><strong>Tags and faces</strong> that the app finds itself.</li>

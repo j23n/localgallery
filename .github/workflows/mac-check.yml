@@ -31,6 +31,7 @@ jobs:
 
       - name: Pick the newest Xcode 26
         run: |
+          ls -d /Applications/Xcode*
           app=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
           sudo xcode-select -s "$app"
           xcodebuild -version
@@ -56,7 +57,8 @@ jobs:
           cd App
           xcodebuild build-for-testing -project LocalGallery.xcodeproj -scheme LocalGallery -destination "generic/platform=macOS" \
             -derivedDataPath build/DerivedData SWIFT_COMPILATION_MODE=wholemodule >mac.log 2>&1 || {
-              grep "error:" mac.log | sort -u | head -100; tail -30 mac.log; exit 1; }
+              grep "error:" mac.log | sort -u | head -100; grep -E "^[0-9]+\.[[:space:]]" mac.log | cut -c1-600 | sort -u | head -20
+              echo ---; tail -30 mac.log; exit 1; }
           grep "warning:" mac.log | sort -u | head -40 || true
 
       - name: Test on the Mac
@@ -70,6 +72,17 @@ jobs:
       - name: Take screenshots
         if: ${{ !cancelled() }}
         run: /bin/bash App/tools/screenshots.sh
+
+      # Small ones in the log, for whoever can read only that.
+      - name: Print the screenshots
+        if: ${{ !cancelled() }}
+        run: |
+          cd App/build/screenshots
+          for picture in *.png; do
+            sips -s format jpeg -s formatOptions 50 -Z 900 "$picture" --out small.jpg >/dev/null
+            echo "PICTURE $picture $(base64 -i small.jpg | tr -d '\n')"
+          done
+          head -c 3000 mac-*.log || true
 
       - name: Upload screenshots
         if: ${{ !cancelled() }}

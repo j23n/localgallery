@@ -7,6 +7,7 @@ import ImageIO
 import SyncKit
 import Testing
 import UniformTypeIdentifiers
+import Vision
 
 /// What only a Mac or an iPhone has.
 @Suite struct SystemTests {
@@ -40,6 +41,21 @@ import UniformTypeIdentifiers
             #expect(image.height == height)
         }
     }
+
+    /// A label that Apple renamed would find nothing anymore.
+    @Test func theClassifierHasEveryLabel() {
+        let known = Set(ClassifyImageRequest().supportedIdentifiers)
+        #expect(TagNames.names.keys.filter { !known.contains($0) }.sorted() == [])
+    }
+
+    /// The simulator can't run the classifier.
+    #if !targetEnvironment(simulator)
+    @Test func aBlankPictureHasNoAnimals() async throws {
+        let facts = try await SystemMediaReader().read(photo())
+        let tags = try await TagNames.tags(for: SystemTagger().labels(in: facts.preview))
+        #expect(!tags.contains { $0.hasPrefix("Animals/") })
+    }
+    #endif
 
     @Test func keepsSecrets() throws {
         let secrets = KeychainSecrets(service: "com.j23n.localgallery.test." + UUID().uuidString)

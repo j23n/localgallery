@@ -29,6 +29,8 @@ public struct Photo: Identifiable, Hashable, Sendable {
     /// When it went to Recently Deleted.
     public var trashed: Date?
     public var tags: [String]
+    /// Those of `tags` that the app found and nobody confirmed.
+    public var foundTags: Set<String>
     /// The people in it, whether or not a face of theirs is marked.
     public var people: [EntityID]
     public var faces: [Face]
@@ -50,7 +52,7 @@ public struct Photo: Identifiable, Hashable, Sendable {
         id: EntityID, name: String, kind: Kind = .image, width: Int, height: Int, duration: Double? = nil,
         camera: String? = nil, originalBytes: Int64 = 0, added: Date, taken: CaptureDate? = nil, place: Place? = nil,
         caption: String = "", isFavorite: Bool = false, isHidden: Bool = false, trashed: Date? = nil,
-        tags: [String] = [], people: [EntityID] = [], faces: [Face] = [], edits: [PhotoEdit] = [], shownEdit: EditID? = nil,
+        tags: [String] = [], foundTags: Set<String> = [], people: [EntityID] = [], faces: [Face] = [], edits: [PhotoEdit] = [], shownEdit: EditID? = nil,
         burst: String? = nil, isPick: Bool = true, isLive: Bool = false, hasRaw: Bool = false,
         onDevice: PictureSizes = .all
     ) {
@@ -70,6 +72,7 @@ public struct Photo: Identifiable, Hashable, Sendable {
         self.isHidden = isHidden
         self.trashed = trashed
         self.tags = tags
+        self.foundTags = foundTags
         self.people = people
         self.faces = faces
         self.edits = edits

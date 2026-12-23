@@ -72,9 +72,14 @@ extension Photo {
         Photo(
             id: id, name: name, kind: kind, width: width, height: height, duration: duration, camera: camera,
             originalBytes: originalBytes, added: added, taken: taken, place: place, caption: caption,
-            isFavorite: isFavorite, isHidden: isHidden, trashed: trashed, tags: tags, people: people, faces: faces,
-            edits: edits, shownEdit: shownEdit, burst: burst, isPick: isPick, isLive: isLive, hasRaw: hasRaw, onDevice: onDevice)
+            isFavorite: isFavorite, isHidden: isHidden, trashed: trashed, tags: tags, foundTags: foundTags,
+            people: people, faces: faces,
+            edits: edits, shownEdit: shownEdit, burst: burst, isPick: isPick, isLive: isLive, hasRaw: hasRaw,
+            onDevice: onDevice)
     }
+
+    /// Whether it has the tag or one below it, such as `Nature/Lake` for `Nature`.
+    public func hasTag(_ tag: String) -> Bool { tags.contains { $0 == tag || $0.hasPrefix(tag + "/") } }
 
     /// Whether a search finds it by its name, caption, tags, people or place. Each word has to be somewhere.
     public func matches(
@@ -82,9 +87,13 @@ extension Photo {
     ) -> Bool {
         let words = query.split(whereSeparator: \.isWhitespace)
         guard !words.isEmpty else { return true }
-        let texts = [name, caption] + tags + people.compactMap { names[$0] } + [place.flatMap(placeName)].compactMap { $0 }
+        let texts = [name, caption] + people.compactMap { names[$0] } + [place.flatMap(placeName)].compactMap { $0 }
+        // Only from the start of a word, or `car` would find every scarf.
+        let tagWords = tags.flatMap { $0.split { $0 == "/" || $0.isWhitespace } }
+        let options: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive]
         return words.allSatisfy { word in
-            texts.contains { $0.range(of: word, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
+            texts.contains { $0.range(of: word, options: options) != nil }
+                || tagWords.contains { $0.range(of: word, options: options.union(.anchored)) != nil }
         }
     }
 }

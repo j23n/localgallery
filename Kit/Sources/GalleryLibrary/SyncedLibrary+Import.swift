@@ -44,6 +44,7 @@ extension SyncedLibrary {
             }
         }
         await wake()
+        await startTagging()
     }
 
     private nonisolated func bringIn(_ item: ImportItem) async throws -> Outcome {
@@ -58,6 +59,8 @@ extension SyncedLibrary {
         let hash = try Self.hash(of: item.original)
         guard let id = try await freeID(hash) else { return .known }
         let facts = try await configuration.reader.read(item.original)
+        // The photo comes in all the same. The library looks at it again later.
+        let found = try? await tags(in: facts.preview)
         // Thumbnails go up before what takes longer. The fields come last: a
         // photo without them isn't complete, and importing it again goes on.
         try await engine.attach(facts.thumb, to: id, as: "thumb")
@@ -81,6 +84,7 @@ extension SyncedLibrary {
             try document.set("place", facts.place?.text)
             try document.set("caption", sidecar.caption ?? facts.caption)
             for tag in sidecar.tags { try document.put(tag, in: "tags", Mark.me) }
+            if let found { try Tags.note(found, in: document) }
             for person in people { try document.put(person, in: "people", StoredPerson(person: person, by: Mark.me).text()) }
             try document.put("hash", hash)
         }

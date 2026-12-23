@@ -1,4 +1,5 @@
 import GalleryModel
+import GalleryWidgets
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -65,6 +66,9 @@ struct RootView: View {
         #endif
         .foregroundStyle(Design.ink)
         .task { await app.start() }
+        .onOpenURL { url in app.link = WidgetLink(url) }
+        // A click on a widget goes to a window that's open.
+        .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
         .onChange(of: scenePhase) {
             if scenePhase == .active { Task { await app.sync() } }
         }

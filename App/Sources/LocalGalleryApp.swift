@@ -1,3 +1,4 @@
+import GalleryMemories
 import GalleryModel
 import SwiftUI
 
@@ -53,6 +54,15 @@ struct LocalGalleryApp: App {
             // It opens only when it's asked for, and not from the Window menu.
             .defaultLaunchBehavior(.suppressed)
             .restorationBehavior(.disabled)
+            .commandsRemoved()
+
+            WindowGroup("Memory", id: SlideshowView.window, for: Memory.ID.self) { $memory in
+                if let memory, let library = app.library { SlideshowView(id: memory).environment(library) }
+            }
+            .windowStyle(.hiddenTitleBar)
+            .defaultSize(width: 1120, height: 760)
+            .restorationBehavior(.disabled)
+            // Or the File menu would offer an empty one.
             .commandsRemoved()
 
             Settings {

@@ -26,7 +26,9 @@ public actor SyncedLibrary: Library {
     private var syncFailure: String?
     var transferFailures = TransferFailures()
     private var isSubscribed = false
-    let uploads = Repeating(), downloads = Repeating()
+    let uploads = Repeating(), downloads = Repeating(), tagging = Repeating()
+    /// Photos that the tagger failed on, until the app starts again.
+    var untaggable: Set<String> = []
     /// How many syncs have ended, whether they worked or not.
     private var syncs = 0
     /// What there was to upload when the upload began.
@@ -112,6 +114,7 @@ public actor SyncedLibrary: Library {
             sum + entry.blobs.values.filter(engine.isOnDevice).reduce(0) { $0 + Int64($1.size) }
         }
         state.sync = status
+        state.tagging = Tagging(isOn: catalog.library.findsTags, waiting: untagged().count)
         broadcast.send(state)
     }
 
@@ -239,6 +242,7 @@ public actor SyncedLibrary: Library {
             while !Task.isCancelled {
                 try? await self?.syncDocuments()
                 await self?.startTransfers()
+                await self?.startTagging()
                 if let nap = await self?.nap(interval) { try? await nap.value } else if self == nil { return }
             }
         }
@@ -276,6 +280,7 @@ public actor SyncedLibrary: Library {
         loop = nil
         await uploads.stop()
         await downloads.stop()
+        await tagging.stop()
         try? FileManager.default.removeItem(at: temporary)
     }
 

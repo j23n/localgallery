@@ -99,8 +99,18 @@ private struct PhotoDetails: View {
             Section("Tags") {
                 ForEach(photo.tags, id: \.self) { tag in
                     HStack {
-                        Text(tag.replacing("/", with: " › "))
+                        let isFound = photo.foundTags.contains(tag)
+                        let name = tag.replacing("/", with: " › ")
+                        Text(name)
+                            .foregroundStyle(isFound ? Design.ink2 : Design.ink)
+                            .accessibilityLabel(isFound ? "\(name), found by LocalGallery" : name)
                         Spacer()
+                        if isFound {
+                            Image(systemName: "sparkles")
+                                .foregroundStyle(Design.ink2)
+                                .help("LocalGallery found this tag. Remove it if it’s wrong, and it won’t come back.")
+                                .accessibilityHidden(true)
+                        }
                         Button("Remove \(tag)", systemImage: "xmark") { library.send(.removeTag([photo.id], tag)) }
                             .labelStyle(.iconOnly)
                             .buttonStyle(.borderless)

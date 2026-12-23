@@ -54,6 +54,13 @@ enum Libraries {
         return nil
     }
 
+    /// Where the widgets get their photos from. They show the main library, or
+    /// in a build without a team the sample photos too.
+    static func widgets(for opener: any LibraryOpener) -> WidgetPlace? {
+        guard profile == "main", opener is SyncedLibraryOpener || WidgetPlace.isTest else { return nil }
+        return .current
+    }
+
     /// Whether the devices meet in iCloud.
     static var usesCloud: Bool { container != nil && store == nil }
 
@@ -73,7 +80,8 @@ enum Libraries {
         return .cloud(
             container: container, profile: profile,
             home: .applicationSupportDirectory.appending(path: "LocalGallery", directoryHint: .isDirectory),
-            deviceName: deviceName, deviceKind: deviceKind, reader: SystemMediaReader(), renderer: Renderer.jpeg)
+            deviceName: deviceName, deviceKind: deviceKind, reader: SystemMediaReader(), renderer: Renderer.jpeg,
+            tagger: SystemTagger())
     }
 
     /// For the button on the first launch.
@@ -91,7 +99,7 @@ enum Libraries {
         #endif
         return .test(
             profile: profile, home: home, store: store ?? shared, connection: connection, deviceName: deviceName,
-            deviceKind: deviceKind, reader: SystemMediaReader(), renderer: Renderer.jpeg)
+            deviceKind: deviceKind, reader: SystemMediaReader(), renderer: Renderer.jpeg, tagger: SystemTagger())
     }
 
     private static var deviceName: String {

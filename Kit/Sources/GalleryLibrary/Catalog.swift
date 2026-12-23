@@ -18,6 +18,10 @@ struct Catalog: Sendable {
             var photo = entry.photo
             photo.faces = entry.people.shown { roots[$0] }
             photo.people = entry.people.all { roots[$0] }.sorted()
+            if !library.findsTags {
+                photo.tags.removeAll(where: photo.foundTags.contains)
+                photo.foundTags = []
+            }
             for index in photo.edits.indices { if let writer = entry.editors[photo.edits[index].id] { photo.edits[index].author = author(writer) } }
             return photo
         }.sorted { ($0.sortDate, $0.id) > ($1.sortDate, $1.id) }
@@ -35,6 +39,7 @@ struct Catalog: Sendable {
             person.cover = nil
             return person
         }.sorted { ($0.name, $0.id) < ($1.name, $1.id) }
+        state.hiddenMemories = library.hiddenMemories
         state.reviews = reviews(living, author: author)
         return state
     }

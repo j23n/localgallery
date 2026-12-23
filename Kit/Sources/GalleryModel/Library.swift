@@ -201,9 +201,22 @@ public enum LibraryChange: Hashable, Sendable {
     case removeFromAlbum(EntityID, [EntityID])
     case setAlbumCover(EntityID, EntityID)
 
+    /// Says that a person is on photos, without marking a face.
+    case addPerson([EntityID], PersonChoice)
+    /// Takes a person off a photo. Their faces there lose the name.
+    case removePerson(EntityID, EntityID)
+    /// Marks a face on a photo. The person's app picks its ID with `Face.newID()`.
+    case addFace(EntityID, id: String, FaceArea, PersonChoice)
+    case nameFace(EntityID, face: String, PersonChoice)
+    /// Says that a face isn't the person whose name it has.
+    case unnameFace(EntityID, face: String)
+    case removeFace(EntityID, face: String)
+
     case renamePerson(EntityID, String)
     case setPersonHidden(EntityID, Bool)
     case setPersonFeatured(EntityID, Bool)
+    /// Shows a person with their face on this photo.
+    case setPersonCover(EntityID, EntityID)
     case mergePeople(into: EntityID, from: EntityID)
 
     case answer(reviewID: String, ReviewAnswer)

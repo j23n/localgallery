@@ -68,6 +68,19 @@ private func state(of library: SampleLibrary) async throws -> LibraryState {
     #expect(after.photos.filter { $0.people.contains("person:jonas") }.count == 2)
 }
 
+@Test func namingAFacePutsItsPersonOnThePhoto() async throws {
+    let library = filled(), ada = "person:ada"
+    try await library.perform(.nameFace("photo:p1", face: "face", .known(ada)))
+    #expect(try await state(of: library).photos.first { $0.id == "photo:p1" }?.people == [ada])
+    try await library.perform(.removePerson("photo:p1", ada))
+    let photo = try #require(await state(of: library).photos.first { $0.id == "photo:p1" })
+    #expect(photo.people.isEmpty && photo.faces.map(\.person) == [nil])
+    try await library.perform(.addFace("photo:lake", id: "new", FaceArea(x: 0, y: 0, width: 0.1, height: 0.1), .new(id: "person:new", name: "Nia")))
+    let after = try await state(of: library)
+    #expect(after.people.contains { $0.name == "Nia" })
+    #expect(after.photos.first { $0.id == "photo:lake" }?.people == ["person:new"])
+}
+
 @Test func deletedPhotosStayUntilErased() async throws {
     let library = filled()
     try await library.perform(.trash(["photo:lake"]))

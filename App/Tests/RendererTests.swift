@@ -90,3 +90,29 @@ private func draw(_ steps: EditSteps, of image: CIImage = halves, longestSide: I
     let bitmap = try #require(Bitmap.decode(data, longestSide: 100))
     #expect(bitmap.image.width == 20 && bitmap.image.height == 10)
 }
+
+/// The renderer draws a green square where the frame says the face is.
+@Test(arguments: [
+    EditSteps(), EditSteps(angle: .init(turns: 1)), EditSteps(angle: .init(turns: 3, degrees: 12)),
+    EditSteps(angle: .init(degrees: -20)), EditSteps(crop: .init(x: 0.1, y: 0.05, width: 0.6, height: 0.7)),
+    EditSteps(angle: .init(turns: 2, degrees: 8), crop: .init(x: 0.3, y: 0.3, width: 0.7, height: 0.65)),
+])
+func theFrameFindsAFaceInAnEditedPicture(steps: EditSteps) throws {
+    let back = CIImage(color: .black).cropped(to: CGRect(x: 0, y: 0, width: 300, height: 200))
+    // From the bottom in Core Image, from the top in an area.
+    let mark = CIImage(color: CIColor(red: 0, green: 1, blue: 0)).cropped(
+        to: CGRect(x: 90, y: 110, width: 30, height: 30))
+    let face = FaceArea(x: 0.3, y: 0.3, width: 0.1, height: 0.15)
+    let result = try draw(steps, of: mark.composited(over: back))
+    let frame = PictureFrame(width: 300, height: 200, steps: steps)
+    #expect(abs(frame.aspect - Double(result.image.width) / Double(result.image.height)) < 0.03)
+    let area = try #require(frame.shown(face))
+    func green(_ x: Double, _ y: Double) throws -> Int {
+        try pixel(result, Int(x * Double(result.image.width)), Int(y * Double(result.image.height))).green
+    }
+    #expect(try green(area.midX, area.midY) > 200)
+    // Just outside, on all four sides. A straightened square reaches a little further.
+    for (x, y) in [(-0.8, 0.0), (0.8, 0.0), (0.0, -0.8), (0.0, 0.8)] {
+        #expect(try green(area.midX + x * area.width, area.midY + y * area.height) < 60)
+    }
+}

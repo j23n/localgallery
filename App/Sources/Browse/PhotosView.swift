@@ -3,6 +3,7 @@ import SwiftUI
 
 /// All photos by month.
 struct PhotosView: View {
+    @Environment(\.horizontalSizeClass) private var width
     @Environment(AppModel.self) private var app
     @Environment(LibraryModel.self) private var library
     @State private var selection: Set<EntityID>?
@@ -16,12 +17,15 @@ struct PhotosView: View {
             if library.isLoaded, library.index.grid.isEmpty { EmptyLibrary() }
         }
         .navigationTitle("Photos")
+        .navigationSubtitle(Words.months(library.index.months.filter { !$0.photos.isEmpty }))
         .toolbar {
             ToolbarItem {
                 AddPhotosMenu()
             }
         }
         .selecting($selection, in: .all)
+        // A wide window has it in Collections, and Select needs the room.
+        .syncButton(isShown: width == .compact)
     }
 }
 
@@ -85,6 +89,13 @@ struct SourceView: View {
 }
 
 struct SearchView: View {
+    #if os(iOS)
+        // By itself, iOS 27 shows no field in the search tab.
+        private static let fieldPlacement = SearchFieldPlacement.navigationBarDrawer(displayMode: .always)
+    #else
+        private static let fieldPlacement = SearchFieldPlacement.automatic
+    #endif
+
     @Environment(LibraryModel.self) private var library
     @State private var text = ""
     @State private var selection: Set<EntityID>?
@@ -105,7 +116,7 @@ struct SearchView: View {
             }
         }
         .navigationTitle("Search")
-        .searchable(text: $text, prompt: "Files, people, captions, tags")
+        .searchable(text: $text, placement: Self.fieldPlacement, prompt: "Files, people, captions, tags")
         .selecting($selection, in: .search(query))
     }
 }

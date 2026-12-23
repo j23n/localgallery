@@ -10,11 +10,20 @@ struct AlbumsView: View {
 
     var body: some View {
         let albums = library.state.albums(in: folder)
-        List(albums) { album in
-            NavigationLink(value: Route.album(album.id)) { AlbumRow(album: album) }
-                .listRowBackground(Design.card)
-                .contextMenu { AlbumActions(album: album) }
+        let single = albums.filter { $0.kind == .album }
+        List {
+            // Every folder is a card with what's in it.
+            ForEach(albums.filter { $0.kind == .folder }) { folder in
+                Section {
+                    row(folder)
+                    ForEach(library.state.albums(in: folder.id)) { row($0).padding(.leading, 18) }
+                }
+            }
+            if !single.isEmpty { Section { ForEach(single) { row($0) } } }
         }
+        #if os(iOS)
+            .listSectionSpacing(12)
+        #endif
         .scrollContentBackground(.hidden)
         .background(Design.background)
         .overlay {
@@ -45,6 +54,13 @@ struct AlbumsView: View {
             Button("Cancel", role: .cancel) { name = "" }
             Button("Make") { make(making ?? .album) }
         }
+        .syncButton(isShown: folder == nil)
+    }
+
+    private func row(_ album: Album) -> some View {
+        NavigationLink(value: Route.album(album.id)) { AlbumRow(album: album) }
+            .listRowBackground(Design.card)
+            .contextMenu { AlbumActions(album: album) }
     }
 
     private func make(_ kind: Album.Kind) {

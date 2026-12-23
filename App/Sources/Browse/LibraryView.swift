@@ -5,6 +5,7 @@ import SwiftUI
 enum Route: Hashable {
     case photo(EntityID, PhotoSource)
     case album(EntityID)
+    case albums
     case person(EntityID)
     case people
     case grid(PhotoSource)
@@ -33,12 +34,15 @@ struct LibraryView: View {
                     Screens { AlbumsView(folder: nil) }
                 }
             }
-            Tab("Collections", systemImage: "rectangle.stack", value: Section.collections) {
-                Screens { CollectionsView() }
-            }
-            Tab("Photos", systemImage: "photo.on.rectangle", value: Section.photos) {
-                Screens { PhotosView() }
-            }
+            // The same order in every width: an iPad's window that gets narrow
+            // goes blank when its tabs change places.
+            #if os(macOS)
+                photosTab
+                collectionsTab
+            #else
+                collectionsTab
+                photosTab
+            #endif
             Tab("Search", systemImage: "magnifyingglass", value: Section.search, role: .search) {
                 Screens { SearchView() }
             }
@@ -48,6 +52,7 @@ struct LibraryView: View {
             }
         }
         .tabViewStyle(.sidebarAdaptable)
+        .tabViewSidebarBottomBar { SidebarSync() }
         .overlay(alignment: .bottom) { ImportBanner() }
         .alert(
             "That didn’t work",
@@ -63,6 +68,18 @@ struct LibraryView: View {
         }
         .modifier(RenameAlert())
         .modifier(QuestionAlert())
+    }
+
+    private var collectionsTab: some TabContent<Section> {
+        Tab("Collections", systemImage: "rectangle.stack", value: Section.collections) {
+            Screens { CollectionsView() }
+        }
+    }
+
+    private var photosTab: some TabContent<Section> {
+        Tab("Photos", systemImage: "photo.on.rectangle", value: Section.photos) {
+            Screens { PhotosView() }
+        }
     }
 
     // In parts, because Xcode 26's compiler crashes on one list of tabs inside
@@ -93,6 +110,7 @@ struct LibraryView: View {
                 Tab(album.name, systemImage: "photo.stack", value: Section.album(album.id)) {
                     Screens { AlbumView(id: album.id) }
                 }
+                .badge(library.photos(in: .album(album.id)).count)
             }
         }
     }
@@ -132,6 +150,7 @@ struct Screens<Content: View>: View {
                 switch route {
                 case .photo(let id, let source): PhotoView(first: id, source: source)
                 case .album(let id): AlbumView(id: id)
+                case .albums: AlbumsView(folder: nil)
                 case .person(let id): SourceView(source: .person(id))
                 case .people: PeopleView()
                 case .grid(let source): SourceView(source: source)
@@ -140,6 +159,37 @@ struct Screens<Content: View>: View {
                 case .sync: SyncView()
                 }
             }
+        }
+    }
+}
+
+/// At the bottom of the sidebar: when it last synced, and how much there is.
+private struct SidebarSync: View {
+    @Environment(LibraryModel.self) private var library
+
+    var body: some View {
+        #if os(macOS)
+            SettingsLink { texts }.buttonStyle(.plain)
+        #else
+            texts
+        #endif
+    }
+
+    private var texts: some View {
+        TimelineView(.everyMinute) { _ in
+            // The sidebar would show only the icon of a label.
+            HStack(spacing: 10) {
+                Image(systemName: Words.symbol(library.state.sync.phase)).foregroundStyle(Design.accentText)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(Words.sync(library.state.sync))
+                    Text("\(Words.photos(library.index.grid.count)), \(Words.bytes(library.state.sync.libraryBytes))")
+                }
+            }
+            .font(.caption)
+            .foregroundStyle(Design.ink2)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(12)
+            .contentShape(.rect)
         }
     }
 }

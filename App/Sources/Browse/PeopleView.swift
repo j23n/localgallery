@@ -7,7 +7,7 @@ struct PeopleView: View {
     var body: some View {
         let people = library.visiblePeople
         ScrollView {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 104), spacing: 16)], spacing: 20) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 104), spacing: 12)], spacing: 12) {
                 ForEach(people) { person in
                     NavigationLink(value: Route.person(person.id)) { PersonCard(person: person) }
                 }
@@ -39,26 +39,34 @@ struct PersonCard: View {
     let person: Person
 
     var body: some View {
-        VStack(spacing: 6) {
-            PersonPicture(person: person)
-            HStack(spacing: 4) {
-                Text(person.name).font(.subheadline.weight(.semibold)).lineLimit(1)
-                if person.isFeatured {
-                    Image(systemName: "star.fill").font(.caption2).foregroundStyle(Design.accentText)
-                        .accessibilityLabel("Featured")
+        PersonPicture(person: person, isRound: false)
+            .overlay(alignment: .bottomLeading) {
+                VStack(alignment: .leading, spacing: 1) {
+                    HStack(spacing: 4) {
+                        Text(person.name).font(.subheadline.weight(.semibold)).lineLimit(1)
+                        if person.isFeatured {
+                            Image(systemName: "star.fill").font(.caption2).accessibilityLabel("Featured")
+                        }
+                    }
+                    Text(Words.photos(library.index.photosOfPerson[person.id]?.count ?? 0)).font(.caption)
                 }
+                .foregroundStyle(.white)
+                .padding(10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(
+                    LinearGradient(colors: [.clear, .black.opacity(0.65)], startPoint: .top, endPoint: .bottom))
             }
-            Text(Words.photos(library.index.photosOfPerson[person.id]?.count ?? 0))
-                .font(.caption).foregroundStyle(Design.ink2)
-        }
-        .contentShape(.rect)
-        .contextMenu { PersonActions(person: person) }
+            .clipShape(.rect(cornerRadius: 14))
+            .contentShape(.rect(cornerRadius: 14))
+            .accessibilityElement(children: .combine)
+            .contextMenu { PersonActions(person: person) }
     }
 }
 
 struct PersonPicture: View {
     @Environment(LibraryModel.self) private var library
     let person: Person
+    var isRound = true
 
     var body: some View {
         Color.clear
@@ -70,7 +78,7 @@ struct PersonPicture: View {
                     Design.grouped.overlay { Image(systemName: "person").foregroundStyle(Design.ink3) }
                 }
             }
-            .clipShape(.circle)
+            .clipShape(isRound ? AnyShape(.circle) : AnyShape(.rect))
     }
 }
 

@@ -4,7 +4,6 @@ import SwiftUI
 /// The start page: what needs an answer, people, albums, and the rest.
 struct CollectionsView: View {
     @Environment(LibraryModel.self) private var library
-    @State private var showsSync = false
 
     var body: some View {
         ScrollView {
@@ -26,8 +25,9 @@ struct CollectionsView: View {
                         }
                     }
                 }
-                if !albums.isEmpty {
-                    row("Albums", link: nil) {
+                if !library.state.photos.isEmpty || !library.state.albums.isEmpty {
+                    // The way to new albums and to folders in a wide window.
+                    row("Albums", link: .albums) {
                         ForEach(albums) { album in
                             NavigationLink(value: Route.album(album.id)) { AlbumCard(album: album) }
                                 .frame(width: 168)
@@ -41,19 +41,7 @@ struct CollectionsView: View {
         }
         .background(Design.background)
         .navigationTitle("Collections")
-        #if os(iOS)
-            .toolbar {
-                ToolbarItem {
-                    Button("Sync and Devices", systemImage: "gearshape") { showsSync = true }
-                }
-            }
-        #endif
-        .sheet(isPresented: $showsSync) {
-            NavigationStack {
-                SyncView()
-                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { showsSync = false } } }
-            }
-        }
+        .syncButton()
     }
 
     private var recent: [PhotoMonth] { Array(library.index.months.filter { !$0.photos.isEmpty }.prefix(8)) }
@@ -99,7 +87,7 @@ struct CollectionsView: View {
                 LazyHStack(alignment: .top, spacing: 12) { content() }
                     .padding(.horizontal, 16)
             }
-            .scrollIndicators(.hidden)
+            .scrollIndicators(.never)
         }
     }
 

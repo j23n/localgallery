@@ -18,6 +18,32 @@ enum Words {
         return date.formatted(style)
     }
 
+    /// Such as "August to December 2026", for months that start with the newest.
+    static func months(_ months: [PhotoMonth]) -> String {
+        guard let new = months.first, let old = months.last else { return "" }
+        guard new.id != old.id else { return month(new) }
+        let start = month(old)
+        // The year once is enough when it's the same.
+        return "\(old.year == new.year ? start.replacing(" \(old.year)", with: "") : start) to \(month(new))"
+    }
+
+    static func sync(_ sync: SyncStatus) -> String {
+        switch sync.phase {
+        case .off: "Only on this device"
+        case .syncing: "Syncing"
+        case .failed: "Not synced"
+        case .idle: sync.lastSync.map { "Synced \($0.formatted(.relative(presentation: .named)))" } ?? "Up to date"
+        }
+    }
+
+    static func symbol(_ phase: SyncStatus.Phase) -> String {
+        switch phase {
+        case .off, .idle: "checkmark"
+        case .syncing: "arrow.triangle.2.circlepath"
+        case .failed: "exclamationmark.triangle"
+        }
+    }
+
     /// The date and time on the clock where the photo was taken.
     static func taken(_ taken: CaptureDate) -> String {
         var style = Date.FormatStyle(date: .long, time: .shortened)
@@ -44,7 +70,7 @@ enum Words {
         return "\(place.latitude.formatted(style)), \(place.longitude.formatted(style))"
     }
 
-    /// Such as "Crop, light and color".
+    /// Such as "Crop, light, color".
     static func steps(_ edit: PhotoEdit) -> String {
         guard let steps = edit.steps else { return "Finished picture" }
         let names = steps.names.map { name in
@@ -56,7 +82,7 @@ enum Words {
             case .mono: "black and white"
             }
         }
-        return names.isEmpty ? "No changes" : capitalized(names.formatted(.list(type: .and)))
+        return names.isEmpty ? "No changes" : capitalized(names.joined(separator: ", "))
     }
 
     static func capitalized(_ text: String) -> String { text.prefix(1).uppercased() + text.dropFirst() }

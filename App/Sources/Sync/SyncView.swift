@@ -225,3 +225,35 @@ struct AddDeviceView: View {
         }
     }
 }
+
+extension View {
+    /// The button for sync and devices. The Mac has them in its settings.
+    func syncButton(isShown: Bool = true) -> some View { modifier(SyncButton(isShown: isShown)) }
+}
+
+private struct SyncButton: ViewModifier {
+    let isShown: Bool
+    @State private var showsSync = false
+
+    func body(content: Content) -> some View {
+        #if os(iOS)
+            content
+                .toolbar {
+                    if isShown {
+                        ToolbarItem {
+                            Button("Sync and Devices", systemImage: "gearshape") { showsSync = true }
+                        }
+                    }
+                }
+                .sheet(isPresented: $showsSync) {
+                    NavigationStack {
+                        SyncView().toolbar {
+                            ToolbarItem(placement: .confirmationAction) { Button("Done") { showsSync = false } }
+                        }
+                    }
+                }
+        #else
+            content
+        #endif
+    }
+}

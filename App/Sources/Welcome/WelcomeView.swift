@@ -249,12 +249,16 @@ private struct CodeField: View {
     }
 }
 
-/// The number both devices show.
+/// The number both devices show, such as 482 913.
 struct NumberView: View {
     let number: String
 
+    private var grouped: String {
+        number.count == 6 ? "\(number.prefix(3)) \(number.suffix(3))" : number
+    }
+
     var body: some View {
-        Text(number)
+        Text(grouped)
             .font(.system(size: 46, weight: .semibold))
             .monospacedDigit()
             .minimumScaleFactor(0.5)

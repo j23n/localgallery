@@ -6,14 +6,8 @@ import SyncKit
 extension SyncedLibrary {
     /// Works out the notices after a sync that worked.
     func note(_ report: SyncReport) async {
-        let now = configuration.now(), day: TimeInterval = 86400
+        let day: TimeInterval = 86400
         var since: [String: Date] = [:]
-        /// Whether something has been there for so long.
-        func lasts(_ key: String, _ time: TimeInterval) -> Bool {
-            let first = min(noticed.since[key] ?? now, now)
-            since[key] = first
-            return now.timeIntervalSince(first) >= time
-        }
         func names(_ devices: some Sequence<String>) async -> [(id: String, name: String)] {
             var result: [(id: String, name: String)] = []
             for id in devices { result.append((id, await name(of: id) ?? "A device")) }
@@ -23,7 +17,7 @@ extension SyncedLibrary {
         var notices: [SyncNotice] = []
         for device in await names(report.heldFor) { notices.append(.held(id: device.id, name: device.name)) }
         if report.isLeftOut { notices.append(.leftOut) }
-        let waiting = report.waitingFor.subtracting(report.heldFor).filter { lasts("waiting/" + $0, day) }
+        let waiting = lasting("waiting/", report.waitingFor.subtracting(report.heldFor), day, &since)
         for device in await names(waiting) { notices.append(.waiting(id: device.id, name: device.name)) }
         // Removing the lost one of two that removed each other settles it.
         if report.isKeyringDisputed, report.heldFor.isEmpty { notices.append(.disputed) }
@@ -32,13 +26,25 @@ extension SyncedLibrary {
         if let other = report.otherVault, !noticed.dismissed.contains(other.vault) { notices.append(.otherLibrary(joinsIt: other.wins)) }
         if report.recoveryCodeChanged { notices.append(.recoveryCodeChanged) }
         if !report.tooLarge.isEmpty { notices.append(.tooLarge(report.tooLarge.map(title).sorted())) }
-        if !report.rejected.filter({ lasts("rejected/" + $0, day) }).isEmpty { notices.append(.unreadable) }
-        let behind = await names(report.behind.filter { lasts("behind/" + $0, 3 * day) })
+        if !lasting("rejected/", report.rejected, day, &since).isEmpty { notices.append(.unreadable) }
+        let behind = await names(lasting("behind/", report.behind, 3 * day, &since))
         if !behind.isEmpty { notices.append(.behind(behind.map(\.name))) }
 
         status.notices = notices
         noticed.since = since
         noticed.save()
+    }
+
+    /// The ones that have been there for so long. Keeps in `since` when each was first seen.
+    private func lasting(
+        _ kind: String, _ ids: some Sequence<String>, _ time: TimeInterval, _ since: inout [String: Date]
+    ) -> [String] {
+        let now = configuration.now()
+        return ids.filter { id in
+            let first = min(noticed.since[kind + id] ?? now, now)
+            since[kind + id] = first
+            return now.timeIntervalSince(first) >= time
+        }
     }
 
     /// What the person calls it.

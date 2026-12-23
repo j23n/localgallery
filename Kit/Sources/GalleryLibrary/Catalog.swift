@@ -16,7 +16,8 @@ struct Catalog: Sendable {
         var state = LibraryState()
         state.photos = photos.values.map { entry in
             var photo = entry.photo
-            photo.people = Set(entry.people.compactMap { roots[$0] }).sorted()
+            photo.faces = entry.people.shown { roots[$0] }
+            photo.people = entry.people.all { roots[$0] }.sorted()
             for index in photo.edits.indices { if let writer = entry.editors[photo.edits[index].id] { photo.edits[index].author = author(writer) } }
             return photo
         }.sorted { ($0.sortDate, $0.id) > ($1.sortDate, $1.id) }
@@ -28,7 +29,12 @@ struct Catalog: Sendable {
             return album
         }.sorted { ($0.order, $0.id) < ($1.order, $1.id) }
         let living = people.values.filter { roots[$0.person.id] == $0.person.id }
-        state.people = living.map(\.person).sorted { ($0.name, $0.id) < ($1.name, $1.id) }
+        state.people = living.map { entry in
+            var person = entry.person
+            if let cover = person.cover.flatMap({ photos[$0] }), cover.photo.trashed == nil, cover.people.all(root: { roots[$0] }).contains(person.id) { return person }
+            person.cover = nil
+            return person
+        }.sorted { ($0.name, $0.id) < ($1.name, $1.id) }
         state.hiddenMemories = library.hiddenMemories
         state.reviews = reviews(living, author: author)
         return state

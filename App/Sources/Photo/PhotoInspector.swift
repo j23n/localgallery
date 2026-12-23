@@ -11,6 +11,8 @@ struct PhotoInspector: View {
 
     let photo: Photo
     @Binding var page: Page
+    /// Shows the faces on the photo, to name them there.
+    let markFaces: () -> Void
 
     var body: some View {
         VStack(spacing: 0) {
@@ -21,7 +23,7 @@ struct PhotoInspector: View {
             .labelsHidden()
             .padding()
             switch page {
-            case .details: PhotoDetails(photo: photo)
+            case .details: PhotoDetails(photo: photo, markFaces: markFaces)
             case .versions: PhotoVersions(photo: photo)
             }
         }
@@ -50,6 +52,7 @@ private struct PlaceMap: View {
 private struct PhotoDetails: View {
     @Environment(LibraryModel.self) private var library
     let photo: Photo
+    let markFaces: () -> Void
     @State private var caption = ""
     @State private var tag = ""
     @State private var isDating = false
@@ -89,16 +92,7 @@ private struct PhotoDetails: View {
                     }
                 }
             }
-            if !people.isEmpty {
-                Section("People") {
-                    ForEach(people) { person in
-                        HStack(spacing: 10) {
-                            PersonPicture(person: person).frame(width: 32, height: 32)
-                            Text(person.name)
-                        }
-                    }
-                }
-            }
+            PeopleSection(photo: photo, markFaces: markFaces)
             if !albums.isEmpty {
                 Section("Albums") { ForEach(albums) { Text($0.name) } }
             }
@@ -136,8 +130,6 @@ private struct PhotoDetails: View {
         .onDisappear(perform: saveCaption)
         .sheet(isPresented: $isDating) { DateSheet(photo: photo) }
     }
-
-    private var people: [Person] { photo.people.compactMap { library.index.people[$0] }.filter { !$0.isHidden } }
 
     private var albums: [Album] {
         library.state.albums.filter { $0.kind == .album && $0.photos.contains(photo.id) }.sorted { $0.name < $1.name }

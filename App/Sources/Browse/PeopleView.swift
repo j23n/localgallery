@@ -66,19 +66,56 @@ struct PersonCard: View {
 struct PersonPicture: View {
     @Environment(LibraryModel.self) private var library
     let person: Person
+    /// Their face on this photo, instead of on their cover.
+    var photo: Photo?
     var isRound = true
 
     var body: some View {
         Color.clear
             .aspectRatio(1, contentMode: .fit)
             .overlay {
-                if let cover = library.cover(of: person) {
-                    PictureView(key: PictureKey(cover, size: .thumb))
+                if let cover = photo ?? library.cover(of: person) {
+                    Portrait(photo: cover, person: person.id)
                 } else {
                     Design.grouped.overlay { Image(systemName: "person").foregroundStyle(Design.ink3) }
                 }
             }
             .clipShape(isRound ? AnyShape(.circle) : AnyShape(.rect))
+    }
+}
+
+/// The person's face, or the whole photo when no face of theirs is marked on it.
+private struct Portrait: View {
+    let photo: Photo
+    let person: EntityID
+
+    var body: some View {
+        if let (part, aspect) = part {
+            GeometryReader { space in
+                let width = space.size.width / part.width
+                let height = space.size.width / part.height
+                PictureView(key: PictureKey(photo, size: size(part, aspect)), placeholder: .thumb)
+                    .frame(width: width, height: height)
+                    .offset(x: -part.x * width, y: -part.y * height)
+            }
+            // The picture is larger than what shows of it.
+            .allowsHitTesting(false)
+        } else {
+            PictureView(key: PictureKey(photo, size: .thumb))
+        }
+    }
+
+    private var part: (FaceArea, aspect: Double)? {
+        guard let frame = photo.frame, let face = photo.faces.first(where: { $0.person == person }),
+            let area = frame.shown(face.area)
+        else { return nil }
+        return (area.portrait(aspect: frame.aspect), frame.aspect)
+    }
+
+    /// A small face needs the large picture.
+    private func size(_ part: FaceArea, _ aspect: Double) -> PictureSize {
+        let width = Double(PictureSize.thumb.longestSide) * min(1, aspect)
+        return part.width * width >= 160 ? .thumb : .preview
     }
 }
 

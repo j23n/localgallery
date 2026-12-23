@@ -78,9 +78,45 @@ extension SyncedLibrary {
         case .removeFromAlbum(let id, let photos): try await album(id) { for photo in photos { try $0.put(photo, in: "photos", nil) } }
         case .setAlbumCover(let id, let photo): try await album(id) { try $0.put("cover", photo) }
 
+        case .addPerson(let ids, let choice):
+            let person = try person(choice)
+            let missing = try ids.filter { try !entry($0).people.all(root: known).contains(person.id) }
+            guard !missing.isEmpty else { return }
+            let text = try StoredPerson(person: person.id, by: Mark.me).text()
+            try await run(person.steps + steps(missing) { try $0.put(person.id, in: "people", text) })
+        case .removePerson(let id, let who):
+            let people = try entry(id).people, same = same(as: who)
+            let root = catalog.root(who)
+            let faces = people.shown(root: known).filter { $0.person == root }.compactMap { people.marks($0.id) }
+            try await edit([id]) { document in
+                for face in faces { try PhotoPeople.unname(face, root, in: document) }
+                try PhotoPeople.remove(same, in: document)
+            }
+        case .addFace(let id, let face, let area, let choice):
+            guard let area = area.inside else { throw LibraryError.failed("That’s outside the photo.") }
+            let person = try person(choice), text = try StoredFace(area, by: Mark.me).text()
+            let marks = PhotoPeople.Marks(ids: [face], area: area, by: Mark.me, names: [], refused: [], isFound: false)
+            try await run(person.steps + steps([id]) { document in
+                try document.put(face, in: "faces", text)
+                try PhotoPeople.name(marks, person.id, same: person.same, in: document)
+            })
+        case .nameFace(let id, let face, let choice):
+            let marks = try marks(face, on: id), person = try person(choice)
+            try await run(person.steps + steps([id]) { try PhotoPeople.name(marks, person.id, same: person.same, in: $0) })
+        case .unnameFace(let id, let face):
+            let marks = try marks(face, on: id)
+            guard let person = try entry(id).people.shown(root: known).first(where: { $0.id == marks.ids[0] })?.person else { return }
+            try await edit([id]) { try PhotoPeople.unname(marks, person, in: $0) }
+        case .removeFace(let id, let face):
+            let marks = try marks(face, on: id)
+            try await edit([id]) { try PhotoPeople.erase(marks, in: $0) }
+
         case .renamePerson(let id, let name): try await person(id) { try $0.put("name", name) }
         case .setPersonHidden(let id, let value): try await person(id) { try $0.put("hidden", value) }
         case .setPersonFeatured(let id, let value): try await person(id) { try $0.put("featured", value) }
+        case .setPersonCover(let id, let photo):
+            _ = try entry(photo)
+            try await person(id) { try $0.put("cover", photo) }
         case .mergePeople(let into, let from): try await merge(from, into: into)
 
         case .setMemoriesHidden(let ids, let isHidden):
@@ -104,11 +140,13 @@ extension SyncedLibrary {
 
     /// Changes photos. Each notes that a person changed it, so that a deletion
     /// that didn't know brings it back.
-    private func edit(_ ids: [String], _ change: @escaping @Sendable (Document) throws -> Void) async throws {
-        try await run(ids.map { id in
+    private func edit(_ ids: [String], _ change: @escaping @Sendable (Document) throws -> Void) async throws { try await run(steps(ids, change)) }
+
+    private func steps(_ ids: [String], _ change: @escaping @Sendable (Document) throws -> Void) throws -> [Step] {
+        try ids.map { id in
             _ = try entry(id)
             return try (documentID(id), Self.personal(change))
-        })
+        }
     }
 
     private static func personal(_ change: @escaping @Sendable (Document) throws -> Void) -> @Sendable (Document) throws -> Void {
@@ -189,6 +227,34 @@ extension SyncedLibrary {
     }
 
     // MARK: People
+
+    /// The person that one became part of, if there is one.
+    private func known(_ id: String) -> String? { catalog.people[id] == nil ? nil : catalog.root(id) }
+
+    /// The person and everyone who became part of them.
+    private func same(as id: String) -> Set<String> {
+        let root = catalog.root(id)
+        return Set(catalog.people.keys.filter { catalog.root($0) == root }).union([id])
+    }
+
+    /// Who the person means, with the step that makes someone new.
+    private func person(_ choice: PersonChoice) throws -> (id: String, same: Set<String>, steps: [Step]) {
+        switch choice {
+        case .known(let id):
+            guard let root = known(id) else { throw LibraryError.notFound }
+            return (root, same(as: root), [])
+        case .new(let id, let name):
+            let name = name.trimmingCharacters(in: .whitespacesAndNewlines), document = try documentID(id)
+            guard document.kind == Layout.person, !name.isEmpty else { throw LibraryError.failed("A person needs a name.") }
+            let step: Step = (document, { try $0.put("name", name) })
+            return (id, [id], [step])
+        }
+    }
+
+    private func marks(_ face: String, on photo: String) throws -> PhotoPeople.Marks {
+        guard let marks = try entry(photo).people.marks(face) else { throw LibraryError.notFound }
+        return marks
+    }
 
     private func merge(_ from: String, into: String) async throws {
         guard from != into, catalog.people[from] != nil, catalog.people[into] != nil else { throw LibraryError.notFound }

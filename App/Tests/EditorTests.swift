@@ -5,7 +5,8 @@ import Testing
 
 @testable import LocalGallery
 
-@MainActor private func openSample() async throws -> LibraryModel {
+/// The sample library, ready to look at.
+@MainActor func openSample() async throws -> LibraryModel {
     let opened = try await SampleOpener(startsFilled: true, render: Renderer.jpeg).open()
     let library = LibraryModel(try #require(opened))
     let following = Task { await library.follow() }

@@ -1,5 +1,5 @@
-# Temporary: compiles the new app on other Mac runners than the App workflow,
-# while xcode-27 and macos-26 have none free. Remove it before merging.
+# Temporary: tests the new app on other Mac runners than the App workflow, while
+# xcode-27 and macos-26 have none free. Remove it before merging.
 name: Mac check
 
 on:
@@ -22,20 +22,21 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [macos-15, macos-26-intel]
-    name: ${{ matrix.runner }}
+        include:
+          - { runner: macos-26-intel, what: package, run: swift test --package-path Kit }
+          - { runner: macos-26-intel, what: mac, run: App/tools/test.sh mac && App/tools/screenshots.sh }
+          - { runner: macos-26-intel, what: iphone, run: App/tools/test.sh iphone }
+          - { runner: macos-15, what: iphone, run: App/tools/test.sh iphone }
+    name: ${{ matrix.what }} on ${{ matrix.runner }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 60
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
 
       - name: Pick the newest Xcode 26
         run: |
-          ls -d /Applications/Xcode*
-          app=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
-          sudo xcode-select -s "$app"
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
           xcodebuild -version
-          sw_vers
 
       - name: Generate the project
         run: |
@@ -43,41 +44,14 @@ jobs:
           cd App
           "$HOME/.local/bin/xcodegen"
 
-      # macOS 15 can build for macOS 26 but not run it.
-      - name: Build the package and its tests
-        run: swift build --build-tests --package-path Kit
-
-      - name: Test the package
-        if: ${{ !cancelled() && matrix.runner != 'macos-15' }}
-        run: swift test --package-path Kit
-
-      - name: Build for the Mac
-        if: ${{ !cancelled() && matrix.runner == 'macos-15' }}
-        run: |
-          cd App
-          xcodebuild build-for-testing -project LocalGallery.xcodeproj -scheme LocalGallery -destination "generic/platform=macOS" \
-            -derivedDataPath build/DerivedData SWIFT_COMPILATION_MODE=wholemodule >mac.log 2>&1 || {
-              grep "error:" mac.log | sort -u | head -100; grep -E "^[0-9]+\.[[:space:]]" mac.log | cut -c1-600 | sort -u | head -20
-              echo ---; tail -30 mac.log; exit 1; }
-          grep "warning:" mac.log | sort -u | head -40 || true
-
-      - name: Test on the Mac
-        if: ${{ !cancelled() && matrix.runner != 'macos-15' }}
-        run: /bin/bash App/tools/test.sh mac
-
-      - name: Test on the iPhone simulator
-        if: ${{ !cancelled() }}
-        run: /bin/bash App/tools/test.sh iphone
-
-      - name: Take screenshots
-        if: ${{ !cancelled() }}
-        run: /bin/bash App/tools/screenshots.sh
+      - name: Test
+        run: ${{ matrix.run }}
 
       - name: Upload screenshots
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.what != 'package' }}
         uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         with:
-          name: screenshots-${{ matrix.runner }}
+          name: screenshots-${{ matrix.what }}-${{ matrix.runner }}
           path: App/build/screenshots
-          if-no-files-found: warn
+          if-no-files-found: ignore
           retention-days: 14

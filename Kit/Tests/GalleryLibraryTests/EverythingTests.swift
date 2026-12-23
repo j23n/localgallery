@@ -30,9 +30,16 @@ import Testing
         case .addToAlbum: "addToAlbum"
         case .removeFromAlbum: "removeFromAlbum"
         case .setAlbumCover: "setAlbumCover"
+        case .addPerson: "addPerson"
+        case .removePerson: "removePerson"
+        case .addFace: "addFace"
+        case .nameFace: "nameFace"
+        case .unnameFace: "unnameFace"
+        case .removeFace: "removeFace"
         case .renamePerson: "renamePerson"
         case .setPersonHidden: "setPersonHidden"
         case .setPersonFeatured: "setPersonFeatured"
+        case .setPersonCover: "setPersonCover"
         case .mergePeople: "mergePeople"
         case .answer: "answer"
         }
@@ -95,6 +102,14 @@ import Testing
         try await change(.addToAlbum(Self.rome, [b, a]))
         try await change(.setAlbumCover(Self.rome, a))
         try await change(.removeFromAlbum(Self.rome, [b]))
+        let cleo = Person.newID(), face = Face.newID(), area = FaceArea(x: 0.2, y: 0.2, width: 0.3, height: 0.4)
+        try await change(.addPerson([a, b], .new(id: cleo, name: "Cleo")))
+        try await change(.removePerson(a, cleo))
+        try await change(.addFace(b, id: face, area, .known(ada)))
+        try await change(.setPersonCover(ada, b))
+        try await change(.nameFace(b, face: face, .known(cleo)))
+        try await change(.unnameFace(b, face: face))
+        try await change(.removeFace(b, face: face))
         try await change(.setPersonHidden(ben, true))
         try await change(.setPersonFeatured(ada, true))
         try await change(.renamePerson(ben, "Ada"))
@@ -115,6 +130,6 @@ import Testing
         try await world.settle(mac, phone, pad)
         #expect(await pad.state().photos.map(\.id) == [a])
         #expect(await shared(pad) == shared(mac))
-        #expect(done.count == 24)
+        #expect(done.count == 31)
     }
 }

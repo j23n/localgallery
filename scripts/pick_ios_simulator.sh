@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 #
 # Print the name of an available iPhone simulator (newest iOS runtime).
-# Used by CI and as the documented xcodebuild destination helper.
+# App/tools/test.sh uses it. Leaves out the folding iPhone Duo, which has two
+# screens.
 # Requires: xcrun, jq. Fails if no iPhone simulator is available.
 set -euo pipefail
 
@@ -24,6 +25,7 @@ NAME="$(xcrun simctl list devices available -j | jq -r '
   | reverse
   | .[0].value
   | map(select(.name | startswith("iPhone")))
+  | map(select(.name | contains("Duo") | not))
   | sort_by(.name)
   | reverse
   | .[0].name // empty

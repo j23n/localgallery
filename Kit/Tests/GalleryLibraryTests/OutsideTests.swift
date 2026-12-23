@@ -230,6 +230,26 @@ extension SyncedLibrary {
         #expect(try await mac.bring(outside).kept.isEmpty)
     }
 
+    /// The app's own tags are no change by the person, and one that they took
+    /// off stays off.
+    @Test func findsTagsOfItsOwnToo() async throws {
+        let world = try World()
+        var configuration = world.configuration("Mac")
+        configuration.tagger = TextTagger()
+        let opener = SyncedLibraryOpener(configuration)
+        let library = try await opener.startEmpty(savedCode: opener.newRecoveryCode()) as! SyncedLibrary
+        outside.put("1", [.original: "photo dog beach"]) { $0.tags = ["Animals/Dog"] }
+        try await library.bring(outside)
+        let photo = try await library.photo("IMG_1.HEIC")
+        #expect(photo.tags == ["Animals/Dog", "Nature/Beach"] && photo.foundTags == ["Nature/Beach"])
+        #expect(await library.untagged().isEmpty)
+
+        try await library.perform(.removeTag([photo.id], "Nature/Beach"))
+        outside.change("1") { $0.tags = ["Animals/Dog", "Nature/Beach", "Summer"] }
+        #expect(try await library.bring(outside).kept == ["IMG_1.HEIC"])
+        #expect(try await library.photo("IMG_1.HEIC").tags == ["Animals/Dog", "Summer"])
+    }
+
     @Test func editsThatComeChangeAndGo() async throws {
         outside.put("1", [.original: "photo one"])
         try await mac.bring(outside)

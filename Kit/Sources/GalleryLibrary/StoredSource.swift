@@ -90,7 +90,10 @@ struct StoredSource: StoredText, Hashable, Sendable {
 
         let before = Set(old?.tags ?? [])
         guard let map = document.map("tags") else { return isKept }
-        for tag in Set(tags).subtracting(before) { try document.put(tag, in: "tags", Mark.me) }
+        for tag in Set(tags).subtracting(before) {
+            // The person took it off here.
+            if document.string(tag, in: map) == Mark.no { isKept = true } else { try document.put(tag, in: "tags", Mark.me) }
+        }
         for tag in before.subtracting(tags) where document.string(tag, in: map) == Mark.me { try document.put(tag, in: "tags", nil) }
         return isKept
     }

@@ -124,11 +124,14 @@ extension SyncedLibrary {
         try await mac.bring(outside)
         #expect(await mac.imported(from: outside.contents).count == 2)
         _ = outside.takeCopied()
-        let before = try await mac.engine.hasUnsentEdits()
+        // Nothing syncs in between.
+        await mac.stop()
+        try await mac.syncDocuments()
+        #expect(try await !mac.engine.hasUnsentEdits())
         let progress = try await mac.bring(outside)
         #expect(progress.done == 2 && progress.added == 0 && progress.updated == 0 && progress.kept.isEmpty)
         #expect(outside.takeCopied().isEmpty)
-        #expect(try await mac.engine.hasUnsentEdits() == before)
+        #expect(try await !mac.engine.hasUnsentEdits())
     }
 
     @Test func goesOnAfterAStop() async throws {
@@ -136,12 +139,9 @@ extension SyncedLibrary {
         outside.albums = [OutsideAlbum(id: "a", name: "All", photos: outside.photos.map(\.id).reversed())]
         let mac = mac, contents = outside.contents, outside = outside
         for try await progress in mac.importPhotos(contents, from: outside, album: nil) where progress.done >= 7 { break }
-        // The run may end a little later.
-        var known = 0
-        repeat {
-            known = await mac.imported(from: contents).count
-            try await Task.sleep(for: .milliseconds(300))
-        } while await mac.imported(from: contents).count != known
+        // The run ends a little later.
+        await mac.lastImport?.value
+        let known = await mac.imported(from: contents).count
         #expect(known >= 7 && known < 30)
         _ = outside.takeCopied()
         let progress = try await mac.bring(outside)
@@ -150,6 +150,15 @@ extension SyncedLibrary {
         let state = await mac.state(), names = Dictionary(uniqueKeysWithValues: state.photos.map { ($0.id, $0.name) })
         #expect(state.albums.first?.photos.compactMap { names[$0] } == (10..<40).reversed().map { "IMG_\($0).HEIC" })
         #expect(try await mac.compare(outside).isComplete)
+    }
+
+    @Test func aRunWaitsForTheOneThatWasStopped() async throws {
+        for number in 10..<30 { outside.put("\(number)", [.original: "photo \(number)"]) }
+        let mac = mac, contents = outside.contents, outside = outside
+        for try await progress in mac.importPhotos(contents, from: outside, album: nil) where progress.done >= 3 { break }
+        let progress = try await mac.bring(outside)
+        #expect(progress.done == 20 && progress.failed.isEmpty && progress.added < 18)
+        #expect(await mac.state().photos.count == 20)
     }
 
     @Test func albumsAndFolders() async throws {

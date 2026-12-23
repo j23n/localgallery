@@ -32,6 +32,8 @@ public actor SyncedLibrary: Library {
     let sorter = FaceSorting()
     /// Whether something about faces changed since they were sorted.
     var isUnsorted = false
+    /// The last import from another app, until it has ended.
+    var lastImport: Task<Void, Never>?
     /// How many syncs have ended, whether they worked or not.
     private var syncs = 0
     /// What there was to upload when the upload began.

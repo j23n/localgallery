@@ -27,6 +27,9 @@ final class AppModel {
     var link: WidgetLink?
     @ObservationIgnored private var widgets: WidgetPublisher?
     private var hasStarted = false
+    #if os(macOS)
+        private var uploading: Task<Void, Never>?
+    #endif
 
     init(opener: any LibraryOpener) { self.opener = opener }
 
@@ -65,6 +68,10 @@ final class AppModel {
 
     func show(_ library: any Library) {
         phase = .open(LibraryModel(library))
+        #if os(macOS)
+            uploading?.cancel()
+            uploading = Task { await UploadActivity().follow(library) }
+        #endif
         widgets?.stop()
         widgets = Libraries.widgets(for: opener).map { WidgetPublisher(library, in: $0) }
         photosImport = Libraries.outside(for: library).map { PhotosImport(from: $0, into: library) }

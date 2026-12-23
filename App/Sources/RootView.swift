@@ -71,6 +71,9 @@ struct RootView: View {
         .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
         .onChange(of: scenePhase) {
             if scenePhase == .active { Task { await app.sync() } }
+            #if os(iOS)
+                if scenePhase == .background { BackgroundSync.leave() }
+            #endif
         }
     }
 }

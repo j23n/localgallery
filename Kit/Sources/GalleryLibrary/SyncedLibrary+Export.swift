@@ -73,9 +73,9 @@ extension SyncedLibrary {
     }
 
     private func borrow(_ blob: BlobReference, of photo: String, _ borrowed: Borrowed) async throws {
-        guard !engine.isOnDevice(blob) else { return }
+        let isHere = engine.isOnDevice(blob)
         try await fetch(blob, of: photo)
-        if !configuration.keepsOriginals { await borrowed.add(blob, of: photo) }
+        if !isHere, !keepsOriginals { await borrowed.add(blob, of: photo) }
     }
 
     private func giveBack(_ borrowed: Borrowed) async {

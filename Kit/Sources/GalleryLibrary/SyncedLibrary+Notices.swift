@@ -23,7 +23,7 @@ extension SyncedLibrary {
         if report.isKeyringDisputed, report.heldFor.isEmpty { notices.append(.disputed) }
         if report.needsNewerApp { notices.append(.needsNewerApp) }
         otherVault = report.otherVault?.vault
-        if let other = report.otherVault, !noticed.dismissed.contains(other.vault) { notices.append(.otherLibrary(joinsIt: other.wins)) }
+        if let other = report.otherVault, !notes.dismissed.contains(other.vault) { notices.append(.otherLibrary(joinsIt: other.wins)) }
         if report.recoveryCodeChanged { notices.append(.recoveryCodeChanged) }
         if !report.tooLarge.isEmpty { notices.append(.tooLarge(report.tooLarge.map(title).sorted())) }
         if !lasting("rejected/", report.rejected, day, &since).isEmpty { notices.append(.unreadable) }
@@ -31,8 +31,8 @@ extension SyncedLibrary {
         if !behind.isEmpty { notices.append(.behind(behind.map(\.name))) }
 
         status.notices = notices
-        noticed.since = since
-        noticed.save()
+        notes.since = since
+        notes.save()
     }
 
     /// The ones that have been there for so long. Keeps in `since` when each was first seen.
@@ -41,7 +41,7 @@ extension SyncedLibrary {
     ) -> [String] {
         let now = configuration.now()
         return ids.filter { id in
-            let first = min(noticed.since[kind + id] ?? now, now)
+            let first = min(notes.since[kind + id] ?? now, now)
             since[kind + id] = first
             return now.timeIntervalSince(first) >= time
         }
@@ -65,8 +65,8 @@ extension SyncedLibrary {
             read.recoveryCodeChanged = true
             try await withSentences { [read] in try await engine.handled(read) }
         case .otherLibrary:
-            if let otherVault { noticed.dismissed.insert(otherVault) }
-            noticed.save()
+            if let otherVault { notes.dismissed.insert(otherVault) }
+            notes.save()
         default: return
         }
         await take { $0 == notice }
@@ -117,17 +117,21 @@ extension SyncEngine {
     }
 }
 
-/// Since when something has been in the reports, and what the person has read.
-/// It's in a file next to the library, and holds only random names.
-struct Noticed: Codable, Equatable {
+/// What concerns only this device. It's in a file next to the library, and
+/// holds only random names.
+struct DeviceNotes: Codable, Equatable {
+    /// Since when something has been in the reports.
     var since: [String: Date] = [:]
+    /// The other libraries that the person has read about.
     var dismissed: Set<String> = []
+    /// Whether the person wants every original here. Nil until they said so.
+    var keepsOriginals: Bool?
     private var file: URL?
 
-    private enum CodingKeys: CodingKey { case since, dismissed }
+    private enum CodingKeys: CodingKey { case since, dismissed, keepsOriginals }
 
     init(of folder: URL) {
-        let file = folder.deletingLastPathComponent().appendingPathComponent(folder.lastPathComponent + ".noticed")
+        let file = folder.deletingLastPathComponent().appendingPathComponent(folder.lastPathComponent + ".notes")
         if let data = try? Data(contentsOf: file), let saved = try? JSONDecoder().decode(Self.self, from: data) { self = saved }
         self.file = file
     }

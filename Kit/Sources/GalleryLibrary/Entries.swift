@@ -31,6 +31,8 @@ struct PhotoEntry: Sendable {
     /// Which version of the tagger looked at it last; 0 if none did.
     var tagged: Int
     var blobs: [String: BlobReference]
+    /// Which of its blobs are on this device, by name.
+    var here: Set<String> = []
     /// The RAW file's name.
     var rawName: String?
     var editors: [EditID: Writer]

@@ -1,5 +1,5 @@
 # The app for iPhone, iPad and Mac: one target, laid out by width. `xcodegen`
-# in this folder writes LocalGallery.xcodeproj.
+# in this folder writes LocalGallery.xcodeproj. The app's files are in App/.
 name: LocalGallery
 options:
   bundleIdPrefix: com.j23n.localgallery
@@ -14,12 +14,12 @@ settings:
 
 # Turns on iCloud when there's a team.
 configFiles:
-  Debug: Signing/Signing.xcconfig
-  Release: Signing/Signing.xcconfig
+  Debug: App/Signing/Signing.xcconfig
+  Release: App/Signing/Signing.xcconfig
 
 packages:
   Kit:
-    path: ../Kit
+    path: Kit
 
 schemes:
   LocalGallery:
@@ -37,8 +37,8 @@ targets:
     platform: auto
     supportedDestinations: [iOS, macOS]
     sources:
-      - path: Sources
-      - path: Resources
+      - path: App/Sources
+      - path: App/Resources
     dependencies:
       - package: Kit
         product: GalleryModel
@@ -58,7 +58,7 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_FILE: Signing/Info.plist
+        INFOPLIST_FILE: App/Signing/Info.plist
         INFOPLIST_KEY_CFBundleDisplayName: LocalGallery
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.photography
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
@@ -78,7 +78,7 @@ targets:
     platform: auto
     supportedDestinations: [iOS, macOS]
     sources:
-      - path: Tests
+      - path: App/Tests
     dependencies:
       - target: LocalGallery
     settings:

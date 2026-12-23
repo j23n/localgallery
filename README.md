@@ -23,7 +23,6 @@ The first build takes a few minutes. Choose *Try sample photos* on the first scr
 ## Open it in Xcode
 
 ```sh
-cd App
 xcodegen
 open LocalGallery.xcodeproj
 ```

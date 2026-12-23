@@ -56,6 +56,8 @@ final class World {
             folder: folder.appendingPathComponent(name), store: FolderObjectStore(folder: folder.appendingPathComponent("store")), secrets: secrets,
             deviceName: name, deviceKind: kind, reader: TextReader(),
             renderer: { base, steps, side in Data("\(String(decoding: base, as: UTF8.self)) \(try steps.encoded()) \(side)".utf8) })
+        // The Secure Enclave can stop answering when many tests ask it at once.
+        result.usesEnclave = false
         // The loop syncs once at the start and then waits.
         result.syncInterval = .seconds(3600)
         result.pollInterval = .milliseconds(10)

@@ -64,6 +64,7 @@ public struct Person: Identifiable, Hashable, Sendable {
     public var name: String
     public var isHidden: Bool
     public var isFeatured: Bool
+    /// A photo that shows them.
     public var cover: EntityID?
 
     public init(id: EntityID, name: String, isHidden: Bool = false, isFeatured: Bool = false, cover: EntityID? = nil) {
@@ -73,6 +74,9 @@ public struct Person: Identifiable, Hashable, Sendable {
         self.isFeatured = isFeatured
         self.cover = cover
     }
+
+    /// The ID for a new person.
+    public static func newID() -> EntityID { "person:\(UUID().uuidString.lowercased())" }
 }
 
 public struct Device: Identifiable, Hashable, Sendable {

@@ -72,8 +72,8 @@ extension Photo {
         Photo(
             id: id, name: name, kind: kind, width: width, height: height, duration: duration, camera: camera,
             originalBytes: originalBytes, added: added, taken: taken, place: place, caption: caption,
-            isFavorite: isFavorite, isHidden: isHidden, trashed: trashed, tags: tags, people: people, edits: edits,
-            shownEdit: shownEdit, burst: burst, isPick: isPick, isLive: isLive, hasRaw: hasRaw, onDevice: onDevice)
+            isFavorite: isFavorite, isHidden: isHidden, trashed: trashed, tags: tags, people: people, faces: faces,
+            edits: edits, shownEdit: shownEdit, burst: burst, isPick: isPick, isLive: isLive, hasRaw: hasRaw, onDevice: onDevice)
     }
 
     /// Whether a search finds it by its name, caption, tags, people or place. Each word has to be somewhere.

@@ -494,7 +494,8 @@ extension GalleryStore {
     /// surface tags/country codes without a manual rescan.
     func reapplySidecarMerges() {
         let merged = mergeCachedSidecars(into: allPhotos)
-        guard merged != allPhotos else { return }
+        // `PhotoFile ==` compares ids only, so ask for the merged fields.
+        guard zip(merged, allPhotos).contains(where: SidecarCacheMerge.differs) else { return }
         apply(.sidecarsMerged(photos: merged))
         Log.cache.info("Re-applied sidecar merges to live photos")
     }
@@ -544,5 +545,13 @@ enum SidecarCacheMerge {
             photo.sidecarStatus = .absent
         }
         return photo
+    }
+
+    /// True when `apply` changed any field it can set.
+    static func differs(_ lhs: PhotoFile, _ rhs: PhotoFile) -> Bool {
+        lhs.hierarchicalTags != rhs.hierarchicalTags
+            || lhs.countryCode != rhs.countryCode
+            || lhs.faceRegions != rhs.faceRegions
+            || lhs.sidecarStatus != rhs.sidecarStatus
     }
 }

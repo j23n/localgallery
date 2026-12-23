@@ -66,6 +66,7 @@ struct LibraryView: View {
         } message: {
             Text(library.failure ?? "")
         }
+        .modifier(NewAlbumAlert())
         .modifier(RenameAlert())
         .modifier(QuestionAlert())
     }
@@ -113,12 +114,18 @@ struct LibraryView: View {
                 .badge(library.photos(in: .album(album.id)).count)
             }
         }
+        .sectionActions {
+            Button("New Album…", systemImage: "plus") { library.making = .init(parent: group.folder) }
+        }
     }
 
     private struct Group: Identifiable {
-        let id: String
+        /// Nil for the albums in no folder.
+        var folder: EntityID?
         var title: String
         var albums: [Album]
+
+        var id: String { folder ?? "top" }
     }
 
     /// The sidebar has no folders in folders: every folder is a section with
@@ -128,7 +135,7 @@ struct LibraryView: View {
         func add(_ folder: Album?, path: String, depth: Int) {
             let children = library.state.albums(in: folder?.id)
             let albums = children.filter { $0.kind == .album }
-            if !albums.isEmpty { groups.append(Group(id: folder?.id ?? "top", title: path, albums: albums)) }
+            if !albums.isEmpty { groups.append(Group(folder: folder?.id, title: path, albums: albums)) }
             guard depth < 8 else { return }
             for child in children where child.kind == .folder {
                 add(child, path: folder == nil ? child.name : "\(path) / \(child.name)", depth: depth + 1)
@@ -216,7 +223,34 @@ struct ImportBanner: View {
     }
 }
 
-/// Menus close before an alert of their own could open, so these two sit here.
+/// Menus close before an alert of their own could open, so these three sit here.
+private struct NewAlbumAlert: ViewModifier {
+    @Environment(LibraryModel.self) private var library
+    @State private var name = ""
+
+    func body(content: Content) -> some View {
+        content.alert(
+            library.making?.kind == .folder ? "New Folder" : "New Album",
+            isPresented: Binding {
+                library.making != nil
+            } set: {
+                if !$0 { library.making = nil }
+            },
+            presenting: library.making
+        ) { new in
+            TextField("Name", text: $name)
+            Button("Cancel", role: .cancel) { name = "" }
+            Button("Make") {
+                library.send(.makeAlbum(id: Album.newID(), name: title, kind: new.kind, parent: new.parent))
+                name = ""
+            }
+            .disabled(title.isEmpty)
+        }
+    }
+
+    private var title: String { name.trimmingCharacters(in: .whitespaces) }
+}
+
 private struct RenameAlert: ViewModifier {
     @Environment(LibraryModel.self) private var library
     @State private var name = ""
@@ -238,6 +272,7 @@ private struct RenameAlert: ViewModifier {
                     let name = name.trimmingCharacters(in: .whitespaces)
                     if !name.isEmpty { library.send(renaming.change(to: name)) }
                 }
+                .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
             }
             .onChange(of: library.renaming?.name) { _, new in name = new ?? name }
     }

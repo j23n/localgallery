@@ -5,8 +5,6 @@ import SwiftUI
 struct AlbumsView: View {
     @Environment(LibraryModel.self) private var library
     let folder: EntityID?
-    @State private var making: Album.Kind?
-    @State private var name = ""
 
     var body: some View {
         let albums = library.state.albums(in: folder)
@@ -37,22 +35,14 @@ struct AlbumsView: View {
         .toolbar {
             ToolbarItem {
                 Menu("New", systemImage: "plus") {
-                    Button("New Album…", systemImage: "rectangle.stack") { making = .album }
-                    Button("New Folder…", systemImage: "folder") { making = .folder }
+                    Button("New Album…", systemImage: "rectangle.stack") {
+                        library.making = .init(kind: .album, parent: folder)
+                    }
+                    Button("New Folder…", systemImage: "folder") {
+                        library.making = .init(kind: .folder, parent: folder)
+                    }
                 }
             }
-        }
-        .alert(
-            making == .folder ? "New Folder" : "New Album",
-            isPresented: Binding {
-                making != nil
-            } set: {
-                if !$0 { making = nil }
-            }
-        ) {
-            TextField("Name", text: $name)
-            Button("Cancel", role: .cancel) { name = "" }
-            Button("Make") { make(making ?? .album) }
         }
         .syncButton(isShown: folder == nil)
     }
@@ -61,13 +51,6 @@ struct AlbumsView: View {
         NavigationLink(value: Route.album(album.id)) { AlbumRow(album: album) }
             .listRowBackground(Design.card)
             .contextMenu { AlbumActions(album: album) }
-    }
-
-    private func make(_ kind: Album.Kind) {
-        let title = name.trimmingCharacters(in: .whitespaces)
-        name = ""
-        guard !title.isEmpty else { return }
-        library.send(.makeAlbum(id: "album:\(UUID().uuidString)", name: title, kind: kind, parent: folder))
     }
 }
 

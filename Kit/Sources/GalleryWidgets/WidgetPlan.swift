@@ -8,12 +8,20 @@ public struct WidgetPlan: Hashable, Sendable {
 
     public var choices: [WidgetChoice]
     public var photos: [WidgetChoice.ID: [Photo]]
+    /// By `WidgetMemory.day`; nil when no widget shows them.
+    public var memories: [String: [Memory]]?
 
     /// - Parameters:
     ///   - wanted: the choices that are on a widget now. Only their photos
     ///     leave the library.
+    ///   - memories: those of the next days, by `WidgetMemory.day`, when a
+    ///     widget shows them.
     ///   - day: every day has its own photos.
-    public init(_ state: LibraryState, wanted: Set<WidgetChoice.ID>, day: Date, calendar: Calendar = .current) {
+    public init(
+        _ state: LibraryState, wanted: Set<WidgetChoice.ID>, memories: [String: [Memory]]? = nil, day: Date,
+        calendar: Calendar = .current
+    ) {
+        self.memories = memories
         let hidden = Set(state.people.filter(\.isHidden).map(\.id))
         // A picture that's still on its way comes with a later plan.
         let grid = state.photos.browsable.filter { photo in
@@ -21,8 +29,7 @@ public struct WidgetPlan: Hashable, Sendable {
         }
         choices = Self.choices(state)
         let known = Set(choices.map(\.id))
-        let parts = calendar.dateComponents([.year, .month, .day], from: day)
-        let seed = "\(parts.year ?? 0)-\(parts.month ?? 0)-\(parts.day ?? 0)"
+        let seed = WidgetMemory.day(day, calendar: calendar)
         photos = [:]
         for id in wanted.intersection(known) {
             photos[id] = Self.pick(Self.photos(of: id, in: grid, albums: state.albums), seed: "\(seed) \(id) ")

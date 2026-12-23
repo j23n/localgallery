@@ -8,10 +8,17 @@ public struct WidgetContent: Codable, Hashable, Sendable {
     public var choices: [WidgetChoice]
     /// The photos of the choices that are on a widget now.
     public var photos: [WidgetChoice.ID: [WidgetPhoto]]
+    /// The memories of the next days, by `WidgetMemory.day`. Nil while no
+    /// widget shows memories.
+    public var memories: [String: [WidgetMemory]]?
 
-    public init(choices: [WidgetChoice] = [], photos: [WidgetChoice.ID: [WidgetPhoto]] = [:]) {
+    public init(
+        choices: [WidgetChoice] = [], photos: [WidgetChoice.ID: [WidgetPhoto]] = [:],
+        memories: [String: [WidgetMemory]]? = nil
+    ) {
         self.choices = choices
         self.photos = photos
+        self.memories = memories
     }
 
     /// The next photos for a widget, a new one each full hour. The first one

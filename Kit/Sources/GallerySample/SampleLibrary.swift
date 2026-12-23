@@ -313,6 +313,12 @@ public actor SampleLibrary: Library {
         state.devices.removeAll { $0.id == id && !$0.isThisDevice }
         publish()
     }
+
+    public func checkRecoveryCode(_ code: String) async throws {
+        guard !code.isEmpty else { throw LibraryError.wrongCode }
+    }
+
+    public func changeRecoveryCode(from current: String, to new: String) async throws {}
 }
 
 /// Gives out sample libraries. Joining gives the filled one.

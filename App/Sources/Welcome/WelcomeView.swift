@@ -231,7 +231,7 @@ private struct RecoverView: View {
     }
 }
 
-private struct CodeField: View {
+struct CodeField: View {
     @Binding var code: String
     let submit: () -> Void
 

@@ -28,6 +28,7 @@ struct SyncView: View {
     @State private var isAdding = false
     @State private var removing: Device?
     @State private var toExport: ExportSelection?
+    @State private var isChangingCode = false
     @State private var isConnected = Libraries.connection.isOn
 
     var body: some View {
@@ -83,6 +84,15 @@ struct SyncView: View {
                 Text("Your library is encrypted. Only these devices can open it.")
             }
             Section {
+                Button("Get a New Code…", systemImage: "key") { isChangingCode = true }.formButton()
+            } header: {
+                Text("Recovery code")
+            } footer: {
+                Text(
+                    "The code opens your library when you’ve lost all your devices. Get a new one if someone else has seen yours. You need the current one for that."
+                )
+            }
+            Section {
                 Button("Export Everything…", systemImage: "square.and.arrow.up") { toExport = .everything }
                     .formButton()
                     .disabled(library.exporting != nil || library.state.photos.isEmpty)
@@ -112,6 +122,7 @@ struct SyncView: View {
         .navigationTitle("Sync and Devices")
         .inlineTitle()
         .sheet(isPresented: $isAdding) { AddDeviceView() }
+        .sheet(isPresented: $isChangingCode) { RecoveryCodeView() }
         .exportPicker($toExport) {
             #if os(iOS)
                 // The library shows how far it is.

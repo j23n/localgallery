@@ -41,6 +41,15 @@ devices = [d for r, ds in sorted(json.load(sys.stdin)["devices"].items()) if "iO
 print(next((d["udid"] for d in reversed(devices) if d["name"].startswith(kind) and "Duo" not in d["name"]), ""))' "$1"
 }
 
+# Xcode 27 shows the simulators in Device Hub, older ones in Simulator.
+show_simulators() {
+    local xcode
+    xcode="$(xcode-select -p)"
+    open "$xcode/../Applications/DeviceHub.app" 2>/dev/null ||
+        open "$xcode/Applications/Simulator.app" 2>/dev/null ||
+        echo "The app is in the simulator, but its window didn't open. Open Device Hub or Simulator from Xcode." >&2
+}
+
 command="${1:-}"
 [[ $# -gt 0 ]] && shift
 case "$command" in
@@ -61,7 +70,7 @@ iphone | ipad)
     fi
     build "platform=iOS Simulator,id=$device"
     xcrun simctl bootstatus "$device" -b >/dev/null
-    open -a Simulator
+    show_simulators
     xcrun simctl install "$device" "$products/Debug-iphonesimulator/LocalGallery.app"
     xcrun simctl launch --terminate-running-process "$device" "$id" "$@"
     ;;

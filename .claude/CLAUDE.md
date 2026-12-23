@@ -20,12 +20,12 @@ A photo library for iPhone, iPad and Mac. The library is in the app, encrypted, 
 
 ## Commands
 
-```sh
-App/tools/run.sh mac main -library sample    # run it with sample photos
-swift test --package-path Kit                # test the package, on a Mac
-Kit/tools/test-linux.sh                      # test the package, on Linux
-xcodegen && App/tools/test.sh mac            # test the app; or `iphone`
-```
+| Command | What it does |
+| --- | --- |
+| `App/tools/run.sh mac main -library sample` | Runs the app with sample photos |
+| `swift test --package-path Kit` | Tests the package on a Mac |
+| `Kit/tools/test-linux.sh` | Tests the package on Linux |
+| `xcodegen && App/tools/test.sh mac` | Tests the app on the Mac; `iphone` tests it in a simulator |
 
 The app itself builds only on a Mac. The *App* workflow builds and tests it on pull requests, and takes screenshots.
 
@@ -38,3 +38,4 @@ The app itself builds only on a Mac. The *App* workflow builds and tests it on p
 - Swift 6 language mode, and Swift Testing for tests.
 - SyncKit is pinned by commit in `Kit/Package.swift`.
 - Docs and comments describe what the code does now, in short, plain sentences. No plans or roadmaps.
+- **No comment behind a command that people paste,** in docs or in a message to the owner. zsh hands its words to the command as arguments, so `rm -rf x  # in App/` deletes `App/` too.

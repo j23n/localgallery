@@ -149,7 +149,6 @@ h3 { font-size: 22px; line-height: 1.2; }
 
 .build { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr)); gap: 24px clamp(32px, 5vw, 72px); align-items: center; margin-top: clamp(32px, 4vw, 48px); }
 pre { overflow-x: auto; padding: 22px 24px; border-radius: 18px; background: var(--spruce); color: #fff; font: 15px/1.75 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
-pre span { color: #a9cbc2; }
 
 footer { border-top: 1px solid var(--line); }
 footer .bar { padding-block: 24px 32px; }

@@ -11,12 +11,10 @@ A photo library for iPhone, iPad and Mac. It keeps your photos in the app, encry
 You need a Mac with macOS 26 and Xcode 26 or newer. In this folder:
 
 ```sh
-App/tools/run.sh mac       # on this Mac
-App/tools/run.sh iphone    # in an iPhone simulator
-App/tools/run.sh ipad      # in an iPad simulator
+App/tools/run.sh mac
 ```
 
-The first build takes a few minutes. Choose *Try sample photos* on the first screen to look around.
+`App/tools/run.sh iphone` and `App/tools/run.sh ipad` run it in a simulator instead. The first build takes a few minutes. Choose *Try sample photos* on the first screen to look around.
 
 [App/README.md](App/README.md) explains how to connect two devices, sync through iCloud and get your files out. It also lists what's missing.
 

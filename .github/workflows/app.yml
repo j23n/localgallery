@@ -1,5 +1,6 @@
 # Builds and tests the new app in App/ with its package in Kit/, for the Mac
-# and the iPhone, and takes screenshots of it with sample photos.
+# and the iPhone, with Xcode 26 and 27, and takes screenshots of it with
+# sample photos.
 name: App
 
 on:
@@ -22,8 +23,13 @@ defaults:
 
 jobs:
   app:
-    name: Mac and iPhone
-    runs-on: xcode-27
+    name: Mac and iPhone (${{ matrix.runner }})
+    strategy:
+      fail-fast: false
+      matrix:
+        # The Intel Mac has Xcode 26, and is rarely busy.
+        runner: [xcode-27, macos-26-intel]
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     steps:
       - name: Checkout
@@ -51,12 +57,13 @@ jobs:
         if: ${{ !cancelled() }}
         run: /bin/bash App/tools/test.sh iphone
 
+      # The Intel Mac's simulators are too slow for these.
       - name: Take screenshots
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.runner == 'xcode-27' }}
         run: /bin/bash App/tools/screenshots.sh
 
       - name: Upload screenshots
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.runner == 'xcode-27' }}
         uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         with:
           name: screenshots

@@ -27,11 +27,11 @@ struct PhotoProvider: AppIntentTimelineProvider {
     func snapshot(for intent: PhotoWidgetIntent, in context: Context) async -> PhotoEntry {
         // The gallery of widgets shows a drawn photo, not one of the person's.
         if context.isPreview { return .sample(title: "Eibsee", detail: nil, size: context.displaySize) }
-        return Self.entries(for: intent, size: context.displaySize, hours: 1)[0]
+        return Self.entries(for: intent, in: context, hours: 1)[0]
     }
 
     func timeline(for intent: PhotoWidgetIntent, in context: Context) async -> Timeline<PhotoEntry> {
-        let entries = Self.entries(for: intent, size: context.displaySize, hours: Self.hours)
+        let entries = Self.entries(for: intent, in: context, hours: Self.hours)
         // The app says when there's something new. This is for the next hours,
         // or for a device that was still locked after it started.
         let last = entries.last?.date ?? .now
@@ -39,7 +39,7 @@ struct PhotoProvider: AppIntentTimelineProvider {
     }
 
     /// At least one.
-    private static func entries(for intent: PhotoWidgetIntent, size: CGSize, hours: Int) -> [PhotoEntry] {
+    private static func entries(for intent: PhotoWidgetIntent, in context: Context, hours: Int) -> [PhotoEntry] {
         let id = intent.choiceID
         func message(_ text: String, _ symbol: String) -> [PhotoEntry] {
             [PhotoEntry(date: .now, content: .message(text, symbol: symbol), link: WidgetLink.photos(of: id).url)]
@@ -56,9 +56,10 @@ struct PhotoProvider: AppIntentTimelineProvider {
             return message("Open LocalGallery to load \(choice.name).", "photo.on.rectangle")
         }
         guard !photos.isEmpty else { return message("No photos in \(choice.name)", "photo") }
-        let entries = content.hours(of: id, from: .now, count: hours).compactMap { hour -> PhotoEntry? in
+        let shift = shift(of: context.family)
+        let entries = content.hours(of: id, from: .now, count: hours, shift: shift).compactMap { hour -> PhotoEntry? in
             guard let data = try? store.picture(of: hour.photo),
-                let jpeg = WidgetPicture.cropped(data, toFill: size)
+                let jpeg = WidgetPicture.cropped(data, toFill: context.displaySize)
             else { return nil }
             return PhotoEntry(
                 date: hour.date,
@@ -68,6 +69,16 @@ struct PhotoProvider: AppIntentTimelineProvider {
                 link: WidgetLink.photos(of: id, photo: hour.photo.id).url)
         }
         return entries.isEmpty ? message("Open LocalGallery to load \(choice.name).", "photo.on.rectangle") : entries
+    }
+
+    /// Widgets of different sizes next to each other show different photos.
+    private static func shift(of family: WidgetFamily) -> Int {
+        switch family {
+        case .systemMedium: 1
+        case .systemLarge: 2
+        case .systemExtraLarge: 3
+        default: 0
+        }
     }
 
     /// The day where the photo was taken.

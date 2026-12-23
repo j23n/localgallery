@@ -23,14 +23,18 @@ public struct WidgetContent: Codable, Hashable, Sendable {
 
     /// The next photos for a widget, a new one each full hour. The first one
     /// is for `start` itself.
-    public func hours(of choice: WidgetChoice.ID, from start: Date, count: Int) -> [(date: Date, photo: WidgetPhoto)] {
+    /// - Parameter shift: how many photos ahead it is, so that widgets of
+    ///   different sizes show different photos.
+    public func hours(
+        of choice: WidgetChoice.ID, from start: Date, count: Int, shift: Int = 0
+    ) -> [(date: Date, photo: WidgetPhoto)] {
         guard let photos = photos[choice], !photos.isEmpty else { return [] }
         let first = Int((start.timeIntervalSinceReferenceDate / 3600).rounded(.down))
         // One photo stays, so there's nothing to come.
         return (0..<(photos.count == 1 ? 1 : max(1, count))).map { step in
             let hour = first + step
             let date = step == 0 ? start : Date(timeIntervalSinceReferenceDate: Double(hour) * 3600)
-            return (date, photos[((hour % photos.count) + photos.count) % photos.count])
+            return (date, photos[(((hour + shift) % photos.count) + photos.count) % photos.count])
         }
     }
 }

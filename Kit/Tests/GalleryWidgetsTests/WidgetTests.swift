@@ -115,6 +115,7 @@ private final class Place {
     let hours = content.hours(of: "all", from: start, count: 4)
     #expect(hours.map(\.photo.id) == ["a", "b", "c", "a"])
     #expect(hours.map { $0.date.timeIntervalSince(start) } == [0, 3000, 6600, 10_200])
+    #expect(content.hours(of: "all", from: start, count: 4, shift: 1).map(\.photo.id) == ["b", "c", "a", "b"])
     #expect(content.hours(of: "one", from: start, count: 4).count == 1)
     #expect(content.hours(of: "none", from: start, count: 4).isEmpty)
     #expect(content.hours(of: "gone", from: start, count: 4).isEmpty)

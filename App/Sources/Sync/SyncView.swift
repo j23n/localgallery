@@ -64,7 +64,9 @@ struct SyncView: View {
                                 Text(detail(device)).font(.subheadline).foregroundStyle(Design.ink2)
                             }
                         } icon: {
+                            // As wide as the widest, so the names line up on the Mac.
                             Image(systemName: Words.symbol(device.kind)).foregroundStyle(Design.accentText)
+                                .frame(width: 24)
                         }
                         Spacer(minLength: 12)
                         if !device.isThisDevice {

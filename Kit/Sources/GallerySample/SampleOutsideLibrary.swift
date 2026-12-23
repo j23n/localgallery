@@ -60,7 +60,7 @@ extension SampleLibrary {
                         progress.date = photo.taken
                         continuation.yield(progress)
                     }
-                    await self.take(contents.albums.filter { album == nil || $0.id == album })
+                    await self.take(contents.albums(for: album))
                     continuation.finish()
                 } catch { continuation.finish(throwing: error) }
             }
@@ -80,5 +80,16 @@ extension SampleLibrary {
                 continuation.finish()
             }
         }
+    }
+}
+
+extension OutsideContents {
+    /// An album with the folders around it, or all of them.
+    fileprivate func albums(for album: OutsideAlbum.ID?) -> [OutsideAlbum] {
+        guard let album else { return albums }
+        var wanted: Set<OutsideAlbum.ID> = []
+        var next: OutsideAlbum.ID? = album
+        while let id = next, wanted.insert(id).inserted { next = albums.first { $0.id == id }?.parent }
+        return albums.filter { wanted.contains($0.id) }
     }
 }

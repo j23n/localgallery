@@ -119,3 +119,16 @@ private func state(of library: SampleLibrary) async throws -> LibraryState {
     try await library.perform(.setFindsTags(true))
     #expect(try await lake().foundTags == ["Nature/Mountain"])
 }
+
+@Test func anImportedAlbumComesWithItsFolder() async throws {
+    let library = SampleLibrary(filled: false, render: render)
+    let outside = SampleOutsideLibrary()
+    let contents = try await outside.contents { _, _ in }
+    let album = try #require(contents.albums.first { $0.kind == .album && $0.parent != nil })
+    for try await _ in library.importPhotos(contents, from: outside, album: album.id) {}
+    let state = try await state(of: library)
+    let folder = try #require(state.albums.first { $0.kind == .folder })
+    #expect(state.albums.count == 2 && state.albums.contains { $0.name == album.name && $0.parent == folder.id })
+    #expect(state.photos.count == album.photos.count)
+    #expect(state.sync.libraryBytes == state.photos.reduce(0) { $0 + $1.originalBytes })
+}

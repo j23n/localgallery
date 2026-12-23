@@ -28,12 +28,18 @@ struct PhotoEntry: Sendable {
     /// Without the names of its editors and without what's on this device.
     var photo: Photo
     var hash: String
+    /// Which version of the tagger looked at it last; 0 if none did.
+    var tagged: Int
     var blobs: [String: BlobReference]
     /// Which of its blobs are on this device, by name.
     var here: Set<String> = []
     /// The RAW file's name.
     var rawName: String?
     var editors: [EditID: Writer]
+    /// The extensions of the finished pictures' files.
+    var finished: [EditID: String]
+    /// What was imported from another app, by its ID there.
+    var sources: [String: StoredSource]
     /// As the document has them, also those that became part of another.
     var people: PhotoPeople
     var contests: [String: Contest]
@@ -59,6 +65,7 @@ struct PhotoEntry: Sendable {
     init?(_ id: DocumentID, _ document: Document) {
         guard let name = document.string("name"), let hash = document.string("hash"), let added = document.string("added").flatMap(Stamp.date) else { return nil }
         self.hash = hash
+        tagged = document.number(Tags.field).map { Int($0) } ?? 0
         rawName = document.string("rawName")
         var history: History?
         func readHistory() -> History {
@@ -72,11 +79,15 @@ struct PhotoEntry: Sendable {
             if let reference = document.string(key).flatMap({ BlobReference($0) }) { blobs[String(key.dropFirst(5))] = reference }
         }
 
+        sources = StoredSource.all(in: document)
+
         var edits: [PhotoEdit] = []
         editors = [:]
+        finished = [:]
         for (key, value) in Self.entries("edits", document) {
             guard let stored = StoredEdit(text: value), let at = Stamp.date(stored.at) else { continue }
             editors[key] = Writer(device: stored.device, date: at)
+            finished[key] = stored.file
             edits.append(PhotoEdit(id: key, steps: stored.steps, base: stored.base == StoredEdit.original ? nil : stored.base,
                                    author: Author(device: "", deviceKind: .mac, date: at)))
         }
@@ -99,6 +110,7 @@ struct PhotoEntry: Sendable {
             comeback = Comeback(by: by, change: news.last ?? by, fields: Self.personal.filter { news.fields.contains($0.key) }.map(\.field))
         }
 
+        let tags = Tags(document)
         let shown = document.string("edit"), kind = document.string("type") ?? ""
         photo = Photo(
             id: id.description, name: name, kind: kind.hasPrefix("video/") ? .video : .image,
@@ -106,7 +118,7 @@ struct PhotoEntry: Sendable {
             camera: document.string("camera"), originalBytes: Int64(blobs["original"]?.size ?? 0), added: added,
             taken: document.string("taken").flatMap { CaptureDate(text: $0) }, place: document.string("place").flatMap { Place(text: $0) },
             caption: document.string("caption") ?? "", isFavorite: document.flag("favorite") ?? false, isHidden: document.flag("hidden") ?? false,
-            trashed: trashed, tags: Self.tags(document), people: [], edits: edits, shownEdit: edits.contains { $0.id == shown } ? shown : nil,
+            trashed: trashed, tags: tags.all, foundTags: tags.found, people: [], edits: edits, shownEdit: edits.contains { $0.id == shown } ? shown : nil,
             burst: document.string("burst"), isPick: document.flag("pick") ?? true, isLive: blobs["live"] != nil, hasRaw: blobs["raw"] != nil,
             onDevice: [])
     }
@@ -124,16 +136,6 @@ struct PhotoEntry: Sendable {
     private static func entries(_ key: String, _ document: Document) -> [(key: String, value: String)] {
         guard let map = document.map(key) else { return [] }
         return document.keys(obj: map).compactMap { entry in document.string(entry, in: map).map { (entry, $0) } }
-    }
-
-    /// The tags that are there. One that a person added stays when another
-    /// device said no at the same time.
-    private static func tags(_ document: Document) -> [String] {
-        guard let map = document.map("tags") else { return [] }
-        return document.keys(obj: map).filter { tag in
-            let marks = document.strings(tag, in: map)
-            return marks.contains(Mark.me) || (marks.contains(Mark.auto) && !marks.contains(Mark.no))
-        }.sorted()
     }
 
     /// The pictures to have on every device, for each version that may be shown.
@@ -182,9 +184,17 @@ struct PersonEntry: Sendable {
 struct LibraryEntry: Sendable {
     /// Pairs of people with one name that the person keeps apart.
     var apart: Set<String> = []
+    var hiddenMemories: Set<String> = []
+    /// Whether the app finds tags itself.
+    var findsTags = true
 
     init() {}
-    init(_ document: Document) { if let map = document.map("apart") { apart = Set(document.keys(obj: map)) } }
+    init(_ document: Document) {
+        func keys(_ name: String) -> Set<String> { document.map(name).map { Set(document.keys(obj: $0)) } ?? [] }
+        apart = keys("apart")
+        hiddenMemories = keys("hiddenMemories")
+        findsTags = document.flag("findsTags") ?? true
+    }
 
     static func pair(_ a: String, _ b: String) -> String { min(a, b) + " " + max(a, b) }
 }

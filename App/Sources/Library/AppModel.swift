@@ -1,5 +1,6 @@
 import Foundation
 import GalleryModel
+import GalleryWidgets
 import Observation
 
 /// Opens the library and holds it while the app runs.
@@ -16,8 +17,15 @@ final class AppModel {
     private(set) var opener: any LibraryOpener
     /// Shows the file picker.
     var isImporting = false
+    /// Opens the import from Apple Photos as soon as there's a library.
+    var opensPhotosImport = Launch.importStep != nil
+    /// The import into the open library, once its window was open.
+    private(set) var photosImport: PhotosImport?
     /// A photo is on a black screen, where the iPhone's clock would be black too.
     var isOnBlack = false
+    /// Where a click on a widget leads, until the library shows it.
+    var link: WidgetLink?
+    @ObservationIgnored private var widgets: WidgetPublisher?
     private var hasStarted = false
     #if os(macOS)
         private var uploading: Task<Void, Never>?
@@ -53,7 +61,9 @@ final class AppModel {
     /// What goes wrong is in the library's state.
     func sync() async {
         await start()
+        widgets?.refresh()
         try? await library?.library.sync()
+        await widgets?.finish()
     }
 
     func show(_ library: any Library) {
@@ -62,6 +72,9 @@ final class AppModel {
             uploading?.cancel()
             uploading = Task { await UploadActivity().follow(library) }
         #endif
+        widgets?.stop()
+        widgets = Libraries.widgets(for: opener).map { WidgetPublisher(library, in: $0) }
+        photosImport = Libraries.outside(for: library).map { PhotosImport(from: $0, into: library) }
     }
 
     func openSample() async {

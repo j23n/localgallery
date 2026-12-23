@@ -37,6 +37,30 @@ enum Libraries {
         }
     }
 
+    /// Whether there's a Photos library that this app can read.
+    static var canImportPhotos: Bool {
+        #if os(macOS) && compiler(>=6.4)
+            if #available(macOS 27, *) { return true }
+        #endif
+        return false
+    }
+
+    /// Where an import comes from. The samples have a library of drawn photos.
+    static func outside(for library: any Library) -> (any OutsideLibrary)? {
+        #if os(macOS) && compiler(>=6.4)
+            if library is SampleLibrary { return SampleOutsideLibrary() }
+            if #available(macOS 27, *) { return ApplePhotos() }
+        #endif
+        return nil
+    }
+
+    /// Where the widgets get their photos from. They show the main library, or
+    /// in a build without a team the sample photos too.
+    static func widgets(for opener: any LibraryOpener) -> WidgetPlace? {
+        guard profile == "main", opener is SyncedLibraryOpener || WidgetPlace.isTest else { return nil }
+        return .current
+    }
+
     /// Whether the devices meet in iCloud.
     static var usesCloud: Bool { container != nil && store == nil }
 
@@ -56,7 +80,8 @@ enum Libraries {
         return .cloud(
             container: container, profile: profile,
             home: .applicationSupportDirectory.appending(path: "LocalGallery", directoryHint: .isDirectory),
-            deviceName: deviceName, deviceKind: deviceKind, reader: SystemMediaReader(), renderer: Renderer.jpeg)
+            deviceName: deviceName, deviceKind: deviceKind, reader: SystemMediaReader(), renderer: Renderer.jpeg,
+            tagger: SystemTagger())
     }
 
     /// For the button on the first launch.
@@ -74,7 +99,7 @@ enum Libraries {
         #endif
         return .test(
             profile: profile, home: home, store: store ?? shared, connection: connection, deviceName: deviceName,
-            deviceKind: deviceKind, reader: SystemMediaReader(), renderer: Renderer.jpeg)
+            deviceKind: deviceKind, reader: SystemMediaReader(), renderer: Renderer.jpeg, tagger: SystemTagger())
     }
 
     private static var deviceName: String {

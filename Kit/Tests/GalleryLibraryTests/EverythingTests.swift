@@ -41,6 +41,8 @@ import Testing
         case .setPersonFeatured: "setPersonFeatured"
         case .setPersonCover: "setPersonCover"
         case .mergePeople: "mergePeople"
+        case .setMemoriesHidden: "setMemoriesHidden"
+        case .setFindsTags: "setFindsTags"
         case .answer: "answer"
         }
     }
@@ -51,6 +53,7 @@ import Testing
         for index in state.photos.indices { state.photos[index].onDevice = [] }
         state.devices = []
         state.sync = SyncStatus()
+        state.tagging.waiting = 0
         return state
     }
 
@@ -117,6 +120,8 @@ import Testing
         let review = try #require(await phone.state().reviews.first)
         try await change(.answer(reviewID: review.id, .keepPeopleApart))
         try await change(.mergePeople(into: ada, from: ben))
+        try await change(.setMemoriesHidden(["on/12-23"], true))
+        try await change(.setFindsTags(false))
         try await change(.trash([b]))
         try await change(.restore([b]))
         try await change(.deleteAlbum(Self.trips))
@@ -130,6 +135,6 @@ import Testing
         try await world.settle(mac, phone, pad)
         #expect(await pad.state().photos.map(\.id) == [a])
         #expect(await shared(pad) == shared(mac))
-        #expect(done.count == 31)
+        #expect(done.count == 33)
     }
 }

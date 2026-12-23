@@ -12,7 +12,8 @@ public protocol Library: Sendable {
     /// - Parameter edit: The version, or nil for the original.
     func picture(of photo: EntityID, edit: EditID?, size: PictureSize) async throws -> Data
 
-    /// A readable copy of the original file, under its own name. It may have to
+    /// A readable copy of the original file, under its own name, or of the
+    /// finished picture from another app that is shown. It may have to
     /// be downloaded, so this can take a while. Call `release(_:)` when done
     /// with it.
     func original(of photo: EntityID) async throws -> URL
@@ -20,6 +21,20 @@ public protocol Library: Sendable {
 
     /// Copies files, and what's in folders, into the library. The stream ends when it's done.
     func importFiles(_ urls: [URL]) -> AsyncThrowingStream<ImportProgress, any Error>
+
+    // MARK: Importing from another app
+
+    /// The photos that came from an outside library before, by their IDs there.
+    func imported(from contents: OutsideContents) async -> Set<OutsidePhoto.ID>
+
+    /// Copies photos with their albums, or one album, and what changed since
+    /// the last time. The stream ends when it's done. It can stop at any
+    /// moment, and goes on when it's started again.
+    func importPhotos(_ contents: OutsideContents, from outside: any OutsideLibrary, album: OutsideAlbum.ID?) -> AsyncThrowingStream<OutsideProgress, any Error>
+
+    /// Compares the library with what an outside one has, and reads back every
+    /// file that came from it and is on this device.
+    func check(_ contents: OutsideContents) -> AsyncThrowingStream<OutsideCheck, any Error>
 
     /// Copies photos out of the library into a folder, as files that any app
     /// opens. It fetches originals that aren't on this device. The stream ends
@@ -184,6 +199,8 @@ public enum LibraryChange: Hashable, Sendable {
     case setHidden([EntityID], Bool)
     case addTag([EntityID], String)
     case removeTag([EntityID], String)
+    /// Has the app find tags itself, or not, on all devices.
+    case setFindsTags(Bool)
     case setTaken(EntityID, CaptureDate?)
     case setPlace(EntityID, Place?)
     case setCaption(EntityID, String)
@@ -226,6 +243,9 @@ public enum LibraryChange: Hashable, Sendable {
     /// Shows a person with their face on this photo.
     case setPersonCover(EntityID, EntityID)
     case mergePeople(into: EntityID, from: EntityID)
+
+    /// Hides memories on all devices, or shows them again. The IDs are those of `Memory` in GalleryMemories.
+    case setMemoriesHidden([String], Bool)
 
     case answer(reviewID: String, ReviewAnswer)
 }

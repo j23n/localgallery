@@ -26,7 +26,9 @@ public actor SyncedLibrary: Library {
     private var syncFailure: String?
     var transferFailures = TransferFailures()
     private var isSubscribed = false
-    let uploads = Repeating(), downloads = Repeating()
+    let uploads = Repeating(), downloads = Repeating(), tagging = Repeating()
+    /// Photos that the tagger failed on, until the app starts again.
+    var untaggable: Set<String> = []
     /// How many syncs have ended, whether they worked or not.
     private var syncs = 0
     /// What there was to upload when the upload began.
@@ -117,6 +119,7 @@ public actor SyncedLibrary: Library {
         status.libraryBytes = catalog.photos.values.reduce(0) { $0 + $1.photo.originalBytes }
         measure()
         state.sync = status
+        state.tagging = Tagging(isOn: catalog.library.findsTags, waiting: untagged().count)
         broadcast.send(state)
     }
 
@@ -223,7 +226,9 @@ public actor SyncedLibrary: Library {
         // A folder of its own, so that the file keeps its name.
         let folder = temporary.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let url = folder.appendingPathComponent(entry.photo.name.replacingOccurrences(of: "/", with: "-"))
+        var name = entry.photo.name.replacingOccurrences(of: "/", with: "-")
+        if render != nil, let type = entry.photo.shownEdit.flatMap({ entry.finished[$0] }) { name = (name as NSString).deletingPathExtension + "." + type }
+        let url = folder.appendingPathComponent(name)
         try await engine.export(reference, to: url)
         return url
     }
@@ -243,6 +248,7 @@ public actor SyncedLibrary: Library {
             while !Task.isCancelled {
                 try? await self?.syncDocuments()
                 await self?.startTransfers()
+                await self?.startTagging()
                 if let nap = await self?.nap(interval) { try? await nap.value } else if self == nil { return }
             }
         }
@@ -280,6 +286,7 @@ public actor SyncedLibrary: Library {
         loop = nil
         await uploads.stop()
         await downloads.stop()
+        await tagging.stop()
         try? FileManager.default.removeItem(at: temporary)
     }
 

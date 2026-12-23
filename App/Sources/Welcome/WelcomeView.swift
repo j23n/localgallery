@@ -26,6 +26,15 @@ struct WelcomeView: View {
                     {
                         path = [.join]
                     }
+                    if Libraries.canImportPhotos {
+                        choice(
+                            "Import from Apple Photos", "Your Apple Photos library doesn’t change",
+                            "photo.on.rectangle.angled"
+                        ) {
+                            app.opensPhotosImport = true
+                            path = [.start]
+                        }
+                    }
                     choice("Start empty", "Then add photos from files", "plus") { path = [.start] }
                     choice("Try sample photos", "Nothing is stored", "sparkles") {
                         Task { await app.openSample() }
@@ -42,6 +51,7 @@ struct WelcomeView: View {
             }
             .defaultScrollAnchor(.center, for: .alignment)
             .background(Design.background)
+            .onChange(of: path) { if path.isEmpty { app.opensPhotosImport = false } }
             .navigationDestination(for: Step.self) { step in
                 switch step {
                 case .join: JoinView()

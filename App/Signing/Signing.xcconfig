@@ -23,3 +23,22 @@ APP_ENTITLEMENTS_signed[sdk=macosx*] = App/Signing/Mac.entitlements
 APP_ENTITLEMENTS_signed[sdk=iphone*] = App/Signing/iPhone.entitlements
 APP_ENTITLEMENTS_unsigned =
 APP_ENTITLEMENTS = $(APP_ENTITLEMENTS_$(SIGNING))
+
+// What the app shares with its widgets. The app's own Keychain group comes
+// first in its entitlements, so its other keys stay where the widgets can't
+// read them.
+APP_GROUP_signed = group.com.j23n.localgallery.next
+APP_GROUP_unsigned =
+APP_GROUP = $(APP_GROUP_$(SIGNING))
+
+WIDGETS_KEYCHAIN_signed = $(DEVELOPMENT_TEAM).com.j23n.localgallery.next.widgets
+WIDGETS_KEYCHAIN_unsigned =
+WIDGETS_KEYCHAIN = $(WIDGETS_KEYCHAIN_$(SIGNING))
+
+// The Mac shows only widgets in a sandbox. Without a team, that one lets them
+// read the test folder.
+WIDGETS_ENTITLEMENTS_signed[sdk=macosx*] = App/Signing/MacWidgets.entitlements
+WIDGETS_ENTITLEMENTS_signed[sdk=iphone*] = App/Signing/iPhoneWidgets.entitlements
+WIDGETS_ENTITLEMENTS_unsigned[sdk=macosx*] = App/Signing/TestWidgets.entitlements
+WIDGETS_ENTITLEMENTS_unsigned[sdk=iphone*] =
+WIDGETS_ENTITLEMENTS = $(WIDGETS_ENTITLEMENTS_$(SIGNING))

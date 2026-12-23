@@ -1,3 +1,4 @@
+import GalleryMemories
 import GalleryModel
 import SwiftUI
 
@@ -8,6 +9,8 @@ enum Route: Hashable {
     case albums
     case person(EntityID)
     case people
+    case memory(Memory.ID)
+    case memories
     case grid(PhotoSource)
     case reviews
     case review(String)
@@ -23,11 +26,15 @@ struct LibraryView: View {
         case album(EntityID)
     }
 
+    @Environment(AppModel.self) private var app
     @Environment(LibraryModel.self) private var library
     @Environment(\.horizontalSizeClass) private var width
     @State private var section = Launch.section ?? .collections
 
     var body: some View {
+        #if os(iOS)
+            @Bindable var library = library
+        #endif
         TabView(selection: $section) {
             if width == .compact {
                 Tab("Albums", systemImage: "folder", value: Section.albums) {
@@ -53,6 +60,7 @@ struct LibraryView: View {
         }
         .tabViewStyle(.sidebarAdaptable)
         .tabViewSidebarBottomBar { SidebarSync() }
+        .onChange(of: app.link, initial: true) { if app.link != nil { section = .collections } }
         .overlay(alignment: .bottom) {
             VStack(spacing: 8) {
                 ExportBanner()
@@ -72,6 +80,9 @@ struct LibraryView: View {
         } message: {
             Text(library.failure ?? "")
         }
+        #if os(iOS)
+            .fullScreenCover(item: $library.playing) { SlideshowView(id: $0.id) }
+        #endif
         .modifier(ExportAlert())
         .modifier(NewAlbumAlert())
         .modifier(RenameAlert())
@@ -80,7 +91,7 @@ struct LibraryView: View {
 
     private var collectionsTab: some TabContent<Section> {
         Tab("Collections", systemImage: "rectangle.stack", value: Section.collections) {
-            Screens { CollectionsView() }
+            Screens(followsLinks: true) { CollectionsView() }
         }
     }
 
@@ -163,6 +174,10 @@ struct LibraryView: View {
 
 /// A section's own stack of screens.
 struct Screens<Content: View>: View {
+    @Environment(AppModel.self) private var app
+    @Environment(LibraryModel.self) private var library
+    /// Whether this section shows what a widget links to.
+    var followsLinks = false
     @ViewBuilder var content: Content
     @State private var path = Launch.route.map { [$0] } ?? []
 
@@ -170,17 +185,24 @@ struct Screens<Content: View>: View {
         NavigationStack(path: $path) {
             content.navigationDestination(for: Route.self) { route in
                 switch route {
-                case .photo(let id, let source): PhotoView(first: id, source: source)
+                case .photo(let id, let source): PhotoView(first: id, source: source).id(id)
                 case .album(let id): AlbumView(id: id)
                 case .albums: AlbumsView(folder: nil)
                 case .person(let id): SourceView(source: .person(id))
                 case .people: PeopleView()
+                case .memory(let id): MemoryView(id: id)
+                case .memories: MemoriesView()
                 case .grid(let source): SourceView(source: source)
                 case .reviews: ReviewsView()
                 case .review(let id): ReviewView(id: id)
                 case .sync: SyncView()
                 }
             }
+        }
+        .onChange(of: library.isLoaded ? app.link : nil, initial: true) { _, link in
+            guard followsLinks, let link else { return }
+            path = library.screens(for: link)
+            app.link = nil
         }
     }
 }
@@ -218,22 +240,28 @@ private struct SidebarSync: View {
 
 /// How far an import is.
 struct ImportBanner: View {
+    @Environment(AppModel.self) private var app
     @Environment(LibraryModel.self) private var library
 
     var body: some View {
-        if let progress = library.importing {
-            HStack(spacing: 12) {
-                ProgressView(value: Double(progress.done), total: Double(max(1, progress.total)))
-                    .progressViewStyle(.circular)
-                    .controlSize(.small)
-                Text("Importing \(progress.done) of \(progress.total)")
-                    .font(.callout.weight(.medium))
-                    .monospacedDigit()
-            }
-            .padding(.horizontal, 18)
-            .padding(.vertical, 12)
-            .glassEffect()
+        if let progress = library.importing { banner(progress.done, progress.total) }
+        if let photos = app.photosImport, photos.isCopying, let progress = photos.progress {
+            banner(progress.done, progress.total)
         }
+    }
+
+    private func banner(_ done: Int, _ total: Int) -> some View {
+        HStack(spacing: 12) {
+            ProgressView(value: Double(done), total: Double(max(1, total)))
+                .progressViewStyle(.circular)
+                .controlSize(.small)
+            Text("Importing \(done.formatted()) of \(total.formatted())")
+                .font(.callout.weight(.medium))
+                .monospacedDigit()
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 12)
+        .glassEffect()
     }
 }
 

@@ -13,6 +13,8 @@ public struct LibraryConfiguration: Sendable {
     public var deviceKind: Device.Kind
     public var reader: any MediaReader
     public var renderer: PictureRenderer
+    /// Finds tags; nil finds none on this device.
+    public var tagger: (any PhotoTagger)?
     /// Whether every original is kept on this device until the person says
     /// otherwise. If not, it fetches one when it's opened.
     public var keepsOriginals: Bool
@@ -24,12 +26,14 @@ public struct LibraryConfiguration: Sendable {
     public var syncInterval: Duration = .seconds(5)
     /// How long to wait before looking again for the other device's answer.
     public var pollInterval: Duration = .seconds(1)
+    /// How much room an import from another app leaves on the disk.
+    public var reservedSpace: Int64 = 10_000_000_000
     /// How much room there is where a folder is, or nil when nobody knows.
     var freeSpace: @Sendable (URL) -> Int64? = { Exporter.freeSpace(at: $0) }
     var now: @Sendable () -> Date = { Date() }
 
     public init(folder: URL, store: any ObjectStore, secrets: any SecretStore, deviceName: String, deviceKind: Device.Kind,
-                reader: any MediaReader, renderer: @escaping PictureRenderer, keepsOriginals: Bool? = nil) {
+                reader: any MediaReader, renderer: @escaping PictureRenderer, tagger: (any PhotoTagger)? = nil, keepsOriginals: Bool? = nil) {
         self.folder = folder
         self.store = store
         self.secrets = secrets
@@ -37,6 +41,7 @@ public struct LibraryConfiguration: Sendable {
         self.deviceKind = deviceKind
         self.reader = reader
         self.renderer = renderer
+        self.tagger = tagger
         self.keepsOriginals = keepsOriginals ?? (deviceKind == .mac)
     }
 }

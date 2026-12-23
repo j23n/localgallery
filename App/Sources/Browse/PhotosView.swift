@@ -39,6 +39,7 @@ struct SourceView: View {
     var body: some View {
         let photos = library.photos(in: source)
         PhotoGrid(blocks: [GridBlock(id: "all", title: nil, photos: photos)], source: source, selection: $selection) {
+            if case .memory(let id) = source { MemoryHeader(id: id) }
             if source == .trashed, !photos.isEmpty {
                 Text("Photos stay here for 30 days. Then they’re erased from all your devices.")
                     .font(.callout)
@@ -78,6 +79,8 @@ struct SourceView: View {
         case .trashed: "Recently Deleted"
         case .album(let id): library.index.albums[id]?.name ?? "Album"
         case .person(let id): library.index.people[id]?.name ?? "Person"
+        case .tag(let tag): tag
+        case .memory(let id): library.memories[id]?.title ?? "Memory"
         case .search(let text): text
         }
     }

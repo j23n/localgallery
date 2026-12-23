@@ -44,6 +44,7 @@ extension SyncedLibrary {
             }
         }
         await wake()
+        await startTagging()
     }
 
     private nonisolated func bringIn(_ item: ImportItem) async throws -> Outcome {
@@ -52,12 +53,14 @@ extension SyncedLibrary {
         } catch { return .failed(SyncedLibrary.reason(error)) }
     }
 
-    private static func reason(_ error: any Error) -> String { (error as NSError).localizedDescription }
+    static func reason(_ error: any Error) -> String { (error as NSError).localizedDescription }
 
     private nonisolated func add(_ item: ImportItem) async throws -> Outcome {
         let hash = try Self.hash(of: item.original)
         guard let id = try await freeID(hash) else { return .known }
         let facts = try await configuration.reader.read(item.original)
+        // The photo comes in all the same. The library looks at it again later.
+        let found = try? await tags(in: facts.preview)
         // Thumbnails go up before what takes longer. The fields come last: a
         // photo without them isn't complete, and importing it again goes on.
         try await engine.attach(facts.thumb, to: id, as: "thumb")
@@ -81,6 +84,7 @@ extension SyncedLibrary {
             try document.set("place", facts.place?.text)
             try document.set("caption", sidecar.caption ?? facts.caption)
             for tag in sidecar.tags { try document.put(tag, in: "tags", Mark.me) }
+            if let found { try Tags.note(found, in: document) }
             for person in people { try document.put(person, in: "people", StoredPerson(person: person, by: Mark.me).text()) }
             try document.put("hash", hash)
         }
@@ -106,7 +110,7 @@ extension SyncedLibrary {
         return nil
     }
 
-    private nonisolated static func hash(of file: URL) throws -> String {
+    nonisolated static func hash(of file: URL) throws -> String {
         let handle = try FileHandle(forReadingFrom: file)
         defer { try? handle.close() }
         var hash = SHA256()
@@ -114,8 +118,10 @@ extension SyncedLibrary {
             try Task.checkCancellation()
             hash.update(data: part)
         }
-        return hash.finalize().map { ($0 < 16 ? "0" : "") + String($0, radix: 16) }.joined()
+        return text(hash.finalize())
     }
+
+    nonisolated static func text(_ digest: SHA256.Digest) -> String { digest.map { ($0 < 16 ? "0" : "") + String($0, radix: 16) }.joined() }
 
     // MARK: People from sidecars
 

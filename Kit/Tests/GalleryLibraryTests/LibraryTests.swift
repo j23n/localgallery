@@ -39,6 +39,17 @@ import Testing
         #expect(await again.state().photos.map(\.name) == ["a.jpg"])
     }
 
+    @Test func hiddenMemoriesAreHiddenOnAllDevices() async throws {
+        let world = try World(), mac = try await world.first(), phone = try await world.join("Phone", to: mac)
+        try await mac.perform(.setMemoriesHidden(["days/2024-05-10", "on/12-23"], true))
+        try await phone.perform(.setMemoriesHidden(["album/album:a"], true))
+        try await world.settle(mac, phone)
+        #expect(await mac.state().hiddenMemories == ["days/2024-05-10", "on/12-23", "album/album:a"])
+        try await phone.perform(.setMemoriesHidden(["on/12-23"], false))
+        try await world.settle(mac, phone)
+        #expect(await mac.state().hiddenMemories == ["days/2024-05-10", "album/album:a"])
+    }
+
     @Test func aPhoneGetsPicturesAndFetchesOriginals() async throws {
         let world = try World(), mac = try await world.first()
         let id = try #require(try await mac.add(world.file("a.jpg", "photo a")).added.first)

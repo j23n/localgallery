@@ -40,7 +40,7 @@ final class TextTagger: PhotoTagger, @unchecked Sendable {
         let mac = try await first(tagger)
         let phone = try await world.join(opener("Phone", .phone, phoneTagger), "Phone", to: mac)
         let id = try #require(try await mac.add(world.file("a.jpg", "photo dog structure beach")).added.first)
-        await mac.tagging.finish()
+        await mac.looking.finish()
         let photo = try #require(await mac.state().photos.first)
         #expect(photo.tags == [Self.dog, Self.beach] && photo.foundTags == [Self.dog, Self.beach])
         #expect(tagger.count == 1)
@@ -48,8 +48,8 @@ final class TextTagger: PhotoTagger, @unchecked Sendable {
 
         // The other device gets them, and doesn't look itself.
         try await world.settle(mac, phone)
-        await phone.startTagging()
-        await phone.tagging.finish()
+        await phone.startLooking()
+        await phone.looking.finish()
         #expect(await phone.state().photos.first?.foundTags == [Self.dog, Self.beach])
         #expect(phoneTagger.count == 0)
 
@@ -73,8 +73,8 @@ final class TextTagger: PhotoTagger, @unchecked Sendable {
         let tagger = TextTagger()
         let phone = try await world.join(opener("Phone", .phone, tagger), "Phone", to: mac)
         try await world.settle(mac, phone)
-        await phone.startTagging()
-        await phone.tagging.finish()
+        await phone.startLooking()
+        await phone.looking.finish()
         func tags(_ library: SyncedLibrary) async -> [String: [String]] {
             Dictionary(uniqueKeysWithValues: await library.state().photos.map { ($0.name, $0.tags) })
         }
@@ -100,8 +100,8 @@ final class TextTagger: PhotoTagger, @unchecked Sendable {
             try await mac.perform(.trash([gone]))
             try await mac.sync()
         } _: {
-            await phone.startTagging()
-            await phone.tagging.finish()
+            await phone.startLooking()
+            await phone.looking.finish()
             try await phone.sync()
         }
         try await world.settle(mac, phone)
@@ -119,12 +119,12 @@ final class TextTagger: PhotoTagger, @unchecked Sendable {
         try await mac.perform(.addTag([id], "Trips"))
         try await mac.perform(.setFindsTags(false))
         _ = try await mac.add(world.file("b.jpg", "photo cat"))
-        await mac.tagging.finish()
+        await mac.looking.finish()
         #expect(tagger.count == 1)
         #expect(await Set(mac.state().photos.flatMap(\.tags)) == ["Trips"])
         #expect(await mac.state().tagging == Tagging(isOn: false, waiting: 0))
         try await mac.perform(.setFindsTags(true))
-        await mac.tagging.finish()
+        await mac.looking.finish()
         #expect(await Set(mac.state().photos.flatMap(\.tags)) == ["Trips", Self.dog, Self.cat])
     }
 

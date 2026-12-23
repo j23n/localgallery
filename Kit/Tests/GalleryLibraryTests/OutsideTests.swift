@@ -242,12 +242,29 @@ extension SyncedLibrary {
         try await library.bring(outside)
         let photo = try await library.photo("IMG_1.HEIC")
         #expect(photo.tags == ["Animals/Dog", "Nature/Beach"] && photo.foundTags == ["Nature/Beach"])
-        #expect(await library.untagged().isEmpty)
+        #expect(await library.waitingForLook().tags == 0)
 
         try await library.perform(.removeTag([photo.id], "Nature/Beach"))
         outside.change("1") { $0.tags = ["Animals/Dog", "Nature/Beach", "Summer"] }
         #expect(try await library.bring(outside).kept == ["IMG_1.HEIC"])
         #expect(try await library.photo("IMG_1.HEIC").tags == ["Animals/Dog", "Summer"])
+    }
+
+    @Test func findsFacesOnWhatItBrings() async throws {
+        let world = try World(), finder = TextFinder()
+        var configuration = world.configuration("Mac")
+        configuration.faceFinder = finder
+        let opener = SyncedLibraryOpener(configuration)
+        let library = try await opener.startEmpty(savedCode: opener.newRecoveryCode()) as! SyncedLibrary
+        try await library.perform(.setFindsFaces(true))
+        outside.put("1", [.original: "photo ada:1 tom:1"])
+        try await library.bring(outside)
+        #expect(try await library.photo("IMG_1.HEIC").faces.count == 2)
+        #expect(await library.catalog.prints.values.map(\.prints.count) == [2])
+        // The next run doesn't look again.
+        try await library.bring(outside)
+        #expect(finder.count == 1)
+        #expect(await library.waitingForLook().faces == 0)
     }
 
     @Test func editsThatComeChangeAndGo() async throws {

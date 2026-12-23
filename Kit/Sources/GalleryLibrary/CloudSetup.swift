@@ -23,12 +23,13 @@ extension LibraryConfiguration {
     ///     on one Mac are two devices.
     ///   - home: where the copies go, one folder for each profile.
     public static func cloud(container: String, profile: String, home: URL, deviceName: String, deviceKind: Device.Kind, reader: any MediaReader,
-                             renderer: @escaping PictureRenderer, tagger: (any PhotoTagger)? = nil) -> LibraryConfiguration {
+                             renderer: @escaping PictureRenderer, tagger: (any PhotoTagger)? = nil,
+                             faceFinder: (any FaceFinder)? = nil) -> LibraryConfiguration {
         let name = profile.replacingOccurrences(of: "/", with: "-"), folder = home.appendingPathComponent(name).appendingPathComponent("Library")
         let secrets = KeychainSecrets(service: container + "/" + name)
         var result = LibraryConfiguration(
             folder: folder, store: CloudKitObjectStore(container: container, folder: folder, secrets: secrets), secrets: secrets,
-            deviceName: deviceName, deviceKind: deviceKind, reader: reader, renderer: renderer, tagger: tagger)
+            deviceName: deviceName, deviceKind: deviceKind, reader: reader, renderer: renderer, tagger: tagger, faceFinder: faceFinder)
         // A push says when there's something new. This is for those that are lost.
         result.syncInterval = .seconds(60)
         result.pollInterval = .seconds(3)

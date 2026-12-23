@@ -73,6 +73,7 @@ struct SyncView: View {
             }
             StorageSection()
             TaggingSection()
+            if library.state.faceFinding.isPossible { FacesSection() }
             Section {
                 ForEach(library.state.devices) { device in
                     // LabeledContent would put the button under a long name.

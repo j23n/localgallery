@@ -55,6 +55,12 @@ final class WidgetDeepLinkTests: XCTestCase {
         XCTAssertEqual(WidgetDeepLink.parse(url), link)
     }
 
+    func testTagsSeveralPathsWithACommaSurvive() throws {
+        let link = WidgetDeepLink.tags(paths: ["Places/Buenos Aires, AR", "People/Alice"])
+        let url = try XCTUnwrap(link.url)
+        XCTAssertEqual(WidgetDeepLink.parse(url), link)
+    }
+
     func testTagsLegacyCommaJoinedFormStillParses() {
         // Older widget instances may have built URLs with the comma-joined
         // form. Parser must keep accepting them until the user replaces the

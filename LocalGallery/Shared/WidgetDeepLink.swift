@@ -58,15 +58,21 @@ enum WidgetDeepLink: Equatable {
             var paths: [String] = []
             for item in items {
                 guard let v = item.value, !v.isEmpty else { continue }
-                if v.contains(",") {
-                    paths.append(contentsOf: v.split(separator: ",").map(String.init))
-                } else {
-                    paths.append(v)
-                }
+                paths.append(contentsOf: legacyPaths(in: v) ?? [v])
             }
             return paths.isEmpty ? nil : .tags(paths: paths)
         default:
             return nil
         }
+    }
+
+    /// The paths of a legacy comma-joined value, or `nil` when `value` is one
+    /// path. A tag name can contain a comma ("Places/Buenos Aires, AR"), so
+    /// the value counts as a list only when every part is a path of its own,
+    /// with a namespace and a `/`.
+    private static func legacyPaths(in value: String) -> [String]? {
+        let parts = value.split(separator: ",").map(String.init)
+        guard parts.count > 1, parts.allSatisfy({ $0.contains("/") }) else { return nil }
+        return parts
     }
 }

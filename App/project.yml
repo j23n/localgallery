@@ -59,6 +59,8 @@ targets:
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
         TARGETED_DEVICE_FAMILY: "1,2"
         SUPPORTS_MACCATALYST: NO
+        # Where the app finds SQLCipher, on iOS and on the Mac.
+        LD_RUNPATH_SEARCH_PATHS: ["$(inherited)", "@executable_path/Frameworks", "@executable_path/../Frameworks"]
         CODE_SIGN_STYLE: Automatic
         # A Mac runs its own build without an account or a team.
         "CODE_SIGN_IDENTITY[sdk=macosx*]": "-"

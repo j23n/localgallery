@@ -1,4 +1,4 @@
-# Builds and tests the new app in App/ with its package in Kit/, for the Mac
+# Builds and tests the app in App/ with its package in Kit/, for the Mac
 # and the iPhone, with Xcode 26 and 27, and takes screenshots of it with
 # sample photos.
 name: App
@@ -8,6 +8,8 @@ on:
     paths:
       - App/**
       - Kit/**
+      - scripts/**
+      - project.yml
       - .github/workflows/app.yml
 
 permissions:
@@ -41,7 +43,6 @@ jobs:
       - name: Generate the project
         run: |
           xcodebuild -version
-          cd App
           xcodegen
 
       # Each step runs even if the one before failed, so one run shows

@@ -33,8 +33,8 @@ Other conflicts to try: a different date or caption on each device, a photo dele
 
 You need a paid Apple developer account, and two devices that are signed in to the same iCloud account.
 
-1. **Name your team.** Make the file `App/Signing.xcconfig` with the line `DEVELOPMENT_TEAM = ` and your team's ID, which is under *Membership details* on [developer.apple.com/account](https://developer.apple.com/account). Git ignores the file.
-2. **Run it on the Mac.** Run `xcodegen` in the repository's folder, open `LocalGallery.xcodeproj` and run the app on *My Mac*. The first time, Xcode registers the app and its iCloud container, `iCloud.com.j23n.localgallery`.
+1. **Name your team.** Run `make signing TEAM=` with your team's ID, which is under *Membership details* on [developer.apple.com/account](https://developer.apple.com/account). It writes `App/Signing.xcconfig`, which Git ignores.
+2. **Run it on the Mac.** Run `make project`, open `LocalGallery.xcodeproj` and run the app on *My Mac*. The first time, Xcode registers the app and its iCloud container, `iCloud.com.j23n.localgallery`.
 3. **Run it on the iPhone.** Connect it, choose it in Xcode and run the app there too.
 4. **Start a library** on the Mac and add the iPhone, as in the test without iCloud.
 
@@ -51,7 +51,7 @@ An app from Xcode uses the container's development environment. Apps from TestFl
 
 ## Work on it
 
-Run `xcodegen` in the repository's folder and open `LocalGallery.xcodeproj`. The launch arguments are in `Sources/Library/Libraries.swift` and `Launch.swift`; `-library sample` opens drawn sample photos.
+Run `make project` and open `LocalGallery.xcodeproj`. The launch arguments are in `Sources/Library/Libraries.swift` and `Launch.swift`; `-library sample` opens drawn sample photos.
 
 ## People
 

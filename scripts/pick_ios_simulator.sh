@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Print the name of an available iPhone simulator (newest iOS runtime).
-# App/tools/test.sh uses it. Leaves out the folding iPhone Duo, which has two
+# The Makefile uses it. Leaves out the folding iPhone Duo, which has two
 # screens.
 # Requires: xcrun, jq. Fails if no iPhone simulator is available.
 set -euo pipefail

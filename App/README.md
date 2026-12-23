@@ -11,6 +11,7 @@ You need Xcode 26 or newer with an iOS simulator. In the repository's folder:
 ```sh
 App/tools/run.sh mac            # on this Mac
 App/tools/run.sh iphone         # in an iPhone simulator, as a second device
+App/tools/run.sh ipad           # in an iPad simulator, as another device
 App/tools/run.sh mac Second     # or a second device on this Mac
 App/tools/run.sh reset          # deletes the test libraries
 ```

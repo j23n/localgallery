@@ -4,6 +4,7 @@
 #   run.sh mac              on this Mac
 #   run.sh mac Second       once more on this Mac, as a second device
 #   run.sh iphone           in an iPhone simulator, as another device
+#   run.sh ipad             in an iPad simulator, as another device
 #   run.sh reset            deletes these test libraries and what they shared
 #
 # Needs Xcode 26 or newer. More arguments go to the app, such as
@@ -30,6 +31,16 @@ build() {
     fi
 }
 
+# The newest simulator whose name starts with "$1".
+pick_simulator() {
+    xcrun simctl list devices available -j | python3 -c '
+import json, sys
+kind = sys.argv[1]
+devices = [d for r, ds in sorted(json.load(sys.stdin)["devices"].items()) if "iOS" in r for d in ds]
+# Not the folding iPhone, which has two screens.
+print(next((d["udid"] for d in reversed(devices) if d["name"].startswith(kind) and "Duo" not in d["name"]), ""))' "$1"
+}
+
 command="${1:-}"
 [[ $# -gt 0 ]] && shift
 case "$command" in
@@ -40,13 +51,19 @@ mac)
     # -n opens another copy when one runs already.
     open -n "$products/Debug/LocalGallery.app" --args -profile "$profile" "$@"
     ;;
-iphone)
-    name="$(../scripts/pick_ios_simulator.sh)"
-    build "platform=iOS Simulator,name=$name"
-    xcrun simctl bootstatus "$name" -b >/dev/null
+iphone | ipad)
+    kind="iPhone"
+    [[ "$command" == ipad ]] && kind="iPad"
+    device="$(pick_simulator "$kind")"
+    if [[ -z "$device" ]]; then
+        echo "There's no $kind simulator. Add one in Xcode, in Window > Devices and Simulators." >&2
+        exit 1
+    fi
+    build "platform=iOS Simulator,id=$device"
+    xcrun simctl bootstatus "$device" -b >/dev/null
     open -a Simulator
-    xcrun simctl install "$name" "$products/Debug-iphonesimulator/LocalGallery.app"
-    xcrun simctl launch --terminate-running-process "$name" "$id" "$@"
+    xcrun simctl install "$device" "$products/Debug-iphonesimulator/LocalGallery.app"
+    xcrun simctl launch --terminate-running-process "$device" "$id" "$@"
     ;;
 reset)
     if pgrep -x LocalGallery >/dev/null; then
@@ -54,11 +71,14 @@ reset)
         exit 1
     fi
     rm -rf "/Users/Shared/LocalGallery Test" "$HOME/Library/Application Support/LocalGallery Test"
-    xcrun simctl uninstall booted "$id" 2>/dev/null || true
+    for kind in iPhone iPad; do
+        device="$(pick_simulator "$kind")"
+        [[ -n "$device" ]] && xcrun simctl uninstall "$device" "$id" 2>/dev/null || true
+    done
     echo "The test libraries are gone."
     ;;
 *)
-    sed -n '2,10p' tools/run.sh | cut -c3-
+    sed -n '2,11p' tools/run.sh | cut -c3-
     exit 2
     ;;
 esac

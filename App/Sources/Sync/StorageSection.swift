@@ -22,11 +22,13 @@ struct StorageSection: View {
             } else if !storage.keepsOriginals, storage.freeable > 0 {
                 Button("Free Up \(Words.bytes(storage.freeable))…") { isAsking = true }
                     .formButton()
-                    .confirmationDialog("Delete the originals on this device?", isPresented: $isAsking) {
+                    .confirmationDialog(
+                        "Delete the originals on this device?", isPresented: $isAsking, titleVisibility: .visible
+                    ) {
                         Button("Free Up Space") { freeUp() }
                     } message: {
                         Text(
-                            "They stay in iCloud, and an original comes back when you open it. You need a connection for that."
+                            "The originals stay in iCloud, and each comes back when you open it. You need a connection for that."
                         )
                     }
             }

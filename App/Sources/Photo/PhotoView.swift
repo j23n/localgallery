@@ -14,6 +14,9 @@ struct PhotoView: View {
     @State private var showsDetails = Self.detailsAtStart
     @State private var detailsPage = PhotoInspector.Page.details
     @State private var isPickingAlbum = false
+    /// Shows the faces on the photo, to name them.
+    @State private var isMarking = Launch.marksFaces
+    @Environment(\.horizontalSizeClass) private var width
     /// Without the focus, the arrow keys wouldn't reach the pager.
     @FocusState private var isPaging: Bool
 
@@ -60,8 +63,10 @@ struct PhotoView: View {
         ScrollView(.horizontal) {
             LazyHStack(spacing: 0) {
                 ForEach(photos) { photo in
-                    PhotoPage(photo: photo, isZoomed: photo.id == current ? $isZoomed : .constant(false))
-                        .containerRelativeFrame([.horizontal, .vertical])
+                    PhotoPage(
+                        photo: photo, isZoomed: photo.id == current ? $isZoomed : .constant(false), isMarking: isMarking
+                    )
+                    .containerRelativeFrame([.horizontal, .vertical])
                 }
             }
             .scrollTargetLayout()
@@ -75,7 +80,7 @@ struct PhotoView: View {
         #endif
         .scrollPosition(id: $current)
         .scrollIndicators(.never)
-        .scrollDisabled(isZoomed)
+        .scrollDisabled(isZoomed || isMarking)
         .background(Design.dark, ignoresSafeAreaEdges: Design.darkEdges)
         .focusable()
         .focusEffectDisabled()
@@ -83,13 +88,28 @@ struct PhotoView: View {
         .onAppear { isPaging = true }
         .onKeyPress(.leftArrow) { move(-1, in: photos) }
         .onKeyPress(.rightArrow) { move(1, in: photos) }
-        .toolbar { if let photo { actions(photo) } }
+        .toolbar {
+            if isMarking {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { isMarking = false }.tint(Self.actionTint)
+                }
+            } else if let photo {
+                actions(photo)
+            }
+        }
         .inspector(isPresented: $showsDetails) {
             Group {
-                if let photo { PhotoInspector(photo: photo, page: $detailsPage).id(photo.id) }
+                if let photo { PhotoInspector(photo: photo, page: $detailsPage, markFaces: markFaces).id(photo.id) }
             }
             .inspectorColumnWidth(min: 260, ideal: 320, max: 420)
         }
+    }
+
+    private func markFaces() {
+        isZoomed = false
+        isMarking = true
+        // On an iPhone, the details cover the photo.
+        if width == .compact { showsDetails = false }
     }
 
     private func move(_ step: Int, in photos: [Photo]) -> KeyPress.Result {
@@ -134,6 +154,9 @@ struct PhotoView: View {
         ToolbarItemGroup(placement: .primaryAction) {
             Menu("More", systemImage: "ellipsis") {
                 Button("Add to Album…", systemImage: "rectangle.stack.badge.plus") { isPickingAlbum = true }
+                if photo.canMarkFaces {
+                    Button("Name Faces", systemImage: "person.crop.square", action: markFaces)
+                }
                 Button(photo.isHidden ? "Show in Library" : "Hide", systemImage: photo.isHidden ? "eye" : "eye.slash") {
                     library.send(.setHidden([photo.id], !photo.isHidden))
                 }
@@ -205,6 +228,7 @@ private struct PhotoPage: View {
     @Environment(LibraryModel.self) private var library
     let photo: Photo
     @Binding var isZoomed: Bool
+    let isMarking: Bool
     @State private var player: AVPlayer?
     @State private var file: URL?
     @State private var isFetching = false
@@ -229,6 +253,8 @@ private struct PhotoPage: View {
         ZStack {
             if let player {
                 VideoPlayer(player: player)
+            } else if isMarking, photo.canMarkFaces, let frame = photo.frame {
+                FaceMarking(photo: photo, frame: frame)
             } else {
                 ZoomView(isZoomed: $isZoomed) {
                     PictureView(

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Takes screenshots of the app with sample photos, into App/build/screenshots.
-# Run `test.sh mac` and `test.sh iphone` first, which build it.
+# Run `make test-app` first, which builds it.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

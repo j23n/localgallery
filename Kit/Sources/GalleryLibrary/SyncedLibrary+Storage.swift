@@ -21,13 +21,16 @@ extension SyncedLibrary {
         startTransfers()
     }
 
-    /// Adds up what's here and what could go.
+    /// Adds up what's here and what could go. It runs after every change, so
+    /// it counts a file twice that two photos share.
     func measure() {
-        var here: Int64 = 0, free: Int64 = 0, known: Set<BlobReference> = []
+        let waiting = waiting
+        var here: Int64 = 0, free: Int64 = 0
         for entry in catalog.photos.values {
-            for (name, blob) in entry.blobs where known.insert(blob).inserted && engine.isOnDevice(blob) {
+            for name in entry.here {
+                guard let blob = entry.blobs[name] else { continue }
                 here += Int64(blob.size)
-                if Self.isOriginal(name), let waiting, !waiting.contains(blob) { free += Int64(blob.size) }
+                if let waiting, Self.isOriginal(name), waiting.isEmpty || !waiting.contains(blob) { free += Int64(blob.size) }
             }
         }
         status.localBytes = here
@@ -84,7 +87,7 @@ extension SyncedLibrary {
         var result: [StoredFile] = [], known: Set<BlobReference> = []
         for entry in catalog.photos.values.sorted(by: { ($0.photo.sortDate, $0.photo.id) < ($1.photo.sortDate, $1.photo.id) }) {
             for (name, blob) in entry.blobs.sorted(by: { $0.key < $1.key })
-                where isWanted(name) && known.insert(blob).inserted && !waiting.contains(blob) && engine.isOnDevice(blob) {
+                where entry.here.contains(name) && isWanted(name) && !waiting.contains(blob) && known.insert(blob).inserted {
                 result.append(StoredFile(photo: entry.photo.id, blob: blob))
             }
         }
@@ -110,7 +113,7 @@ extension SyncedLibrary {
             gone.insert(file.blob)
         }
         if !gone.isEmpty {
-            for (id, entry) in catalog.photos where !gone.isDisjoint(with: entry.blobs.values) { catalog.photos[id]?.photo.onDevice = onDevice(entry) }
+            for (id, entry) in catalog.photos where !gone.isDisjoint(with: entry.blobs.values) { lookForFiles(of: id) }
             await publish()
         }
         if let failure { throw failure }

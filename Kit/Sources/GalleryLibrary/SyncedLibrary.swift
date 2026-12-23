@@ -83,16 +83,19 @@ public actor SyncedLibrary: Library {
         case Layout.library where id == Layout.main: catalog.library = try await engine.read(id) { LibraryEntry($0) } ?? LibraryEntry()
         default: break
         }
-        if let entry = catalog.photos[key] { catalog.photos[key]?.photo.onDevice = onDevice(entry) }
+        lookForFiles(of: key)
     }
 
-    func onDevice(_ entry: PhotoEntry) -> PictureSizes {
-        func has(_ reference: BlobReference?) -> Bool { reference.map(engine.isOnDevice) ?? false }
-        var result: PictureSizes = []
-        if has(entry.reference(.thumb, entry.photo.shownEdit)) { result.insert(.thumb) }
-        if has(entry.reference(.preview, entry.photo.shownEdit)) { result.insert(.preview) }
-        if has(entry.blobs["original"]) { result.insert(.original) }
-        return result
+    /// Notes which files of a photo are on this device. To ask the disk about
+    /// every photo after every change would take seconds in a large library.
+    func lookForFiles(of photo: String) {
+        guard var entry = catalog.photos[photo] else { return }
+        entry.here = Set(entry.blobs.filter { engine.isOnDevice($0.value) }.keys)
+        entry.photo.onDevice = []
+        if entry.here.contains(PhotoEntry.blob(.thumb, entry.photo.shownEdit)) { entry.photo.onDevice.insert(.thumb) }
+        if entry.here.contains(PhotoEntry.blob(.preview, entry.photo.shownEdit)) { entry.photo.onDevice.insert(.preview) }
+        if entry.here.contains("original") { entry.photo.onDevice.insert(.original) }
+        catalog.photos[photo] = entry
     }
 
     func readAgain(_ id: DocumentID) async throws { try await read(id) }
@@ -208,7 +211,7 @@ public actor SyncedLibrary: Library {
         readAt[reference] = configuration.now()
         guard !engine.isOnDevice(reference) else { return }
         do { try await engine.download(reference) } catch is CancellationError { throw CancellationError() } catch { throw LibraryError.notReachable }
-        if let entry = catalog.photos[photo] { catalog.photos[photo]?.photo.onDevice = onDevice(entry) }
+        lookForFiles(of: photo)
         await publish()
     }
 

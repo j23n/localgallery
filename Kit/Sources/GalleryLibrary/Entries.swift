@@ -29,6 +29,8 @@ struct PhotoEntry: Sendable {
     var photo: Photo
     var hash: String
     var blobs: [String: BlobReference]
+    /// Which of its blobs are on this device, by name.
+    var here: Set<String> = []
     /// The RAW file's name.
     var rawName: String?
     var editors: [EditID: Writer]

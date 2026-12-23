@@ -71,7 +71,7 @@ extension SyncedLibrary {
             for _ in 0..<6 { add() }
             while let photo = try await group.next() {
                 try Task.checkCancellation()
-                if let entry = catalog.photos[photo] { catalog.photos[photo]?.photo.onDevice = onDevice(entry) }
+                lookForFiles(of: photo)
                 count += 1
                 if count % 20 == 0 { await publish() }
                 add()
@@ -85,7 +85,7 @@ extension SyncedLibrary {
         let entries = catalog.photos.values.sorted { ($0.photo.sortDate, $0.photo.id) > ($1.photo.sortDate, $1.photo.id) }
         func want(_ isWanted: (String) -> Bool) {
             for entry in entries {
-                for (name, blob) in entry.blobs where isWanted(name) && known.insert(blob).inserted && !engine.isOnDevice(blob) { result.append(StoredFile(photo: entry.photo.id, blob: blob, isThumb: name.hasPrefix("thumb"))) }
+                for (name, blob) in entry.blobs where isWanted(name) && !entry.here.contains(name) && known.insert(blob).inserted { result.append(StoredFile(photo: entry.photo.id, blob: blob, isThumb: name.hasPrefix("thumb"))) }
             }
         }
         want { $0 == "thumb" || $0.hasPrefix("thumb.") }

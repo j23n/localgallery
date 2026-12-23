@@ -44,6 +44,7 @@ struct Catalog: Sendable {
             person.cover = nil
             return person
         }.sorted { ($0.name, $0.id) < ($1.name, $1.id) }
+        state.hiddenMemories = library.hiddenMemories
         state.reviews = reviews(living, author: author)
         state.faceGroups = groups(roots)
         return state

@@ -228,6 +228,9 @@ public enum LibraryChange: Hashable, Sendable {
     case setPersonCover(EntityID, EntityID)
     case mergePeople(into: EntityID, from: EntityID)
 
+    /// Hides memories on all devices, or shows them again. The IDs are those of `Memory` in GalleryMemories.
+    case setMemoriesHidden([String], Bool)
+
     case answer(reviewID: String, ReviewAnswer)
 }
 

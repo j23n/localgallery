@@ -22,9 +22,13 @@ public final class PlaceNames: Sendable {
         names(of: place).map { ([$0.name] + $0.others).joined(separator: "\n") }
     }
 
+    /// The nearest town and its country, apart.
+    public func town(at place: Place) -> TownName? { names(of: place)?.town }
+
     private struct Names {
         var name: String
         var others: [String]
+        var town: TownName
     }
 
     private func names(of place: Place) -> Names? {
@@ -34,7 +38,9 @@ public final class PlaceNames: Sendable {
             guard let (town, distance) = towns?.nearest(to: place) else { return nil }
             let country = Locale.current.localizedString(forRegionCode: town.country)
             let name = [town.name, country].compactMap { $0 }.joined(separator: ", ")
-            return Names(name: distance > 5 ? "Near \(name)" : name, others: town.otherNames)
+            return Names(
+                name: distance > 5 ? "Near \(name)" : name, others: town.otherNames,
+                town: TownName(town: town.name, country: country, countryCode: town.country))
         }
     }
 
@@ -49,6 +55,21 @@ public final class PlaceNames: Sendable {
             lock.withLock { known[place] = .some(names) }
             return names
         }
+    }
+}
+
+/// The town that a place belongs to or is near to.
+public struct TownName: Hashable, Sendable {
+    public var town: String
+    /// In the person's language.
+    public var country: String?
+    /// Such as `DE`.
+    public var countryCode: String
+
+    public init(town: String, country: String?, countryCode: String) {
+        self.town = town
+        self.country = country
+        self.countryCode = countryCode
     }
 }
 

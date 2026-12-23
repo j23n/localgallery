@@ -1,7 +1,7 @@
 import GalleryModel
 import SwiftUI
 
-/// The start page: what needs an answer, people, albums, and the rest.
+/// The start page: what needs an answer, memories, people, albums, and the rest.
 struct CollectionsView: View {
     @Environment(LibraryModel.self) private var library
 
@@ -10,7 +10,15 @@ struct CollectionsView: View {
             VStack(alignment: .leading, spacing: 28) {
                 if !library.state.reviews.isEmpty { reviews }
                 if library.isLoaded, library.state.photos.isEmpty { EmptyLibrary().padding(.top, 40) }
-                if !recent.isEmpty {
+                if !library.memories.today.isEmpty {
+                    row("Memories", link: .memories) {
+                        ForEach(library.memories.today) { memory in
+                            NavigationLink(value: Route.memory(memory.id)) { MemoryCard(memory: memory) }
+                                .frame(width: 264)
+                        }
+                    }
+                } else if library.memories.isLoaded, !recent.isEmpty {
+                    // A new library has no memories yet.
                     row("Recent Months", link: nil) {
                         ForEach(recent) { month in
                             NavigationLink(value: Route.grid(.month(month.id))) { MonthCard(month: month) }
@@ -50,6 +58,9 @@ struct CollectionsView: View {
         .background(Design.background)
         .navigationTitle("Collections")
         .syncButton()
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: DispatchQueue.main)) { _ in
+            library.memories.pickToday()
+        }
     }
 
     private var recent: [PhotoMonth] { Array(library.index.months.filter { !$0.photos.isEmpty }.prefix(8)) }

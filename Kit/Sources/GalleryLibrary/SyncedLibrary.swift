@@ -327,6 +327,7 @@ public actor SyncedLibrary: Library {
         case SyncError.contentLost: "The content of a photo on this device is damaged."
         case SyncError.inUse: "LocalGallery already has this library open."
         case SyncError.unreadableCopy: "The library on this device can’t be opened, because its key is missing."
+        case ObjectStoreError.unavailable(TestStore.offline): "Offline"
         case ObjectStoreError.unavailable(let reason): "The other devices can’t be reached: \(reason)"
         case let error as LibraryError: error.errorDescription ?? "Something went wrong."
         default: "Something went wrong: \(error)"

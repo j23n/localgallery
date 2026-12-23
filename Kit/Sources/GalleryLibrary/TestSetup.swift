@@ -44,8 +44,10 @@ struct TestStore: ObjectStore {
     let base: any ObjectStore
     let connection: TestConnection
 
+    static let offline = "This device is offline."
+
     private func reach() throws -> any ObjectStore {
-        guard connection.isOn else { throw ObjectStoreError.unavailable("This device is offline.") }
+        guard connection.isOn else { throw ObjectStoreError.unavailable(Self.offline) }
         return base
     }
 

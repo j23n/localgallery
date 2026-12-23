@@ -56,8 +56,6 @@ struct PhotoView: View {
 
     private var photo: Photo? { current.flatMap { library.index.photos[$0] } }
 
-    private var review: Review? { library.state.reviews.first { $0.photo == current } }
-
     private func pager(_ photos: [Photo]) -> some View {
         ScrollView(.horizontal) {
             LazyHStack(spacing: 0) {
@@ -78,7 +76,6 @@ struct PhotoView: View {
         .scrollPosition(id: $current)
         .scrollIndicators(.never)
         .scrollDisabled(isZoomed)
-        .overlay(alignment: .bottom) { if let review { ReviewCapsule(review: review) } }
         .background(Design.dark, ignoresSafeAreaEdges: Design.darkEdges)
         .focusable()
         .focusEffectDisabled()
@@ -213,6 +210,22 @@ private struct PhotoPage: View {
     @State private var isFetching = false
 
     var body: some View {
+        VStack(spacing: 0) {
+            picture
+            // Below the photo, because a tall one fills the page.
+            if let review { ReviewCapsule(review: review) }
+        }
+        .onDisappear {
+            player?.pause()
+            player = nil
+            if let file { Task { await library.library.release(file) } }
+            file = nil
+        }
+    }
+
+    private var review: Review? { library.state.reviews.first { $0.photo == photo.id } }
+
+    private var picture: some View {
         ZStack {
             if let player {
                 VideoPlayer(player: player)
@@ -235,12 +248,6 @@ private struct PhotoPage: View {
                         .overlay { if isFetching { ProgressView() } }
                 }
             }
-        }
-        .onDisappear {
-            player?.pause()
-            player = nil
-            if let file { Task { await library.library.release(file) } }
-            file = nil
         }
     }
 

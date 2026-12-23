@@ -273,6 +273,7 @@ private struct RenameAlert: ViewModifier {
                     let name = name.trimmingCharacters(in: .whitespaces)
                     if !name.isEmpty { library.send(renaming.change(to: name)) }
                 }
+                .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
             }
             .onChange(of: library.renaming?.name) { _, new in name = new ?? name }
     }

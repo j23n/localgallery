@@ -128,7 +128,7 @@ final class LibraryModel {
         case .album(let id): (index.albums[id]?.photos ?? []).compactMap { index.photos[$0] }.browsable
         case .person(let id): index.photosOfPerson[id] ?? []
         case .search(let text):
-            index.grid.filter { $0.matches(text, people: index.names, placeName: PlaceNames.shared.name) }
+            index.grid.filter { $0.matches(text, people: index.names, placeName: PlaceNames.shared.searchText) }
         }
     }
 

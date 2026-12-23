@@ -50,7 +50,7 @@ Run `xcodegen` in `App/` and open `LocalGallery.xcodeproj`. The launch arguments
 
 ## Place names
 
-A photo's place shows the nearest town, and a search finds photos by town and country. The names come from a list of 170,000 towns in the app, made from [GeoNames](https://www.geonames.org) data (`Kit/tools/towns.py`), so no place leaves the device for them. A map does need Apple's map service, which learns the area. That's why a photo's details show it only after a click on *Show on a Map*.
+A photo's place shows the nearest town, and a search finds photos by town and country. A larger town is found by its names in other languages too, such as Köln by *Cologne*. The names come from a list of 170,000 towns in the app, made from [GeoNames](https://www.geonames.org) data (`Kit/tools/towns.py`), so no place leaves the device for them. A map does need Apple's map service, which learns the area. That's why a photo's details show it only after a click on *Show on a Map*.
 
 ## Get your files out
 

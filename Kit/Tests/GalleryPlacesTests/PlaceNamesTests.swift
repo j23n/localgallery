@@ -19,7 +19,19 @@ import Testing
         (43.6591, -70.2568, "Portland, ME", "US"),
         (-36.8485, 174.7633, "Auckland", "NZ"),
     ]) func names(_ latitude: Double, _ longitude: Double, _ name: String, _ country: String) throws {
-        #expect(try town(latitude, longitude) == Towns.Town(name: name, country: country))
+        let town = try #require(try town(latitude, longitude))
+        #expect(town.name == name && town.country == country)
+    }
+
+    @Test(arguments: [
+        (50.9413, 6.9583, "Köln", ["Koln", "Cologne", "Colonia"]),
+        (48.1374, 11.5755, "Munich", ["München", "Monaco di Baviera"]),
+        (52.0705, 4.3007, "The Hague", ["Den Haag"]),
+    ]) func aSearchFindsNamesInOtherLanguages(_ latitude: Double, _ longitude: Double, _ name: String, _ others: [String]) throws {
+        let place = Place(latitude: latitude, longitude: longitude)
+        #expect(PlaceNames.shared.name(of: place)?.hasPrefix(name) == true)
+        let text = try #require(PlaceNames.shared.searchText(for: place))
+        for other in [name] + others { #expect(text.range(of: other, options: [.caseInsensitive, .diacriticInsensitive]) != nil) }
     }
 
     @Test func nothingIsAroundAtSeaOrAtThePoles() throws {

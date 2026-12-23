@@ -198,11 +198,11 @@ struct StoredRestore: StoredText {
     static func erasure(_ revival: Revival) -> String { revival.deletedOn + " " + Stamp.text(revival.deletedAt) }
 }
 
-/// An entry in a photo's `people`.
+/// An entry in a photo's `people`. `PhotoPeople` says what its key means.
 struct StoredPerson: StoredText {
     var person: String
     var by: String
 }
 
-/// Who said so, in `tags` and `people`. `no` keeps tagging from adding it again.
+/// Who said so, in `tags`, `faces` and `people`. `no` keeps the app from adding it again.
 enum Mark { static let me = "me", auto = "auto", no = "no" }

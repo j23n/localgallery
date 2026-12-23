@@ -132,10 +132,10 @@ final class LibraryModel {
         }
     }
 
-    /// People to show, featured ones first, then by how many photos they're in.
+    /// People with photos to show, featured ones first, then by how many photos they're in.
     var visiblePeople: [Person] {
         func count(_ person: Person) -> Int { index.photosOfPerson[person.id]?.count ?? 0 }
-        return state.people.filter { !$0.isHidden && !$0.name.isEmpty }.sorted {
+        return state.people.filter { !$0.isHidden && !$0.name.isEmpty && count($0) > 0 }.sorted {
             ($0.isFeatured ? 1 : 0, count($0), $1.name) > ($1.isFeatured ? 1 : 0, count($1), $0.name)
         }
     }
@@ -155,7 +155,28 @@ final class LibraryModel {
     }
 
     func cover(of person: Person) -> Photo? {
-        person.cover.flatMap { index.photos[$0] } ?? index.photosOfPerson[person.id]?.first
+        if let cover = person.cover.flatMap({ index.photos[$0] }) { return cover }
+        let photos = index.photosOfPerson[person.id] ?? []
+        return photos.first { photo in photo.faces.contains { $0.person == person.id } } ?? photos.first
+    }
+
+    /// Who the person may mean while they type a name. Someone with exactly
+    /// this name comes first, then those in the most photos.
+    func people(matching text: String, without: [EntityID] = []) -> [Person] {
+        let text = text.trimmingCharacters(in: .whitespaces)
+        func count(_ person: Person) -> Int { index.photosOfPerson[person.id]?.count ?? 0 }
+        func isSame(_ person: Person) -> Bool { person.name.compare(text, options: .caseInsensitive) == .orderedSame }
+        func fits(_ person: Person) -> Bool {
+            if text.isEmpty { return !person.isHidden && count(person) > 0 }
+            if isSame(person) { return true }
+            let words: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive]
+            return !person.isHidden
+                && (person.name.range(of: text, options: words.union(.anchored)) != nil
+                    || person.name.range(of: " " + text, options: words) != nil)
+        }
+        return state.people.filter { !$0.name.isEmpty && !without.contains($0.id) && fits($0) }.sorted {
+            (isSame($0) ? 1 : 0, count($0), $1.name) > (isSame($1) ? 1 : 0, count($1), $0.name)
+        }
     }
 
     // MARK: Changing

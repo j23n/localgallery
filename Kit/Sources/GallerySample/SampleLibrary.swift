@@ -228,9 +228,33 @@ public actor SampleLibrary: Library {
             try editAlbum(id) { album in album.photos += photos.filter { !album.photos.contains($0) } }
         case .removeFromAlbum(let id, let photos): try editAlbum(id) { $0.photos.removeAll(where: photos.contains) }
         case .setAlbumCover(let id, let photo): try editAlbum(id) { $0.cover = photo }
+        case .addPerson(let ids, let choice):
+            let person = try person(choice)
+            try edit(ids) { if !$0.people.contains(person) { $0.people.append(person) } }
+        case .removePerson(let id, let person):
+            try edit([id]) { photo in
+                photo.people.removeAll { $0 == person }
+                for index in photo.faces.indices where photo.faces[index].person == person { photo.faces[index].person = nil }
+            }
+        case .addFace(let id, let face, let area, let choice):
+            let person = try person(choice)
+            try edit([id]) {
+                $0.faces.append(Face(id: face, area: area))
+                Self.name(face, person, on: &$0)
+            }
+        case .nameFace(let id, let face, let choice):
+            let person = try person(choice)
+            try edit([id]) { Self.name(face, person, on: &$0) }
+        case .unnameFace(let id, let face): try edit([id]) { Self.name(face, nil, on: &$0) }
+        case .removeFace(let id, let face):
+            try edit([id]) {
+                Self.name(face, nil, on: &$0)
+                $0.faces.removeAll { $0.id == face }
+            }
         case .renamePerson(let id, let name): try editPerson(id) { $0.name = name }
         case .setPersonHidden(let id, let on): try editPerson(id) { $0.isHidden = on }
         case .setPersonFeatured(let id, let on): try editPerson(id) { $0.isFeatured = on }
+        case .setPersonCover(let id, let photo): try editPerson(id) { $0.cover = photo }
         case .mergePeople(let into, let from): merge(from, into: into)
         case .answer(let id, let answer): try self.answer(id, answer)
         }
@@ -260,6 +284,27 @@ public actor SampleLibrary: Library {
         change(&state.people[index])
     }
 
+    /// The person's ID. Someone new comes into the library first.
+    private func person(_ choice: PersonChoice) throws -> EntityID {
+        switch choice {
+        case .known(let id):
+            guard state.people.contains(where: { $0.id == id }) else { throw LibraryError.notFound }
+            return id
+        case .new(let id, let name):
+            state.people.append(Person(id: id, name: name))
+            return id
+        }
+    }
+
+    private static func name(_ face: String, _ person: EntityID?, on photo: inout Photo) {
+        guard let index = photo.faces.firstIndex(where: { $0.id == face }) else { return }
+        let before = photo.faces[index].person
+        photo.faces[index].person = person
+        photo.faces[index].isGuess = false
+        if let before, !photo.faces.contains(where: { $0.person == before }) { photo.people.removeAll { $0 == before } }
+        if let person, !photo.people.contains(person) { photo.people.append(person) }
+    }
+
     private func erase(_ ids: Set<EntityID>) {
         state.photos.removeAll { ids.contains($0.id) }
         for index in state.albums.indices { state.albums[index].photos.removeAll(where: ids.contains) }
@@ -271,6 +316,9 @@ public actor SampleLibrary: Library {
         for index in state.photos.indices where state.photos[index].people.contains(from) {
             state.photos[index].people.removeAll { $0 == from || $0 == into }
             state.photos[index].people.append(into)
+            for face in state.photos[index].faces.indices where state.photos[index].faces[face].person == from {
+                state.photos[index].faces[face].person = into
+            }
         }
         state.people.removeAll { $0.id == from }
     }

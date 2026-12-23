@@ -36,9 +36,8 @@ struct PhotoEntry: Sendable {
     var finished: [EditID: String]
     /// What was imported from another app, by its ID there.
     var sources: [String: StoredSource]
-    /// People by entity ID, as the document has them, also those that became
-    /// part of another.
-    var people: [String]
+    /// As the document has them, also those that became part of another.
+    var people: PhotoPeople
     var contests: [String: Contest]
     /// Set when it was deleted by someone who didn't know of another change.
     var comeback: Comeback?
@@ -89,7 +88,7 @@ struct PhotoEntry: Sendable {
         }
         edits.sort { ($0.author.date, $0.id) < ($1.author.date, $1.id) }
 
-        people = Set(Self.entries("people", document).compactMap { StoredPerson(text: $0.value) }.filter { $0.by != Mark.no }.map(\.person)).sorted()
+        people = PhotoPeople(document)
 
         let touched = document.strings("touched")
         let deletions = document.strings("trashed").compactMap { StoredTrash(text: $0) }

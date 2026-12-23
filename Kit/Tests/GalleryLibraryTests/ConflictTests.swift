@@ -154,6 +154,62 @@ import Testing
         }
     }
 
+    /// The Mac erases a photo for good while the iPhone puts it back.
+    @Test func erasedAndRestored() async throws {
+        for keeps in [true, false] {
+            let (world, mac, phone, id) = try await pair()
+            try await mac.perform(.trash([id]))
+            try await world.settle(mac, phone)
+            world.clock.advance(60)
+            try await world.atOnce {
+                try await mac.perform(.erase([id]))
+                try await mac.sync()
+            } _: {}
+            #expect(await mac.state().photos.isEmpty)
+            world.clock.advance(60)
+            try await phone.perform(.restore([id]))
+            try await world.settle(phone, mac)
+            let review = try #require(await mac.state().reviews.first)
+            #expect(await phone.state().reviews == [review])
+            #expect(await mac.state().photos.first?.trashed == nil)
+            guard case .deleted(_, let by, let change, let changed) = review.question else { throw LibraryError.notFound }
+            #expect(by.device == "Mac" && change.device == "Phone" && changed == [.restored])
+            #expect(change.date > by.date)
+            try await mac.perform(.answer(reviewID: review.id, keeps ? .keepPhoto : .deletePhoto))
+            try await world.settle(mac, phone)
+            for device in [mac, phone] {
+                #expect(await device.state().reviews.isEmpty)
+                #expect(await (device.state().photos.first?.trashed == nil) == keeps)
+            }
+            // They know of the erasure now, so nobody asks again.
+            try await phone.perform(.trash([id]))
+            try await phone.perform(.restore([id]))
+            try await world.settle(phone, mac)
+            #expect(await mac.state().reviews.isEmpty)
+            #expect(await mac.state().photos.first?.trashed == nil)
+            #expect(try await mac.text(id) == "thumb of photo a")
+        }
+    }
+
+    /// One answer for both: that it was changed, and that it was erased.
+    @Test func erasedAndChanged() async throws {
+        let (world, mac, phone, id) = try await pair()
+        try await world.atOnce {
+            try await mac.perform(.trash([id]))
+            try await mac.perform(.erase([id]))
+            try await mac.sync()
+        } _: {}
+        try await phone.perform(.setCaption(id, "Lake"))
+        try await world.settle(phone, mac)
+        #expect(await mac.state().photos.first?.caption == "Lake")
+        let review = try #require(await mac.state().reviews.first)
+        guard case .deleted(_, _, _, [.caption]) = review.question else { throw LibraryError.notFound }
+        try await mac.perform(.answer(reviewID: review.id, .keepPhoto))
+        try await world.settle(mac, phone)
+        #expect(await mac.state().reviews.isEmpty)
+        #expect(await phone.state().reviews.isEmpty)
+    }
+
     @Test func tagsAndFavoritesDontAsk() async throws {
         let (world, mac, phone, id) = try await pair()
         try await mac.perform(.addTag([id], "Dog"))

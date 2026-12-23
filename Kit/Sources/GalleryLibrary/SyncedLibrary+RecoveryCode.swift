@@ -13,10 +13,4 @@ extension SyncedLibrary {
         try await withSentences { try await engine.changeRecoveryCode(from: current, to: new) }
         wake()
     }
-
-    private func withSentences<T>(_ body: () async throws -> T) async throws -> T {
-        do { return try await body() } catch is CancellationError { throw CancellationError() } catch SyncError.wrongCode { throw LibraryError.wrongCode } catch {
-            throw LibraryError.failed(Self.sentence(error))
-        }
-    }
 }

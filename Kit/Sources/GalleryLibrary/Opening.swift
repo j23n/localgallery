@@ -65,6 +65,8 @@ public actor SyncedLibraryOpener: LibraryOpener {
     }
 
     private func begin(_ engine: SyncEngine) async throws -> SyncedLibrary {
+        // This device may have joined again, or joined another library.
+        await library?.stop()
         let new = try await SyncedLibrary(engine: engine, configuration: configuration)
         library = new
         await new.startSyncing()
@@ -86,6 +88,7 @@ public actor SyncedLibraryOpener: LibraryOpener {
     public func requestToJoin(code text: String) async throws -> String {
         guard let code = SyncKit.PairingCode(text, app: Layout.app.id) else { throw LibraryError.wrongCode }
         let engine = try openEngine()
+        try await library?.fetchAllForOtherLibrary()
         self.code = code
         return try await joining {
             try await engine.requestToJoin(with: code, keepingEdits: true)
@@ -121,15 +124,13 @@ public actor SyncedLibraryOpener: LibraryOpener {
         } catch { throw LibraryError.failed(SyncedLibrary.sentence(error)) }
     }
 
-    public func recover(code text: String) async throws -> any Library {
-        guard let code = RecoveryCode(text) else { throw LibraryError.wrongCode }
+    public func recover(code: String, list: DeviceList.ID?, acceptingLosses: Bool) async throws -> any Library {
         let engine = try openEngine()
-        do {
-            // The other devices stay. The person removes a lost one afterwards.
-            let sides = try await engine.keyringSides(with: code)
-            let others = sides.count == 1 ? sides[0].onEverySide : []
-            _ = try await engine.recover(with: code, keeping: others, keepingEdits: true)
-        } catch SyncError.wrongCode { throw LibraryError.wrongCode } catch { throw LibraryError.failed(SyncedLibrary.sentence(error)) }
+        do { try await engine.recoverLibrary(code: code, list: list, acceptingLosses: acceptingLosses) } catch is CancellationError {
+            throw CancellationError()
+        } catch let error as LibraryError { throw error } catch SyncError.wrongCode { throw LibraryError.wrongCode } catch {
+            throw LibraryError.failed(SyncedLibrary.sentence(error))
+        }
         return try await begin(engine)
     }
 }

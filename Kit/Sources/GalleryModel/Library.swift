@@ -41,6 +41,17 @@ public protocol Library: Sendable {
     func approve(_ request: JoinRequest) async throws
     func decline(_ request: JoinRequest) async
     func removeDevice(_ id: String) async throws
+    /// Lets a device stay that was removed and is back (`SyncNotice.held`).
+    func trustDevice(_ id: String) async throws
+    /// Ends `SyncNotice.disputed` for the devices in this device's list, after
+    /// the person added those again that they still have.
+    func keepThisList() async throws
+    /// Ends `SyncNotice.disputed` with the recovery code, for the devices in
+    /// this device's list. The parameters are those of
+    /// `LibraryOpener.recover(code:list:acceptingLosses:)`.
+    func settleDevices(code: String, list: DeviceList.ID?, acceptingLosses: Bool) async throws
+    /// Takes away a notice that the person has read.
+    func dismiss(_ notice: SyncNotice) async throws
 
     // MARK: Recovery code
 
@@ -55,6 +66,12 @@ public protocol Library: Sendable {
 
 extension Library {
     public func startAgain() async throws { try await sync() }
+    public func trustDevice(_ id: String) async throws { try await sync() }
+    public func keepThisList() async throws { try await sync() }
+    public func settleDevices(code: String, list: DeviceList.ID?, acceptingLosses: Bool) async throws {
+        try await sync()
+    }
+    public func dismiss(_ notice: SyncNotice) async throws { try await sync() }
 }
 
 /// Opens this device's library, or gets it one.
@@ -73,7 +90,35 @@ public protocol LibraryOpener: Sendable {
     /// approved. It waits for that.
     func confirmJoin() async throws -> any Library
 
-    func recover(code: String) async throws -> any Library
+    /// Opens the library with its recovery code.
+    /// - Parameters:
+    ///   - list: the list of devices to go on with, after
+    ///     `LibraryError.chooseDevices`.
+    ///   - acceptingLosses: goes on after `LibraryError.incomplete`.
+    func recover(code: String, list: DeviceList.ID?, acceptingLosses: Bool) async throws -> any Library
+}
+
+extension LibraryOpener {
+    public func recover(code: String) async throws -> any Library {
+        try await recover(code: code, list: nil, acceptingLosses: false)
+    }
+}
+
+/// One of several lists of the library's devices that contradict each other.
+public struct DeviceList: Identifiable, Hashable, Sendable {
+    public let id: String
+    public var changed: Date
+    public var devices: [Device]
+    /// The devices that stay in the library with this list. The others have to
+    /// be added again.
+    public var staying: Set<String>
+
+    public init(id: String, changed: Date, devices: [Device], staying: Set<String>) {
+        self.id = id
+        self.changed = changed
+        self.devices = devices
+        self.staying = staying
+    }
 }
 
 public struct PairingCode: Hashable, Sendable {
@@ -185,6 +230,11 @@ public enum LibraryError: Error, Hashable, Sendable {
     case expired
     /// The other device said no.
     case declined
+    /// The recovery code opens several lists of devices, or one that may miss
+    /// changes. The person picks the one with the devices they still have.
+    case chooseDevices([DeviceList])
+    /// Something that the library's devices wrote isn't there, now or for good.
+    case incomplete
     /// A sentence to show.
     case failed(String)
 }
@@ -197,6 +247,9 @@ extension LibraryError: LocalizedError {
         case .wrongCode: "That code isn’t right. Check it and try again."
         case .expired: "That code has expired. Get a new one on your other device."
         case .declined: "The other device didn’t let this one in."
+        case .chooseDevices: "Your devices don’t agree on which of them are in the library."
+        case .incomplete:
+            "Not everything that your devices wrote has arrived in iCloud yet. Open LocalGallery on them if you can, and try again later."
         case .failed(let sentence): sentence
         }
     }

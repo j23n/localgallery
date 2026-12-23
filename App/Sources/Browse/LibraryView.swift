@@ -201,7 +201,7 @@ private struct SidebarSync: View {
         TimelineView(.everyMinute) { _ in
             // The sidebar would show only the icon of a label.
             HStack(spacing: 10) {
-                Image(systemName: Words.symbol(library.state.sync.phase)).foregroundStyle(Design.accentText)
+                Image(systemName: Words.symbol(library.state.sync)).foregroundStyle(Design.accentText)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(Words.sync(library.state.sync))
                     Text("\(Words.photos(library.index.grid.count)), \(Words.bytes(library.state.sync.libraryBytes))")

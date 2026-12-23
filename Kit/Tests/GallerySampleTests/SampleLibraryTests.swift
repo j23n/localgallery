@@ -97,3 +97,14 @@ private func state(of library: SampleLibrary) async throws -> LibraryState {
         try await library.perform(.moveAlbum("album:trips", parent: "album:trips"))
     }
 }
+
+@Test func noticesGoWhenTheyAreSettled() async throws {
+    let held = SyncNotice.held(id: "old", name: "Old iPhone")
+    let library = SampleLibrary(filled: true, notices: [held, .disputed, .recoveryCodeChanged]) { _, _, _ in Data() }
+    func notices() async -> [SyncNotice]? { await library.updates().first { _ in true }?.sync.notices }
+    #expect(await notices() == [held, .disputed, .recoveryCodeChanged])
+    try await library.removeDevice("old")
+    try await library.keepThisList()
+    try await library.dismiss(.recoveryCodeChanged)
+    #expect(await notices() == [])
+}

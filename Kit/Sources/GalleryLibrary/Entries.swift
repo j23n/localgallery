@@ -37,6 +37,9 @@ struct PhotoEntry: Sendable {
     var contests: [String: Contest]
     /// Set when it was deleted by someone who didn't know of another change.
     var comeback: Comeback?
+    /// Who took it out of Recently Deleted last. Several, if they did so at
+    /// the same time.
+    private var restores: [StoredRestore]
 
     struct Comeback: Hashable, Sendable {
         var by: Writer
@@ -84,6 +87,7 @@ struct PhotoEntry: Sendable {
         let informed = deletions.filter { Set($0.seen).isSuperset(of: touched) }
         let trashed = informed.compactMap { Stamp.date($0.at) }.max()
 
+        restores = trashed == nil ? document.strings("restored").compactMap { StoredRestore(text: $0) } : []
         contests = [:]
         if trashed == nil { for key in Self.asked { contests[key] = Contest(key, in: document, readHistory) } }
 
@@ -103,6 +107,16 @@ struct PhotoEntry: Sendable {
             trashed: trashed, tags: Self.tags(document), people: [], edits: edits, shownEdit: edits.contains { $0.id == shown } ? shown : nil,
             burst: document.string("burst"), isPick: document.flag("pick") ?? true, isLive: blobs["live"] != nil, hasRaw: blobs["raw"] != nil,
             onDevice: [])
+    }
+
+    /// Whether to ask SyncKit if the photo was erased on another device.
+    var mayHaveBeenErased: Bool { comeback == nil && !restores.isEmpty }
+
+    mutating func noteErasure(_ erasure: Revival) {
+        guard mayHaveBeenErased, !restores.contains(where: { $0.erasure == StoredRestore.erasure(erasure) }),
+              let last = restores.max(by: { ($0.at, $0.device) < ($1.at, $1.device) }) else { return }
+        comeback = Comeback(by: Writer(device: erasure.deletedOn, date: erasure.deletedAt),
+                            change: Writer(device: last.device, date: Stamp.date(last.at) ?? .distantPast), fields: [.restored])
     }
 
     private static func entries(_ key: String, _ document: Document) -> [(key: String, value: String)] {

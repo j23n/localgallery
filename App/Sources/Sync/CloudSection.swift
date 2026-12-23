@@ -9,16 +9,11 @@ struct CloudSection: View {
 
     var body: some View {
         if let question = library.state.sync.question {
-            Section {
-                Label {
-                    Text(title(question)).font(.headline)
-                    Text(text(question)).foregroundStyle(Design.ink2)
-                } icon: {
-                    Image(systemName: "exclamationmark.icloud").foregroundStyle(Design.accentText)
-                }
-                Button(action(question)) { startAgain() }.disabled(isWorking)
-            } footer: {
-                Text("Until then, this device doesn’t sync. You can go on using your library here.")
+            NoticeSection(
+                title: title(question), text: text(question),
+                footer: "Until then, this device doesn’t sync. You can go on using your library here."
+            ) {
+                Button(action(question)) { startAgain() }.formButton().disabled(isWorking)
             }
         }
     }
@@ -49,6 +44,30 @@ struct CloudSection: View {
         Task {
             await library.startAgain()
             isWorking = false
+        }
+    }
+}
+
+/// Something about sync that the person has to know, and what they can do.
+struct NoticeSection<Actions: View>: View {
+    let title: String
+    let text: String
+    var footer: String?
+    @ViewBuilder var actions: Actions
+
+    var body: some View {
+        Section {
+            Label {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title).font(.headline)
+                    Text(text).foregroundStyle(Design.ink2).fixedSize(horizontal: false, vertical: true)
+                }
+            } icon: {
+                Image(systemName: "exclamationmark.icloud").foregroundStyle(Design.accentText)
+            }
+            actions
+        } footer: {
+            if let footer { Text(footer) }
         }
     }
 }

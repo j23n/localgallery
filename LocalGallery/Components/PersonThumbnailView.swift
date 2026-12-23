@@ -66,14 +66,16 @@ struct PersonThumbnailView: View {
     }
 
     /// Longest source edge so the face fills `cellSize` after cropping.
-    /// Tiny faces would otherwise demand a 4k decode; those are capped.
+    /// The crop fills a square cell, so the face's shorter side is the one
+    /// that needs the pixels. Tiny faces would otherwise demand a 4k decode;
+    /// those are capped.
     static func sourcePixelSize(
         cellSize: CGFloat,
         region: FaceRegion,
         scale: CGFloat
     ) -> CGFloat {
         let cellPx = max(cellSize * scale, 1)
-        let frac = CGFloat(max(region.width, region.height, 0.04))
+        let frac = CGFloat(max(min(region.width, region.height), 0.04))
         return min(sourceMaxPixelSize, max(cellPx, (cellPx / frac).rounded()))
     }
 

@@ -49,7 +49,7 @@ let package = Package(
         ),
         .testTarget(name: "GalleryLibraryTests", dependencies: ["GalleryLibrary"]),
         // Finds faces, with two Core ML models that the README names.
-        .target(name: "GalleryFaces", dependencies: ["GalleryModel", "GalleryLibrary"], resources: [.copy("Models")]),
+        .target(name: "GalleryFaces", dependencies: ["GalleryModel", "GalleryLibrary"], exclude: ["README.md"], resources: [.copy("Models")]),
         .testTarget(name: "GalleryFacesTests", dependencies: ["GalleryFaces", "GalleryLibrary", "GalleryModel", "GallerySample"]),
         // A library in memory with drawn photos, to try the screens without a
         // real one.

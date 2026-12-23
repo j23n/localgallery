@@ -3,20 +3,14 @@ import XCTest
 
 @MainActor
 final class FacePhotoLookupTests: XCTestCase {
-    private var harness: TestGalleryStore.Harness!
-
-    override func setUp() {
-        super.setUp()
-        harness = TestGalleryStore.make()
-    }
-
-    override func tearDown() {
-        harness.teardown()
-        harness = nil
-        super.tearDown()
+    private func makeHarness() -> TestGalleryStore.Harness {
+        let harness = TestGalleryStore.make()
+        addTeardownBlock { @MainActor in harness.teardown() }
+        return harness
     }
 
     func testPhotoAtFindsALibraryPhotoThroughTheScannerURL() {
+        let harness = makeHarness()
         let path = "/tmp/library/holiday.jpg"
         let photo = PhotoFile.fixture(url: CoreScanner.fileURL(path))
         harness.store.apply(.scanResult(photos: [photo], root: nil, persistCache: false))
@@ -26,6 +20,7 @@ final class FacePhotoLookupTests: XCTestCase {
     }
 
     func testPhotoForFaceStillOpensWhenTheIndexMisses() {
+        let harness = makeHarness()
         let url = CoreScanner.fileURL("/tmp/library/missing.jpg")
         let face = FaceService.Face(
             url: url,
@@ -39,6 +34,7 @@ final class FacePhotoLookupTests: XCTestCase {
     }
 
     func testActivityLookupUsesTheLibraryPhotoNotAZeroByteStub() {
+        let harness = makeHarness()
         let path = "/tmp/library/café.jpg"
         let photo = PhotoFile.fixture(
             url: CoreScanner.fileURL(path),
@@ -58,6 +54,7 @@ final class FacePhotoLookupTests: XCTestCase {
     }
 
     func testApplyParsedSidecarsUnionsAPeopleTagTheScanWillNotReread() throws {
+        let harness = makeHarness()
         let dir = harness.tempDir.appending("lib", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let image = dir.appendingPathComponent("ada.jpg")

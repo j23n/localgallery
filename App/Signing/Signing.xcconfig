@@ -19,7 +19,7 @@ MAC_IDENTITY_signed = Apple Development
 MAC_IDENTITY_unsigned = -
 MAC_IDENTITY = $(MAC_IDENTITY_$(SIGNING))
 
-APP_ENTITLEMENTS_signed[sdk=macosx*] = Signing/Mac.entitlements
-APP_ENTITLEMENTS_signed[sdk=iphone*] = Signing/iPhone.entitlements
+APP_ENTITLEMENTS_signed[sdk=macosx*] = App/Signing/Mac.entitlements
+APP_ENTITLEMENTS_signed[sdk=iphone*] = App/Signing/iPhone.entitlements
 APP_ENTITLEMENTS_unsigned =
 APP_ENTITLEMENTS = $(APP_ENTITLEMENTS_$(SIGNING))

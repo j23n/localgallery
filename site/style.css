@@ -130,7 +130,7 @@ h3 { font-size: 22px; line-height: 1.2; }
 .devices .pad { grid-area: 1 / 13 / 2 / 21; }
 .devices .phone { grid-area: 1 / 20 / 2 / 25; margin-bottom: -2%; }
 
-.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 28px clamp(24px, 3vw, 44px); margin-top: clamp(40px, 5vw, 64px); }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 28px clamp(24px, 3vw, 44px); margin-top: clamp(40px, 5vw, 64px); }
 .facts dt { margin-bottom: 6px; font-size: 20px; font-weight: 700; letter-spacing: -0.015em; }
 .note { margin-top: 36px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 15px; color: var(--muted); }
 

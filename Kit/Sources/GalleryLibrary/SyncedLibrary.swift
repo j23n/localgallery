@@ -26,9 +26,12 @@ public actor SyncedLibrary: Library {
     private var syncFailure: String?
     var transferFailures = TransferFailures()
     private var isSubscribed = false
-    let uploads = Repeating(), downloads = Repeating(), tagging = Repeating()
-    /// Photos that the tagger failed on, until the app starts again.
-    var untaggable: Set<String> = []
+    let uploads = Repeating(), downloads = Repeating(), looking = Repeating(), sorting = Repeating()
+    /// Photos that a look failed on, until the app starts again.
+    var unreadable: Set<String> = []
+    let sorter = FaceSorting()
+    /// Whether something about faces changed since they were sorted.
+    var isUnsorted = false
     /// How many syncs have ended, whether they worked or not.
     private var syncs = 0
     /// What there was to upload when the upload began.
@@ -59,7 +62,7 @@ public actor SyncedLibrary: Library {
     /// Reads every document. What other devices changed before is in there.
     func load() async throws {
         let report = try await engine.unhandledChanges()
-        let known = (Array(catalog.photos.keys) + catalog.albums.keys + catalog.people.keys).compactMap { DocumentID($0) }
+        let known = (Array(catalog.photos.keys) + catalog.albums.keys + catalog.people.keys + catalog.prints.keys).compactMap { DocumentID($0) }
         for id in try await Set(engine.entities()).union(known) { try await read(id) }
         try await handled(report)
         await publish()
@@ -79,10 +82,18 @@ public actor SyncedLibrary: Library {
         case Layout.photo:
             var entry = try await engine.read(id) { PhotoEntry(id, $0) } ?? nil
             if entry?.mayHaveBeenErased == true, let erasure = try await engine.revival(of: id) { entry?.noteErasure(erasure) }
+            if entry?.people != catalog.photos[key]?.people || (entry?.photo.trashed == nil) != (catalog.photos[key]?.photo.trashed == nil) { isUnsorted = true }
             catalog.photos[key] = entry
         case Layout.album: catalog.albums[key] = try await engine.read(id) { AlbumEntry(id, $0) } ?? nil
-        case Layout.person: catalog.people[key] = try await engine.read(id) { PersonEntry(id, $0) } ?? nil
-        case Layout.library where id == Layout.main: catalog.library = try await engine.read(id) { LibraryEntry($0) } ?? LibraryEntry()
+        case Layout.prints:
+            catalog.prints[key] = try await engine.read(id) { FacePrints($0) } ?? nil
+            isUnsorted = true
+        case Layout.person:
+            isUnsorted = true
+            catalog.people[key] = try await engine.read(id) { PersonEntry(id, $0) } ?? nil
+        case Layout.library where id == Layout.main:
+            catalog.library = try await engine.read(id) { LibraryEntry($0) } ?? LibraryEntry()
+            isUnsorted = true
         default: break
         }
         lookForFiles(of: key)
@@ -119,8 +130,11 @@ public actor SyncedLibrary: Library {
         status.libraryBytes = catalog.photos.values.reduce(0) { $0 + $1.photo.originalBytes }
         measure()
         state.sync = status
-        state.tagging = Tagging(isOn: catalog.library.findsTags, waiting: untagged().count)
+        let waiting = waitingForLook()
+        state.tagging = Tagging(isOn: catalog.library.findsTags, waiting: waiting.tags)
+        state.faceFinding = FaceFinding(isOn: catalog.library.faceRound.map { !$0.isEmpty }, waiting: waiting.faces, isPossible: configuration.faceFinder != nil)
         broadcast.send(state)
+        startSorting()
     }
 
     private func learnNames() async {
@@ -248,7 +262,7 @@ public actor SyncedLibrary: Library {
             while !Task.isCancelled {
                 try? await self?.syncDocuments()
                 await self?.startTransfers()
-                await self?.startTagging()
+                await self?.startLooking()
                 if let nap = await self?.nap(interval) { try? await nap.value } else if self == nil { return }
             }
         }
@@ -286,7 +300,8 @@ public actor SyncedLibrary: Library {
         loop = nil
         await uploads.stop()
         await downloads.stop()
-        await tagging.stop()
+        await looking.stop()
+        await sorting.stop()
         try? FileManager.default.removeItem(at: temporary)
     }
 
@@ -308,6 +323,7 @@ public actor SyncedLibrary: Library {
             let report = try await engine.sync()
             try await take(report)
             try await eraseOld()
+            try await dropOldPrints()
             await subscribe()
             await note(report)
             syncFailure = nil
@@ -366,8 +382,14 @@ public actor SyncedLibrary: Library {
         let limit = configuration.now().addingTimeInterval(-30 * 86400)
         let old = catalog.photos.values.filter { $0.photo.trashed.map { $0 < limit } ?? false }.compactMap { DocumentID($0.photo.id) }
         guard !old.isEmpty else { return }
-        try await engine.edit([], deleting: old)
-        try await refresh(old)
+        try await erase(old)
+    }
+
+    /// Deletes photos for good, with what their faces look like.
+    func erase(_ photos: [DocumentID]) async throws {
+        let all = photos + prints(of: photos.map(\.description))
+        try await engine.edit([], deleting: all)
+        try await refresh(all)
     }
 
     // MARK: Devices

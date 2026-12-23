@@ -66,14 +66,14 @@ actor OutsideImport {
             // What was copied still gets into its albums.
             try? await fileAlbums()
             await library.publish()
-            await library.startTagging()
+            await library.startLooking()
             throw error
         }
         try await fileAlbums()
         try await library.sortAlbums(contents.albums.filter { albums.ids[$0.id] != nil }, photos: known)
         await library.publish()
         await library.wake()
-        await library.startTagging()
+        await library.startLooking()
         report(progress)
     }
 

@@ -36,6 +36,8 @@ import Testing
         case .nameFace: "nameFace"
         case .unnameFace: "unnameFace"
         case .removeFace: "removeFace"
+        case .nameFaces: "nameFaces"
+        case .removeFaces: "removeFaces"
         case .renamePerson: "renamePerson"
         case .setPersonHidden: "setPersonHidden"
         case .setPersonFeatured: "setPersonFeatured"
@@ -43,6 +45,7 @@ import Testing
         case .mergePeople: "mergePeople"
         case .setMemoriesHidden: "setMemoriesHidden"
         case .setFindsTags: "setFindsTags"
+        case .setFindsFaces: "setFindsFaces"
         case .answer: "answer"
         }
     }
@@ -54,6 +57,7 @@ import Testing
         state.devices = []
         state.sync = SyncStatus()
         state.tagging.waiting = 0
+        state.faceFinding.waiting = 0
         return state
     }
 
@@ -113,6 +117,10 @@ import Testing
         try await change(.nameFace(b, face: face, .known(cleo)))
         try await change(.unnameFace(b, face: face))
         try await change(.removeFace(b, face: face))
+        let faces = [FaceRef(photo: a, face: Face.newID()), FaceRef(photo: b, face: Face.newID())]
+        for one in faces { try await change(.addFace(one.photo, id: one.face, area, .known(ada))) }
+        try await change(.nameFaces(faces, .known(cleo)))
+        try await change(.removeFaces(faces))
         try await change(.setPersonHidden(ben, true))
         try await change(.setPersonFeatured(ada, true))
         try await change(.renamePerson(ben, "Ada"))
@@ -122,6 +130,7 @@ import Testing
         try await change(.mergePeople(into: ada, from: ben))
         try await change(.setMemoriesHidden(["on/12-23"], true))
         try await change(.setFindsTags(false))
+        try await change(.setFindsFaces(true))
         try await change(.trash([b]))
         try await change(.restore([b]))
         try await change(.deleteAlbum(Self.trips))
@@ -135,6 +144,6 @@ import Testing
         try await world.settle(mac, phone, pad)
         #expect(await pad.state().photos.map(\.id) == [a])
         #expect(await shared(pad) == shared(mac))
-        #expect(done.count == 33)
+        #expect(done.count == 36)
     }
 }

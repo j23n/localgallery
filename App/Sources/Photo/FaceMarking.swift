@@ -53,7 +53,7 @@ struct FaceMarking: View {
                     Button {
                         open = face.id
                     } label: {
-                        FaceBox(area: area, size: size, name: person?.name)
+                        FaceBox(area: area, size: size, name: person.map { face.isGuess ? "\($0.name)?" : $0.name })
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(person.map { "Face of \($0.name)" } ?? "Face without a name")
@@ -151,6 +151,11 @@ private struct FaceSheet: View {
             finish(.nameFace(photo.id, face: face.id, choice))
         } more: {
             if let person {
+                if face.isGuess {
+                    Button("Yes, It’s \(person.name)", systemImage: "checkmark") {
+                        finish(.nameFace(photo.id, face: face.id, .known(person.id)))
+                    }
+                }
                 Button("Not \(person.name)", systemImage: "person.crop.circle.badge.xmark") {
                     finish(.unnameFace(photo.id, face: face.id))
                 }

@@ -28,7 +28,7 @@ extension SyncedLibrary {
         case .setFindsTags(let value):
             guard let main = Layout.main else { throw LibraryError.notFound }
             try await run(main) { try $0.put("findsTags", value) }
-            startTagging()
+            startLooking()
         case .setTaken(let id, let date): try await edit([id]) { try $0.set("taken", date?.text) }
         case .setPlace(let id, let place): try await edit([id]) { try $0.set("place", place?.text) }
         case .setCaption(let id, let caption): try await edit([id]) { try $0.set("caption", caption.isEmpty ? nil : caption) }
@@ -42,8 +42,7 @@ extension SyncedLibrary {
         case .restore(let ids): try await restore(ids)
         case .erase(let ids):
             let known = try ids.filter { catalog.photos[$0] != nil }.map(documentID)
-            try await engine.edit([], deleting: known)
-            try await refresh(known)
+            try await erase(known)
 
         case .makeAlbum(let id, let name, let kind, let parent):
             let order = place(0)
@@ -92,7 +91,7 @@ extension SyncedLibrary {
         case .removePerson(let id, let who):
             let people = try entry(id).people, same = same(as: who)
             let root = catalog.root(who)
-            let faces = people.shown(root: known).filter { $0.person == root }.compactMap { people.marks($0.id) }
+            let faces = people.shown(root: known).filter { ($0.person ?? guess(id, $0.id)) == root }.compactMap { people.marks($0.id) }
             try await edit([id]) { document in
                 for face in faces { try PhotoPeople.unname(face, root, in: document) }
                 try PhotoPeople.remove(same, in: document)
@@ -110,11 +109,22 @@ extension SyncedLibrary {
             try await run(person.steps + steps([id]) { try PhotoPeople.name(marks, person.id, same: person.same, in: $0) })
         case .unnameFace(let id, let face):
             let marks = try marks(face, on: id)
-            guard let person = try entry(id).people.shown(root: known).first(where: { $0.id == marks.ids[0] })?.person else { return }
+            guard let person = try entry(id).people.shown(root: known).first(where: { $0.id == marks.ids[0] })?.person ?? guess(id, marks.ids[0]) else { return }
             try await edit([id]) { try PhotoPeople.unname(marks, person, in: $0) }
         case .removeFace(let id, let face):
             let marks = try marks(face, on: id)
             try await edit([id]) { try PhotoPeople.erase(marks, in: $0) }
+        case .nameFaces(let faces, let choice):
+            let person = try person(choice)
+            try await run(person.steps + each(faces) { try PhotoPeople.name($0, person.id, same: person.same, in: $1) })
+        case .removeFaces(let faces): try await run(each(faces) { try PhotoPeople.erase($0, in: $1) })
+        case .setFindsFaces(let value):
+            guard let main = Layout.main else { throw LibraryError.notFound }
+            let token = value ? Face.newID() : ""
+            guard value == (catalog.library.faceRound ?? "").isEmpty || catalog.library.faceRound == nil else { return }
+            try await run(main) { try $0.put("faceRound", token) }
+            try await dropOldPrints()
+            startLooking()
 
         case .renamePerson(let id, let name): try await person(id) { try $0.put("name", name) }
         case .setPersonHidden(let id, let value): try await person(id) { try $0.put("hidden", value) }
@@ -256,6 +266,19 @@ extension SyncedLibrary {
         }
     }
 
+    /// Who the app says a face is.
+    private func guess(_ photo: String, _ face: String) -> String? { catalog.sorted.guesses[FaceRef(photo: photo, face: face)].flatMap(known) }
+
+    /// One step for each photo, that changes several of its faces. Those that
+    /// are gone meanwhile are left out.
+    private func each(_ faces: [FaceRef], _ change: @escaping @Sendable (PhotoPeople.Marks, Document) throws -> Void) throws -> [Step] {
+        try Dictionary(grouping: faces, by: \.photo).sorted { $0.key < $1.key }.flatMap { photo, faces -> [Step] in
+            guard let people = catalog.photos[photo]?.people else { return [] }
+            let marks = faces.compactMap { people.marks($0.face) }
+            return marks.isEmpty ? [] : try steps([photo]) { document in for one in marks { try change(one, document) } }
+        }
+    }
+
     private func marks(_ face: String, on photo: String) throws -> PhotoPeople.Marks {
         guard let marks = try entry(photo).people.marks(face) else { throw LibraryError.notFound }
         return marks
@@ -331,7 +354,7 @@ private struct PhotoCopy: Sendable {
             default: break
             }
         }
-        for key in ["edit", "touched", "trashed", "restored"] { fields[key] = nil }
+        for key in ["edit", "touched", "trashed", "restored", FacePrints.field] { fields[key] = nil }
         // The other app's photo stays with the first.
         for key in fields.keys where key.hasPrefix(StoredSource.prefix) { fields[key] = nil }
     }

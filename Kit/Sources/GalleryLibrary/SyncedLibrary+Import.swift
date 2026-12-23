@@ -44,7 +44,7 @@ extension SyncedLibrary {
             }
         }
         await wake()
-        await startTagging()
+        await startLooking()
     }
 
     private nonisolated func bringIn(_ item: ImportItem) async throws -> Outcome {
@@ -60,7 +60,7 @@ extension SyncedLibrary {
         guard let id = try await freeID(hash) else { return .known }
         let facts = try await configuration.reader.read(item.original)
         // The photo comes in all the same. The library looks at it again later.
-        let found = try? await tags(in: facts.preview)
+        let sight = try? await look(at: facts.preview, isVideo: facts.duration != nil)
         // Thumbnails go up before what takes longer. The fields come last: a
         // photo without them isn't complete, and importing it again goes on.
         try await engine.attach(facts.thumb, to: id, as: "thumb")
@@ -71,7 +71,8 @@ extension SyncedLibrary {
         let sidecar = item.sidecar.flatMap { try? Data(contentsOf: $0) }.map(Sidecar.init) ?? Sidecar()
         let people = await peopleIDs(sidecar.people), added = Stamp.text(configuration.now()), name = item.original.lastPathComponent
         let rawName = item.raw?.lastPathComponent
-        try await engine.edit(id) { document in
+        let seen = try await steps(sight ?? Sight(), on: id)
+        let own: Step = (id, { document in
             try document.put("name", name)
             try document.put("type", facts.type)
             try document.put("added", added)
@@ -84,11 +85,12 @@ extension SyncedLibrary {
             try document.set("place", facts.place?.text)
             try document.set("caption", sidecar.caption ?? facts.caption)
             for tag in sidecar.tags { try document.put(tag, in: "tags", Mark.me) }
-            if let found { try Tags.note(found, in: document) }
+            for step in seen.prefix(1) { try step.change(document) }
             for person in people { try document.put(person, in: "people", StoredPerson(person: person, by: Mark.me).text()) }
             try document.put("hash", hash)
-        }
-        try await readAgain(id)
+        })
+        try await engine.edit([own] + seen.dropFirst())
+        for step in [own] + seen.dropFirst() { try await readAgain(step.id) }
         return .added(id)
     }
 

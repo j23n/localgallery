@@ -46,6 +46,7 @@ struct SourceView: View {
                     .foregroundStyle(Design.ink2)
                     .padding(16)
             }
+            if case .person(let id) = source { GuessedFaces(person: id) }
         }
         .overlay {
             if photos.isEmpty { ContentUnavailableView(empty.title, systemImage: empty.symbol) }

@@ -20,6 +20,48 @@ public struct Face: Identifiable, Hashable, Sendable {
     public static func newID() -> String { String(UUID().uuidString.lowercased().prefix(8)) }
 }
 
+/// One face on one photo.
+public struct FaceRef: Hashable, Sendable {
+    public var photo: EntityID
+    public var face: Face.ID
+
+    public init(photo: EntityID, face: Face.ID) {
+        self.photo = photo
+        self.face = face
+    }
+}
+
+/// Faces without a name that look like one person.
+public struct FaceGroup: Identifiable, Hashable, Sendable {
+    public var id: FaceRef
+    /// Those that look most like the others first.
+    public var faces: [FaceRef]
+    /// Who it may be.
+    public var likely: EntityID?
+
+    public init(id: FaceRef, faces: [FaceRef], likely: EntityID? = nil) {
+        self.id = id
+        self.faces = faces
+        self.likely = likely
+    }
+}
+
+/// How the app finds faces itself.
+public struct FaceFinding: Hashable, Sendable {
+    /// The person's choice, for the whole library. Nil until they're asked.
+    public var isOn: Bool?
+    /// The photos it still has to look at.
+    public var waiting: Int
+    /// Whether this device can look at all.
+    public var isPossible: Bool
+
+    public init(isOn: Bool? = nil, waiting: Int = 0, isPossible: Bool = false) {
+        self.isOn = isOn
+        self.waiting = waiting
+        self.isPossible = isPossible
+    }
+}
+
 /// Who is on a photo: someone the library knows, or someone new.
 public enum PersonChoice: Hashable, Sendable {
     case known(EntityID)

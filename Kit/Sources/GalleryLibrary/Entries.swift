@@ -30,6 +30,8 @@ struct PhotoEntry: Sendable {
     var hash: String
     /// Which version of the tagger looked at it last; 0 if none did.
     var tagged: Int
+    /// The `FacePrints.round` in which it was last looked at for faces.
+    var faced: String?
     var blobs: [String: BlobReference]
     /// Which of its blobs are on this device, by name.
     var here: Set<String> = []
@@ -66,6 +68,7 @@ struct PhotoEntry: Sendable {
         guard let name = document.string("name"), let hash = document.string("hash"), let added = document.string("added").flatMap(Stamp.date) else { return nil }
         self.hash = hash
         tagged = document.number(Tags.field).map { Int($0) } ?? 0
+        faced = document.string(FacePrints.field)
         rawName = document.string("rawName")
         var history: History?
         func readHistory() -> History {
@@ -187,6 +190,9 @@ struct LibraryEntry: Sendable {
     var hiddenMemories: Set<String> = []
     /// Whether the app finds tags itself.
     var findsTags = true
+    /// Which round of finding faces the library is in. Empty when that's
+    /// turned off, nil until the person was asked.
+    var faceRound: String?
 
     init() {}
     init(_ document: Document) {
@@ -194,6 +200,7 @@ struct LibraryEntry: Sendable {
         apart = keys("apart")
         hiddenMemories = keys("hiddenMemories")
         findsTags = document.flag("findsTags") ?? true
+        faceRound = document.string("faceRound")
     }
 
     static func pair(_ a: String, _ b: String) -> String { min(a, b) + " " + max(a, b) }

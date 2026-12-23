@@ -56,6 +56,8 @@ targets:
       - package: Kit
         product: GalleryLibrary
       - package: Kit
+        product: GalleryFaces
+      - package: Kit
         product: GalleryWidgets
     settings:
       base:

@@ -283,16 +283,6 @@ struct AddDeviceView: View {
 }
 
 extension View {
-    /// Amber on iPhone and iPad, where a button in a form would look like
-    /// text. The Mac draws a frame around it.
-    @ViewBuilder fileprivate func formButton() -> some View {
-        #if os(iOS)
-            foregroundStyle(Design.accentText)
-        #else
-            self
-        #endif
-    }
-
     /// The button for sync and devices. The Mac has them in its settings.
     func syncButton(isShown: Bool = true) -> some View { modifier(SyncButton(isShown: isShown)) }
 }

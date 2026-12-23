@@ -427,6 +427,25 @@ public actor SampleLibrary: Library {
         publish()
     }
 
+    public func setKeepsOriginals(_ keeps: Bool) async throws {
+        state.sync.storage.keepsOriginals = keeps
+        if keeps {
+            for index in state.photos.indices { state.photos[index].onDevice = .all }
+            state.sync.localBytes = state.sync.libraryBytes
+            state.sync.storage.freeable = state.sync.libraryBytes
+        }
+        publish()
+    }
+
+    public func freeUpSpace() async throws -> Int64 {
+        for index in state.photos.indices { state.photos[index].onDevice.remove(.original) }
+        let freed = state.sync.storage.freeable
+        state.sync.localBytes -= freed
+        state.sync.storage.freeable = 0
+        publish()
+        return freed
+    }
+
     public func pairingCode() async throws -> PairingCode {
         PairingCode(text: "SAMPLE-CODE", expires: Date().addingTimeInterval(600))
     }

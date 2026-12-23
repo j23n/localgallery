@@ -22,6 +22,7 @@
             _ application: UIApplication,
             didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
         ) -> Bool {
+            BackgroundSync.register()
             if Libraries.usesCloud { application.registerForRemoteNotifications() }
             return true
         }

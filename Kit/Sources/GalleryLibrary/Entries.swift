@@ -33,6 +33,8 @@ struct PhotoEntry: Sendable {
     /// The `FacePrints.round` in which it was last looked at for faces.
     var faced: String?
     var blobs: [String: BlobReference]
+    /// Which of its blobs are on this device, by name.
+    var here: Set<String> = []
     /// The RAW file's name.
     var rawName: String?
     var editors: [EditID: Writer]

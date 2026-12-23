@@ -70,8 +70,8 @@ struct SyncView: View {
                 }
                 LabeledContent("Photos and videos", value: library.index.grid.count.formatted())
                 LabeledContent("All originals", value: Words.bytes(sync.libraryBytes))
-                LabeledContent("On this device", value: Words.bytes(sync.localBytes))
             }
+            StorageSection()
             TaggingSection()
             if library.state.faceFinding.isPossible { FacesSection() }
             Section {

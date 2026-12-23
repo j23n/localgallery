@@ -44,7 +44,7 @@ extension SyncedLibrary {
     }
 
     /// How many photos wait for a look, for tags and for faces.
-    func waiting() -> (tags: Int, faces: Int) {
+    func waitingForLook() -> (tags: Int, faces: Int) {
         var result = (tags: 0, faces: 0)
         for entry in catalog.photos.values where isOpen(entry) {
             let wanted = wants(entry)

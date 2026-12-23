@@ -40,34 +40,38 @@ extension SyncedLibrary {
     }
 
     func noteUploads() async {
-        let left = ((try? await engine.blobsToUpload()) ?? []).reduce(Int64(0)) { $0 + Int64($1.size) }
+        let blobs = (try? await engine.blobsToUpload()) ?? [], left = blobs.reduce(Int64(0)) { $0 + Int64($1.size) }
+        let isNews = waiting != Set(blobs)
+        waiting = Set(blobs)
         uploadTotal = left == 0 ? 0 : max(uploadTotal, left)
         let upload = left == 0 ? nil : Transfer(done: uploadTotal - left, total: uploadTotal)
-        guard upload != status.upload else { return }
+        guard isNews || upload != status.upload else { return }
         status.upload = upload
         await publish()
     }
 
-    /// Fetches what every device has: thumbnails first, then previews. A Mac
-    /// has the originals too. Stops when it's asked for again, because then
-    /// there may be something that goes first.
+    /// Fetches what every device has: thumbnails first, then previews, and the
+    /// originals where they're kept. Stops when it's asked for again, because
+    /// then there may be something that goes first. Leaves some room on the
+    /// device, so what doesn't fit is only fetched when it's opened.
     private func fetchPictures(until isAskedAgain: @escaping @Sendable () -> Bool) async throws {
-        let wanted = missingPictures()
+        try await makeRoom()
+        let wanted = fitting(missingPictures())
         guard !wanted.isEmpty else { return }
         try await withThrowingTaskGroup(of: String.self) { group in
             var next = wanted.makeIterator(), count = 0
             func add() {
-                guard !isAskedAgain(), let (photo, blob) = next.next() else { return }
+                guard !isAskedAgain(), let file = next.next() else { return }
                 group.addTask { [engine] in
                     // One that isn't there yet comes with a later sync.
-                    do { try await engine.download(blob) } catch is SyncError {}
-                    return photo
+                    do { try await engine.download(file.blob) } catch is SyncError {}
+                    return file.photo
                 }
             }
             for _ in 0..<6 { add() }
             while let photo = try await group.next() {
                 try Task.checkCancellation()
-                if let entry = catalog.photos[photo] { catalog.photos[photo]?.photo.onDevice = onDevice(entry) }
+                lookForFiles(of: photo)
                 count += 1
                 if count % 20 == 0 { await publish() }
                 add()
@@ -76,17 +80,17 @@ extension SyncedLibrary {
         await publish()
     }
 
-    private func missingPictures() -> [(photo: String, blob: BlobReference)] {
-        var result: [(photo: String, blob: BlobReference)] = [], known: Set<BlobReference> = []
+    private func missingPictures() -> [StoredFile] {
+        var result: [StoredFile] = [], known: Set<BlobReference> = []
         let entries = catalog.photos.values.sorted { ($0.photo.sortDate, $0.photo.id) > ($1.photo.sortDate, $1.photo.id) }
         func want(_ isWanted: (String) -> Bool) {
             for entry in entries {
-                for (name, blob) in entry.blobs where isWanted(name) && known.insert(blob).inserted && !engine.isOnDevice(blob) { result.append((entry.photo.id, blob)) }
+                for (name, blob) in entry.blobs where isWanted(name) && !entry.here.contains(name) && known.insert(blob).inserted { result.append(StoredFile(photo: entry.photo.id, blob: blob, isThumb: name.hasPrefix("thumb"))) }
             }
         }
         want { $0 == "thumb" || $0.hasPrefix("thumb.") }
         want { $0 == "preview" || $0.hasPrefix("preview.") }
-        if configuration.keepsOriginals { want { _ in true } }
+        if keepsOriginals { want { _ in true } }
         return result
     }
 }

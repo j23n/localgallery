@@ -52,6 +52,18 @@ private final class Place {
     #expect(ids(plan(state, ["all"]), "all") == ["photo:shown"])
 }
 
+@Test func photosOfSomeoneHiddenStayOut() {
+    var both = photo("both")
+    both.people = ["person:anna", "person:ben"]
+    var anna = photo("anna")
+    anna.people = ["person:anna"]
+    let state = LibraryState(
+        photos: [both, anna],
+        people: [Person(id: "person:anna", name: "Anna"), Person(id: "person:ben", name: "Ben", isHidden: true)])
+    #expect(ids(plan(state, ["all"]), "all") == ["photo:anna"])
+    #expect(ids(plan(state, ["person:anna"]), "person:anna") == ["photo:anna"])
+}
+
 @Test func choicesHaveAlbumsPeopleAndTagsWithTheirPaths() {
     var hidden = photo("hidden", tags: ["Secret"])
     hidden.isHidden = true

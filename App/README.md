@@ -62,7 +62,7 @@ The widgets can't open the library. The app leaves these for them, outside of it
 - the names of all albums and tags, and of the people who aren't hidden, to choose from.
 - for what a widget on this device shows, up to 24 smaller copies of photos, with their dates. They change every day the app runs. Copies that no widget needs are deleted.
 
-Hidden and deleted photos are never among them. These files are encrypted with a key of their own, which is in the Keychain and never leaves the device. In a build without a team, the key is in a file next to them, in `/Users/Shared/LocalGallery Test`.
+Hidden and deleted photos, and photos of people you hid, are never among them. These files are encrypted with a key of their own, which is in the Keychain and never leaves the device. In a build without a team, the key is in a file next to them, in `/Users/Shared/LocalGallery Test`.
 
 The system keeps the finished pictures of the widgets itself, and the name of what each one shows. The app can't encrypt those. On an iPhone or iPad that's locked, the widgets hide their photos.
 

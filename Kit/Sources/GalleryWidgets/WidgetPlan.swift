@@ -14,8 +14,11 @@ public struct WidgetPlan: Hashable, Sendable {
     ///     leave the library.
     ///   - day: every day has its own photos.
     public init(_ state: LibraryState, wanted: Set<WidgetChoice.ID>, day: Date, calendar: Calendar = .current) {
+        let hidden = Set(state.people.filter(\.isHidden).map(\.id))
         // A picture that's still on its way comes with a later plan.
-        let grid = state.photos.browsable.filter { $0.kind == .image && $0.widgetSize != nil }
+        let grid = state.photos.browsable.filter { photo in
+            photo.kind == .image && photo.widgetSize != nil && !photo.people.contains(where: hidden.contains)
+        }
         choices = Self.choices(state)
         let known = Set(choices.map(\.id))
         let parts = calendar.dateComponents([.year, .month, .day], from: day)

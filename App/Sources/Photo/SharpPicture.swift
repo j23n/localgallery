@@ -20,9 +20,12 @@ enum SharpPicture {
         return bitmap
     }
 
+    /// Through Core Image without an edit too: the pictures that ImageIO
+    /// decodes stay in memory after the last use.
     @concurrent static func draw(_ file: URL, steps: EditSteps?) async -> Bitmap? {
-        guard let data = try? Data(contentsOf: file) else { return nil }
-        guard let steps else { return Bitmap.decode(data, longestSide: longestSide) }
-        return Renderer.image(from: data).flatMap { Renderer.bitmap(steps, of: $0, longestSide: longestSide) }
+        autoreleasepool {
+            guard let data = try? Data(contentsOf: file), let image = Renderer.image(from: data) else { return nil }
+            return Renderer.bitmap(steps ?? EditSteps(), of: image, longestSide: longestSide)
+        }
     }
 }

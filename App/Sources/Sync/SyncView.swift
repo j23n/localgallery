@@ -122,10 +122,9 @@ struct SyncView: View {
                 )
                 .font(.subheadline)
                 .foregroundStyle(Design.ink2)
-                .id("end")
             }
             Section {
-                Button("Acknowledgments…") { showsLicenses = true }.formButton()
+                Button("Acknowledgments…") { showsLicenses = true }.formButton().id("end")
             }
             if app.opener is SyncedLibraryOpener, !Libraries.usesCloud {
                 Section {

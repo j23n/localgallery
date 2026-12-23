@@ -20,10 +20,15 @@ extension SyncedLibrary {
         case .setHidden(let ids, let value): try await edit(ids) { try $0.put("hidden", value) }
         case .addTag(let ids, let tag): try await edit(ids) { try $0.put(tag, in: "tags", Mark.me) }
         case .removeTag(let ids, let tag):
+            // Kept as a no, so that the app doesn't add it again.
             try await edit(ids) { document in
-                guard let map = document.map("tags") else { return }
-                try document.put(tag, in: "tags", document.string(tag, in: map) == Mark.auto ? Mark.no : nil)
+                guard let map = document.map("tags"), document.string(tag, in: map) != nil else { return }
+                try document.put(tag, in: "tags", Mark.no)
             }
+        case .setFindsTags(let value):
+            guard let main = Layout.main else { throw LibraryError.notFound }
+            try await run(main) { try $0.put("findsTags", value) }
+            startTagging()
         case .setTaken(let id, let date): try await edit([id]) { try $0.set("taken", date?.text) }
         case .setPlace(let id, let place): try await edit([id]) { try $0.set("place", place?.text) }
         case .setCaption(let id, let caption): try await edit([id]) { try $0.set("caption", caption.isEmpty ? nil : caption) }
@@ -118,6 +123,10 @@ extension SyncedLibrary {
             _ = try entry(photo)
             try await person(id) { try $0.put("cover", photo) }
         case .mergePeople(let into, let from): try await merge(from, into: into)
+
+        case .setMemoriesHidden(let ids, let isHidden):
+            guard let main = Layout.main else { throw LibraryError.notFound }
+            try await run(main) { document in for id in ids { try document.put(id, in: "hiddenMemories", isHidden ? Mark.me : nil) } }
 
         case .answer(let reviewID, let answer): try await self.answer(reviewID, answer)
         }

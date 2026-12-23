@@ -1,4 +1,5 @@
 import Foundation
+import GalleryMemories
 import GalleryModel
 import GalleryPlaces
 import Observation
@@ -14,6 +15,7 @@ enum PhotoSource: Hashable, Sendable {
     case person(EntityID)
     /// With the tags below it.
     case tag(String)
+    case memory(Memory.ID)
     case search(String)
 }
 
@@ -22,10 +24,15 @@ enum PhotoSource: Hashable, Sendable {
 final class LibraryModel {
     @ObservationIgnored let library: any Library
     @ObservationIgnored let pictures: PictureCache
+    let memories = MemoriesModel()
     private(set) var index = Index(LibraryState())
     private(set) var isLoaded = false
     private(set) var importing: ImportProgress?
     private(set) var exporting: ExportProgress?
+    #if os(iOS)
+        /// The memory whose slideshow is over everything.
+        var playing: Memory?
+    #endif
     /// How the last export went, until the person closes it.
     var exported: ExportProgress?
     /// What to export, while the person picks a folder for it.
@@ -111,6 +118,7 @@ final class LibraryModel {
         for await state in library.updates() {
             index = await Task.detached { Index(state) }.value
             isLoaded = true
+            memories.update(state)
             // So that the first search doesn't have to look up every place.
             Task.detached(priority: .utility) {
                 for place in state.photos.compactMap(\.place) { _ = PlaceNames.shared.name(of: place) }
@@ -130,6 +138,7 @@ final class LibraryModel {
         case .album(let id): (index.albums[id]?.photos ?? []).compactMap { index.photos[$0] }.browsable
         case .person(let id): index.photosOfPerson[id] ?? []
         case .tag(let tag): index.grid.filter { $0.hasTag(tag) }
+        case .memory(let id): (memories[id]?.photos ?? []).compactMap { index.photos[$0] }.browsable
         case .search(let text):
             index.grid.filter { $0.matches(text, people: index.names, placeName: PlaceNames.shared.searchText) }
         }

@@ -35,7 +35,8 @@ struct History {
     func writer(of key: String, _ value: String) -> Writer? { change(of: key, to: value).map(writer) }
 
     /// What was changed by devices that didn't know of a value of a field:
-    /// the changed fields, and the last such change.
+    /// the changed fields, and the last such change. What the app wrote by
+    /// itself doesn't count, so each change has to set `touched`.
     func changed(unknownTo key: String, _ value: String, among fields: [String]) -> (fields: Set<String>, last: Writer?) {
         guard let start = change(of: key, to: value) else { return ([], nil) }
         var known: Set<ChangeHash> = [], open = [start.hash]
@@ -43,7 +44,7 @@ struct History {
             if known.insert(hash).inserted { open += document.change(hash: hash)?.deps ?? [] }
         }
         var result: Set<String> = [], last: Writer?
-        for change in changes where !known.contains(change.hash) {
+        for change in changes where !known.contains(change.hash) && values("touched", [change.hash]) != values("touched", Set(change.deps)) {
             let changed = fields.filter { content($0, [change.hash]) != content($0, Set(change.deps)) }
             guard !changed.isEmpty else { continue }
             result.formUnion(changed)

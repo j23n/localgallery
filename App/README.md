@@ -74,9 +74,26 @@ A photo's details list who is on it. Type a name there to add someone, whether o
 
 The app doesn't find faces by itself yet.
 
+## Tags
+
+The app finds tags such as *Animals › Dog* or *Nature › Beach* with the image classifier that's part of the system, so nothing leaves the device for them. The device that imports a photo looks at it once, and the tags sync. Photos that nobody has looked at get their tags while the app is open. In a photo's details, found tags are lighter than your own. Remove one, and it doesn't come back.
+
+`Kit/Sources/GalleryLibrary/TagNames.swift` lists the classifier's labels that become tags, and what they're called. After a change there, raise `Tags.version`, and the app looks at every photo again. A switch in *Sync and Devices* turns finding off for the whole library and hides what it found.
+
 ## Place names
 
 A photo's place shows the nearest town, and a search finds photos by town and country. A larger town is found by its names in other languages too, such as Köln by *Cologne*. The names come from a list of 170,000 towns in the app, made from [GeoNames](https://www.geonames.org) data (`Kit/tools/towns.py`), so no place leaves the device for them. A map does need Apple's map service, which learns the area. That's why a photo's details show it only after a click on *Show on a Map*.
+
+## Memories
+
+*Collections* shows up to eight memories each day: the photos of this day in earlier years, trips, days at home with many photos, and albums. *See All* has every trip, busy day and album. A memory opens with its photos, and *Play* shows them one after the other.
+
+- **A trip** is a time away from home. Home is wherever there are photos from many days over half a year or longer, so nobody has to set it.
+- **An album** with mostly the same photos gives a trip its name. Otherwise the towns and countries do.
+- **Not in memories:** hidden photos, photos without a date, and photos of people you hid.
+- **Hide a memory** in its menu, and it's hidden on all your devices. *See All* can bring it back.
+
+Each device works them out from the same library. So every device shows the same ones, and no photo or place leaves it for them. A test library with few photos has memories too, from four photos on. `-library sample -today 2027-10-10` shows those of another day.
 
 ## Get your files out
 
@@ -90,5 +107,5 @@ Originals come out as they went in, with their Live Photo video and RAW file. An
 
 - Uploading while the app is closed. An iPhone sends large files only while it's open.
 - Freeing up space on a device whose photos are all in iCloud.
-- Tags and faces that the app finds itself, and memories.
+- Faces that the app finds itself.
 - Importing a library from Apple's Photos app.

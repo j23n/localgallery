@@ -17,6 +17,7 @@ let package = Package(
     products: [
         .library(name: "GalleryModel", targets: ["GalleryModel"]),
         .library(name: "GalleryPlaces", targets: ["GalleryPlaces"]),
+        .library(name: "GalleryMemories", targets: ["GalleryMemories"]),
         .library(name: "GallerySample", targets: ["GallerySample"]),
         .library(name: "GalleryLibrary", targets: ["GalleryLibrary"]),
         .library(name: "GalleryWidgets", targets: ["GalleryWidgets"]),
@@ -33,6 +34,9 @@ let package = Package(
         // Names for places, from a list of towns.
         .target(name: "GalleryPlaces", dependencies: ["GalleryModel"], resources: [.copy("Towns")]),
         .testTarget(name: "GalleryPlacesTests", dependencies: ["GalleryModel", "GalleryPlaces"]),
+        // Trips, busy days, albums and past years, picked for each day.
+        .target(name: "GalleryMemories", dependencies: ["GalleryModel", "GalleryPlaces"]),
+        .testTarget(name: "GalleryMemoriesTests", dependencies: ["GalleryModel", "GalleryMemories", "GallerySample"]),
         // The library on SyncKit: documents, pictures, conflicts, devices.
         .target(
             name: "GalleryLibrary",

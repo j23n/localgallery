@@ -1,3 +1,4 @@
+import GalleryMemories
 import GalleryModel
 import SwiftUI
 
@@ -8,6 +9,8 @@ enum Route: Hashable {
     case albums
     case person(EntityID)
     case people
+    case memory(Memory.ID)
+    case memories
     case grid(PhotoSource)
     case reviews
     case review(String)
@@ -29,6 +32,9 @@ struct LibraryView: View {
     @State private var section = Launch.section ?? .collections
 
     var body: some View {
+        #if os(iOS)
+            @Bindable var library = library
+        #endif
         TabView(selection: $section) {
             if width == .compact {
                 Tab("Albums", systemImage: "folder", value: Section.albums) {
@@ -74,6 +80,9 @@ struct LibraryView: View {
         } message: {
             Text(library.failure ?? "")
         }
+        #if os(iOS)
+            .fullScreenCover(item: $library.playing) { SlideshowView(id: $0.id) }
+        #endif
         .modifier(ExportAlert())
         .modifier(NewAlbumAlert())
         .modifier(RenameAlert())
@@ -181,6 +190,8 @@ struct Screens<Content: View>: View {
                 case .albums: AlbumsView(folder: nil)
                 case .person(let id): SourceView(source: .person(id))
                 case .people: PeopleView()
+                case .memory(let id): MemoryView(id: id)
+                case .memories: MemoriesView()
                 case .grid(let source): SourceView(source: source)
                 case .reviews: ReviewsView()
                 case .review(let id): ReviewView(id: id)

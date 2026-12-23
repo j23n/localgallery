@@ -80,6 +80,8 @@ import Testing
     #expect(photo.matches("cafe ruth", people: names))
     #expect(photo.matches("lake", people: names))
     #expect(!photo.matches("cafe tom", people: names))
+    // Tags count from the start of a word.
+    #expect(photo.matches("nat", people: names) && !photo.matches("ake", people: names))
     photo.place = Place(latitude: 52.5, longitude: 13.4)
     #expect(photo.matches("ruth berlin", people: names) { $0.latitude > 0 ? "Berlin, Germany" : nil })
 }

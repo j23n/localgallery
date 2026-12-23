@@ -4,15 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
-  <title>LocalGallery: a photo library that keeps every version</title>
-  <meta name="description" content="A photo app for Mac, iPhone and iPad with an encrypted library. The original never changes, and every edit stays.">
+  <title>LocalGallery: sync your photos through a cloud that can’t see them</title>
+  <meta name="description" content="A photo library for Mac, iPhone and iPad. End-to-end encrypted sync through a service you choose, and files you can always take back out.">
   <meta name="theme-color" content="#1b4a78">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="LocalGallery: a photo library that keeps every version">
-  <meta property="og:description" content="A photo app for Mac, iPhone and iPad with an encrypted library. The original never changes, and every edit stays.">
+  <meta property="og:title" content="LocalGallery: sync your photos through a cloud that can’t see them">
+  <meta property="og:description" content="A photo library for Mac, iPhone and iPad. End-to-end encrypted sync through a service you choose, and files you can always take back out.">
   <meta property="og:url" content="https://j23n.github.io/localgallery/">
   <meta property="og:image" content="https://j23n.github.io/localgallery/images/share.png">
-  <meta property="og:image:alt" content="A mountain lake, half in color and half in black and white">
+  <meta property="og:image:alt" content="A mountain lake that turns into encrypted noise halfway across">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://j23n.github.io/localgallery/">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -25,35 +25,81 @@
       <source media="(max-width: 700px)" srcset="images/lake-tall.webp">
       <img class="scene" src="images/lake-1440.webp" srcset="images/lake-1440.webp 1440w, images/lake-2560.webp 2560w" sizes="100vw" width="2560" height="1440" alt="A mountain lake with snowy peaks and a dark forest reflected in it" fetchpriority="high">
     </picture>
+    <img class="scene noise" src="images/encrypted.png" width="80" height="45" alt="">
 
     <header class="bar">
       <a class="logo" href="#top"><img src="icon.svg" alt="" width="36" height="36">LocalGallery</a>
       <nav class="links" aria-label="Page">
-        <a href="#editing">Editing</a>
         <a href="#sync">Sync</a>
-        <a href="#privacy">Privacy</a>
+        <a href="#export">Export</a>
+        <a href="#editing">Editing</a>
         <a href="#try">Try it</a>
       </nav>
     </header>
 
     <div class="pitch">
-      <h1>A photo library that keeps every version</h1>
-      <p>LocalGallery is one app for Mac, iPhone and iPad. Edit a photo on any of them. The original never changes, and every edit stays.</p>
+      <h1>Sync your photos through a cloud that can’t see them</h1>
+      <p>A photo library for Mac, iPhone and iPad, built to sync your files end-to-end encrypted through iCloud or another service you choose, and to give them back whenever you like.</p>
       <div class="actions">
         <a class="button" href="#try">Try it on your Mac</a>
         <a class="button quiet" href="https://github.com/j23n/localgallery">Follow it on GitHub</a>
       </div>
+      <p class="early">Early test version. Still to come: iCloud and other services, and exporting many photos at once.</p>
     </div>
 
-    <fieldset class="versions">
-      <legend>Three versions of this photo. Pick one.</legend>
-      <label><input type="radio" name="version" id="v-original" checked><img src="images/lake-thumb.webp" alt="" width="56" height="56"><span><strong>Original</strong> iPhone, October 11</span></label>
-      <label><input type="radio" name="version" id="v-warm"><img src="images/lake-thumb.webp" alt="" width="56" height="56"><span><strong>Light and warmth</strong> MacBook Air, Saturday</span></label>
-      <label><input type="radio" name="version" id="v-mono"><img src="images/lake-thumb.webp" alt="" width="56" height="56"><span><strong>Black and white</strong> iPhone, Sunday</span></label>
+    <fieldset class="places">
+      <legend>One photo, seen from two places. Pick one.</legend>
+      <label><input type="radio" name="place" id="p-device" checked><img src="images/lake-thumb.webp" alt="" width="56" height="56"><span><strong>On your devices</strong> The photo</span></label>
+      <label><input type="radio" name="place" id="p-service"><img src="images/encrypted.png" alt="" width="56" height="56"><span><strong>At your sync service</strong> Only noise</span></label>
     </fieldset>
   </div>
 
   <main>
+    <section class="sync" id="sync">
+      <div class="wrap">
+        <div class="head">
+          <h2>Bring your own cloud</h2>
+          <p>LocalGallery is made to sync through a service you already use, such as iCloud. Photos are encrypted before they leave your device, and only your devices can open them.</p>
+        </div>
+        <div class="join">
+          <dl class="facts">
+            <div><dt>The service sees noise</dt><dd>It can tell how much you store and when, but not what’s in it.</dd></div>
+            <div><dt>No account with us</dt><dd>There’s nothing to sign up for, and we don’t run a server that holds your photos.</dd></div>
+            <div><dt>You let devices in</dt><dd>A new device needs a code from one you already use. Both show a number, and you approve it if they match.</dd></div>
+            <div><dt>A way back</dt><dd>If you lose every device, the recovery code you saved opens your library again.</dd></div>
+          </dl>
+          <div class="phone"><img src="images/phone-add-device-390.webp" srcset="images/phone-add-device-390.webp 390w, images/phone-add-device-780.webp 780w" sizes="280px" width="390" height="844" loading="lazy" alt="Adding a Mac to the library on an iPhone, which asks whether the Mac shows the same number"></div>
+        </div>
+        <p class="note"><strong>Not built yet:</strong> iCloud and other services. For now, test devices sync through a folder on one Mac, encrypted the same way.</p>
+      </div>
+    </section>
+
+    <section class="wrap" id="export">
+      <div class="head">
+        <h2>Your files stay yours</h2>
+        <p>Encryption keeps others out, not you. Your photos come back out as ordinary files that any other app can open.</p>
+      </div>
+      <div class="takeout">
+        <figure>
+          <ul class="folder">
+            <li class="path">LocalGallery Export / 2026 / October</li>
+            <li><img src="images/file-lakepink.webp" alt="" width="44" height="44"><span>IMG_4127.HEIC</span><em>Original</em></li>
+            <li><img class="mono" src="images/file-lakepink.webp" alt="" width="44" height="44"><span>IMG_4127 edited.jpg</span><em>Your edit</em></li>
+            <li><i aria-hidden="true">.xmp</i><span>IMG_4127.xmp</span><em>Tags and people</em></li>
+            <li><img src="images/file-sail.webp" alt="" width="44" height="44"><span>IMG_4131.DNG</span><em>Original</em></li>
+            <li><img src="images/file-coffee.webp" alt="" width="44" height="44"><span>IMG_4138.HEIC</span><em>Original</em></li>
+          </ul>
+          <figcaption>A sketch of the export we’re planning</figcaption>
+        </figure>
+        <div>
+          <h3>What you can do today</h3>
+          <p>Open a photo and share it: the original file exactly as you imported it, or a JPEG with your edit.</p>
+          <h3>Not built yet</h3>
+          <p>Export several photos, an album or the whole library to a folder in one go, with your edits, tags and people.</p>
+        </div>
+      </div>
+    </section>
+
     <section class="wrap" id="library">
       <div class="head">
         <h2>The same library on every screen</h2>
@@ -68,7 +114,6 @@
         <div><dt>Bring in what you have</dt><dd>Import photos, videos, Live Photos and raw files, one by one or a whole folder.</dd></div>
         <div><dt>Keep your tags</dt><dd>Captions, tags and names come along from the .xmp files next to your photos.</dd></div>
         <div><dt>Find it again</dt><dd>Search file names, captions, tags and people, all at once.</dd></div>
-        <div><dt>Get it back out</dt><dd>Share the original file, or a JPEG with your edit.</dd></div>
       </dl>
       <p class="note">The screens on this page are drawings of the design. The app is being matched to them, and the photos and people are made up.</p>
     </section>
@@ -76,8 +121,8 @@
     <section class="editing" id="editing">
       <div class="wrap">
         <div class="head">
-          <h2>Done saves a new version</h2>
-          <p>Adjust light and color, crop, straighten, or go black and white. Your edit is saved as a few steps next to the original, so you can always return to any version you made.</p>
+          <h2>Edit without losing the original</h2>
+          <p>Adjust light and color, crop, straighten, or go black and white. Every edit is saved next to the original, so you can always go back.</p>
         </div>
         <div class="pair">
           <div class="mac"><img src="images/mac-editor-1280.webp" srcset="images/mac-editor-1280.webp 1280w, images/mac-editor-2560.webp 2560w" sizes="(min-width: 1240px) 880px, 100vw" width="1280" height="800" loading="lazy" alt="Editing a photo on a Mac, with sliders for exposure, contrast, highlights, shadows, warmth and saturation"></div>
@@ -86,7 +131,7 @@
       </div>
     </section>
 
-    <section class="sync" id="sync">
+    <section class="conflicts" id="conflicts">
       <div class="wrap">
         <div class="head">
           <h2>Two devices, two edits, one question</h2>
@@ -115,25 +160,6 @@
       </div>
     </section>
 
-    <section class="privacy" id="privacy">
-      <div class="wrap">
-        <div class="head">
-          <h2>Only your devices can open it</h2>
-          <p>Photos are encrypted before they leave a device. Whatever carries them to the next one only sees noise.</p>
-        </div>
-        <div class="journey">
-          <figure><img src="images/lake-small.webp" width="480" height="360" loading="lazy" alt="The mountain lake"><figcaption>On your Mac</figcaption></figure>
-          <figure><img src="images/encrypted.png" width="480" height="360" loading="lazy" alt="Noise"><figcaption>In between</figcaption></figure>
-          <figure><img src="images/lake-small.webp" width="480" height="360" loading="lazy" alt="The same mountain lake"><figcaption>On your iPhone</figcaption></figure>
-        </div>
-        <dl class="facts">
-          <div><dt>No account</dt><dd>There’s nothing to sign up for, and we don’t run a server that holds your photos.</dd></div>
-          <div><dt>You let devices in</dt><dd>A new device needs a code from one you already use. Both show a number, and you approve it if they match.</dd></div>
-          <div><dt>A way back</dt><dd>If you lose every device, the recovery code you saved opens your library again.</dd></div>
-        </dl>
-      </div>
-    </section>
-
     <section class="wrap" id="try">
       <div class="head">
         <h2>Try it on your Mac</h2>
@@ -159,7 +185,8 @@ App/tools/run.sh ipad      <span># in a simulator</span></code></pre>
         <div>
           <h3>Not in it yet</h3>
           <ul>
-            <li><strong>Sync through iCloud.</strong> Test devices meet in a folder on one Mac, so a real iPhone or iPad is on its own.</li>
+            <li><strong>Sync through iCloud or another service.</strong> Test devices meet in a folder on one Mac, so a real iPhone or iPad is on its own.</li>
+            <li><strong>Exporting</strong> several photos, an album or the whole library at once.</li>
             <li><strong>Moving in from Apple Photos</strong> with your albums and edits.</li>
             <li><strong>Tags and faces</strong> that the app finds itself.</li>
             <li><strong>Memories</strong> made from your trips and past years.</li>

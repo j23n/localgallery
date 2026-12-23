@@ -86,9 +86,11 @@ struct SampleContent: Sendable {
         add("autumn", "", Self.day(2026, 10, 18, 15), tags: ["Nature/Forest"])
         add("facades", "", Self.day(2026, 10, 24, 12), at: (55.68, 12.59), tags: ["Places/Copenhagen"])
         add(
-            "bridge", "", Self.day(2026, 10, 3, 9), at: (37.82, -122.48), offset: -25_200,
+            "bridge", "", Self.day(2026, 10, 3, 9, offset: -25_200), at: (37.82, -122.48), offset: -25_200,
             tags: ["Places/San Francisco"])
-        add("balloons", "", Self.day(2026, 9, 12, 7), at: (38.64, 34.83), offset: 10_800, tags: ["Places/Cappadocia"])
+        add(
+            "balloons", "", Self.day(2026, 9, 12, 7, offset: 10_800), at: (38.64, 34.83), offset: 10_800,
+            tags: ["Places/Cappadocia"])
         add("tulips", "", Self.day(2026, 4, 19, 13), tags: ["Nature/Flowers"])
         add("sunset", "", Self.day(2026, 8, 14, 21), at: (54.91, 8.31), tags: ["Nature/Sunset"])
         add("lighthouse", "", Self.day(2026, 8, 12, 16), at: (54.95, 8.34), tags: ["Places/Sylt"])

@@ -78,6 +78,9 @@ extension Photo {
             onDevice: onDevice)
     }
 
+    /// Whether it has the tag or one below it, such as `Nature/Lake` for `Nature`.
+    public func hasTag(_ tag: String) -> Bool { tags.contains { $0 == tag || $0.hasPrefix(tag + "/") } }
+
     /// Whether a search finds it by its name, caption, tags, people or place. Each word has to be somewhere.
     public func matches(
         _ query: String, people names: [EntityID: String], placeName: (Place) -> String? = { _ in nil }

@@ -13,6 +13,8 @@ enum PhotoSource: Hashable, Sendable {
     case month(PhotoMonth.ID)
     case album(EntityID)
     case person(EntityID)
+    /// With the tags below it.
+    case tag(String)
     case memory(Memory.ID)
     case search(String)
 }
@@ -135,6 +137,7 @@ final class LibraryModel {
         case .trashed: state.photos.filter { $0.trashed != nil }
         case .album(let id): (index.albums[id]?.photos ?? []).compactMap { index.photos[$0] }.browsable
         case .person(let id): index.photosOfPerson[id] ?? []
+        case .tag(let tag): index.grid.filter { $0.hasTag(tag) }
         case .memory(let id): (memories[id]?.photos ?? []).compactMap { index.photos[$0] }.browsable
         case .search(let text):
             index.grid.filter { $0.matches(text, people: index.names, placeName: PlaceNames.shared.searchText) }

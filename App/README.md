@@ -53,6 +53,21 @@ An app from Xcode uses the container's development environment. Apps from TestFl
 
 Run `make project` and open `LocalGallery.xcodeproj`. The launch arguments are in `Sources/Library/Libraries.swift` and `Launch.swift`; `-library sample` opens drawn sample photos.
 
+## Widgets
+
+The *Photos* widget shows a photo that changes every hour, on the home screen, on the Mac's desktop and in Notification Center. Edit the widget to choose all photos, favorites, an album, a person or a tag. A click opens the photo in the app. A widget that's new, or shows something else now, gets its photos when the app is open.
+
+The widgets can't open the library. The app leaves these for them, outside of it:
+
+- the names of all albums and tags, and of the people who aren't hidden, to choose from.
+- for what a widget on this device shows, up to 24 smaller copies of photos, with their dates. They change every day the app runs. Copies that no widget needs are deleted.
+
+Hidden and deleted photos, and photos of people you hid, are never among them. These files are encrypted with a key of their own, which is in the Keychain and never leaves the device. In a build without a team, the key is in a file next to them, in `/Users/Shared/LocalGallery Test`.
+
+The system keeps the finished pictures of the widgets itself, and the name of what each one shows. The app can't encrypt those. On an iPhone or iPad that's locked, the widgets hide their photos.
+
+With a team, the app and its widgets share the app group `group.com.j23n.localgallery.next` and a Keychain group. Xcode registers them the first time.
+
 ## People
 
 A photo's details list who is on it. Type a name there to add someone, whether or not their face shows. *Name Faces* in the photo's menu shows the marked faces: click one to name it, change the name or say who it isn't. To mark another, drag a box around it or click it. Then the person's picture in *People* shows that face.

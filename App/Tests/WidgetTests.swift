@@ -1,0 +1,56 @@
+import Foundation
+import GalleryModel
+import GallerySample
+import GalleryWidgets
+import Testing
+
+@testable import LocalGallery
+
+private func openLibrary() async throws -> any Library {
+    try #require(try await SampleOpener(startsFilled: true, render: Renderer.jpeg).open())
+}
+
+private func place() -> WidgetPlace {
+    let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    return WidgetPlace(folder: folder.appending(path: "Content"), key: .file(folder.appending(path: "key")))
+}
+
+@Test func theWidgetsGetPicturesTheyCanDraw() async throws {
+    let library = try await openLibrary()
+    var updates = library.updates().makeAsyncIterator()
+    let state = try #require(await updates.next())
+    let place = place()
+    defer { try? FileManager.default.removeItem(at: place.folder.deletingLastPathComponent()) }
+    #expect(try await WidgetPublisher.write(state, wanted: ["album:eibsee"], from: library, to: place))
+
+    let store = try #require(try place.store())
+    let content = try #require(store.content())
+    #expect(content.photos.keys.sorted() == ["album:eibsee"])
+    let photos = try #require(content.photos["album:eibsee"])
+    #expect(!photos.isEmpty)
+    for photo in photos {
+        let data = try store.picture(of: photo)
+        #expect(max(try #require(WidgetPicture.image(data)).width, 0) <= WidgetPicture.longestSide)
+        // As wide as the medium widget of an iPhone.
+        let cropped = try #require(WidgetPicture.cropped(data, toFill: CGSize(width: 364, height: 170)))
+        let image = try #require(WidgetPicture.image(cropped))
+        #expect(abs(Double(image.width) / Double(image.height) - 364.0 / 170) < 0.05)
+        #expect(Double(image.width * image.height) <= WidgetCrop.mostPixels)
+    }
+}
+
+@MainActor @Test func aWidgetOpensItsPhotoInItsAlbum() async throws {
+    let library = LibraryModel(try await openLibrary())
+    let following = Task { await library.follow() }
+    while !library.isLoaded { try await Task.sleep(for: .milliseconds(5)) }
+    following.cancel()
+    let photo = try #require(library.photos(in: .album("album:eibsee")).first?.id)
+
+    #expect(
+        library.screens(for: WidgetLink(choice: "album:eibsee", photo: photo))
+            == [.album("album:eibsee"), .photo(photo, .album("album:eibsee"))])
+    #expect(library.screens(for: WidgetLink(choice: "favorites", photo: "photo:gone")) == [.grid(.favorites)])
+    let lakes = library.photos(in: .tag("Nature/Lake")).count
+    #expect(lakes > 0)
+    #expect(library.photos(in: .tag("Nature")).count > lakes)
+}

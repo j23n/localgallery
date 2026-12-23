@@ -26,6 +26,7 @@ struct LibraryView: View {
         case album(EntityID)
     }
 
+    @Environment(AppModel.self) private var app
     @Environment(LibraryModel.self) private var library
     @Environment(\.horizontalSizeClass) private var width
     @State private var section = Launch.section ?? .collections
@@ -59,6 +60,7 @@ struct LibraryView: View {
         }
         .tabViewStyle(.sidebarAdaptable)
         .tabViewSidebarBottomBar { SidebarSync() }
+        .onChange(of: app.link, initial: true) { if app.link != nil { section = .collections } }
         .overlay(alignment: .bottom) {
             VStack(spacing: 8) {
                 ExportBanner()
@@ -89,7 +91,7 @@ struct LibraryView: View {
 
     private var collectionsTab: some TabContent<Section> {
         Tab("Collections", systemImage: "rectangle.stack", value: Section.collections) {
-            Screens { CollectionsView() }
+            Screens(followsLinks: true) { CollectionsView() }
         }
     }
 
@@ -172,6 +174,10 @@ struct LibraryView: View {
 
 /// A section's own stack of screens.
 struct Screens<Content: View>: View {
+    @Environment(AppModel.self) private var app
+    @Environment(LibraryModel.self) private var library
+    /// Whether this section shows what a widget links to.
+    var followsLinks = false
     @ViewBuilder var content: Content
     @State private var path = Launch.route.map { [$0] } ?? []
 
@@ -179,7 +185,7 @@ struct Screens<Content: View>: View {
         NavigationStack(path: $path) {
             content.navigationDestination(for: Route.self) { route in
                 switch route {
-                case .photo(let id, let source): PhotoView(first: id, source: source)
+                case .photo(let id, let source): PhotoView(first: id, source: source).id(id)
                 case .album(let id): AlbumView(id: id)
                 case .albums: AlbumsView(folder: nil)
                 case .person(let id): SourceView(source: .person(id))
@@ -192,6 +198,11 @@ struct Screens<Content: View>: View {
                 case .sync: SyncView()
                 }
             }
+        }
+        .onChange(of: library.isLoaded ? app.link : nil, initial: true) { _, link in
+            guard followsLinks, let link else { return }
+            path = library.screens(for: link)
+            app.link = nil
         }
     }
 }

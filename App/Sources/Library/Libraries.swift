@@ -37,6 +37,13 @@ enum Libraries {
         }
     }
 
+    /// Where the widgets get their photos from. They show the main library, or
+    /// in a build without a team the sample photos too.
+    static func widgets(for opener: any LibraryOpener) -> WidgetPlace? {
+        guard profile == "main", opener is SyncedLibraryOpener || WidgetPlace.isTest else { return nil }
+        return .current
+    }
+
     /// Whether the devices meet in iCloud.
     static var usesCloud: Bool { container != nil && store == nil }
 

@@ -181,9 +181,14 @@ struct PersonEntry: Sendable {
 struct LibraryEntry: Sendable {
     /// Pairs of people with one name that the person keeps apart.
     var apart: Set<String> = []
+    var hiddenMemories: Set<String> = []
 
     init() {}
-    init(_ document: Document) { if let map = document.map("apart") { apart = Set(document.keys(obj: map)) } }
+    init(_ document: Document) {
+        func keys(_ name: String) -> Set<String> { document.map(name).map { Set(document.keys(obj: $0)) } ?? [] }
+        apart = keys("apart")
+        hiddenMemories = keys("hiddenMemories")
+    }
 
     static func pair(_ a: String, _ b: String) -> String { min(a, b) + " " + max(a, b) }
 }

@@ -199,6 +199,8 @@ public actor SampleLibrary: Library {
         case .setPersonHidden(let id, let on): try editPerson(id) { $0.isHidden = on }
         case .setPersonFeatured(let id, let on): try editPerson(id) { $0.isFeatured = on }
         case .mergePeople(let into, let from): merge(from, into: into)
+        case .setMemoriesHidden(let ids, true): state.hiddenMemories.formUnion(ids)
+        case .setMemoriesHidden(let ids, false): state.hiddenMemories.subtract(ids)
         case .answer(let id, let answer): try self.answer(id, answer)
         }
         publish()

@@ -29,6 +29,7 @@ struct Catalog: Sendable {
         }.sorted { ($0.order, $0.id) < ($1.order, $1.id) }
         let living = people.values.filter { roots[$0.person.id] == $0.person.id }
         state.people = living.map(\.person).sorted { ($0.name, $0.id) < ($1.name, $1.id) }
+        state.hiddenMemories = library.hiddenMemories
         state.reviews = reviews(living, author: author)
         return state
     }

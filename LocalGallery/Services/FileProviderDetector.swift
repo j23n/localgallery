@@ -58,19 +58,15 @@ enum FileProviderDetector {
             size = try c.decodeIfPresent(Int64.self, forKey: .size)
         }
 
-        /// `lhs` and `rhs` represent the same content if either:
-        ///   - both have a `contentIdentifier` and they match, OR
-        ///   - neither has one, and `(modificationDate, size)` match.
-        /// Mixed presence is treated as different (one side has stronger
-        /// identity than the other).
+        /// `lhs` and `rhs` represent the same content when all three fields
+        /// match. A matching `contentIdentifier` alone is not enough: APFS
+        /// keeps it when a file is rewritten in place. An identifier on one
+        /// side only is treated as different, because one side has stronger
+        /// identity than the other.
         static func sameContent(_ lhs: ContentVersion, _ rhs: ContentVersion) -> Bool {
-            switch (lhs.contentIdentifier, rhs.contentIdentifier) {
-            case let (l?, r?): return l == r
-            case (nil, nil):
-                return lhs.modificationDate == rhs.modificationDate && lhs.size == rhs.size
-            default:
-                return false
-            }
+            lhs.contentIdentifier == rhs.contentIdentifier
+                && lhs.modificationDate == rhs.modificationDate
+                && lhs.size == rhs.size
         }
     }
 

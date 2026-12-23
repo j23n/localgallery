@@ -105,16 +105,12 @@ impl ContentVersion {
         self.content_identifier.is_none() && self.modification_date.is_none() && self.size.is_none()
     }
 
-    /// `FileProviderDetector.ContentVersion.sameContent`, verbatim: identifiers
-    /// win when **both** sides have one; `(mtime, size)` decides when neither
-    /// does; mixed presence is "different", because one side knows something
-    /// the other cannot confirm.
+    /// `FileProviderDetector.ContentVersion.sameContent`: all three fields have
+    /// to match. A matching identifier alone is not enough, because APFS keeps
+    /// it when a file is rewritten in place. Mixed presence is "different",
+    /// because one side knows something the other cannot confirm.
     pub fn same_content(lhs: &ContentVersion, rhs: &ContentVersion) -> bool {
-        match (&lhs.content_identifier, &rhs.content_identifier) {
-            (Some(l), Some(r)) => l == r,
-            (None, None) => lhs.modification_date == rhs.modification_date && lhs.size == rhs.size,
-            _ => false,
-        }
+        lhs == rhs
     }
 }
 
@@ -371,5 +367,25 @@ mod tests {
         assert!(ContentVersion::same_content(&without, &without));
         assert!(!ContentVersion::same_content(&with_id, &without));
         assert!(ContentVersion::default().is_empty());
+    }
+
+    /// APFS keeps the identifier when a file is rewritten in place.
+    #[test]
+    fn same_content_notices_a_rewrite_that_keeps_the_identifier() {
+        let before = ContentVersion {
+            content_identifier: Some("7".into()),
+            modification_date: Some(AppleDate(1.0)),
+            size: Some(10),
+        };
+        let resized = ContentVersion {
+            size: Some(11),
+            ..before.clone()
+        };
+        let touched = ContentVersion {
+            modification_date: Some(AppleDate(2.0)),
+            ..before.clone()
+        };
+        assert!(!ContentVersion::same_content(&before, &resized));
+        assert!(!ContentVersion::same_content(&before, &touched));
     }
 }

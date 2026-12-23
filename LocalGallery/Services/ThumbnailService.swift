@@ -272,8 +272,13 @@ final class ThumbnailService {
 
     /// Cheap size/mtime/content-identifier read — the same keys
     /// `FileProviderDetector.sizeKeys` uses, without the ubiquitous probe.
+    ///
+    /// A `URL` remembers the values it has read, so an earlier read could
+    /// answer for a file that has changed since. Drop them first.
     nonisolated static func sourceStamp(for url: URL) -> FileProviderDetector.ContentVersion {
-        let values = try? url.resourceValues(forKeys: [
+        var fresh = url
+        fresh.removeAllCachedResourceValues()
+        let values = try? fresh.resourceValues(forKeys: [
             .fileContentIdentifierKey,
             .contentModificationDateKey,
             .fileSizeKey,
@@ -321,13 +326,16 @@ final class ThumbnailService {
             let storedMs = parts.count > 1 ? Int64(parts[1]) : nil
             let contentID = parts.count > 2 && !parts[2].isEmpty ? parts[2] : nil
             let live = sourceStamp(for: source)
-            if let l = contentID, let r = live.contentIdentifier {
-                return l == r
-            }
             let liveMs = live.modificationDate.map { Int64(($0.timeIntervalSince1970 * 1000).rounded()) }
+            // An identifier on one side only does not count against the JPEG.
+            // Two that differ do, and so does any other size or mtime: APFS
+            // keeps the identifier when a file is rewritten in place.
+            if let stored = contentID, let current = live.contentIdentifier, stored != current {
+                return false
+            }
             return size == live.size && storedMs == liveMs
         }
-        let sourceModDate = (try? source.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+        let sourceModDate = sourceStamp(for: source).modificationDate
         let cacheModDate = (try? diskPath.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
         if let src = sourceModDate, let cache = cacheModDate {
             return cache >= src

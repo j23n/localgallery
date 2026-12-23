@@ -31,12 +31,31 @@ struct PhotoInspector: View {
     }
 }
 
+private struct PlaceMap: View {
+    let place: Place
+
+    var body: some View {
+        let point = CLLocationCoordinate2D(latitude: place.latitude, longitude: place.longitude)
+        Map(
+            initialPosition: .region(
+                MKCoordinateRegion(center: point, latitudinalMeters: 8000, longitudinalMeters: 8000)),
+            interactionModes: []
+        ) { Marker("", coordinate: point) }
+        .frame(height: 140)
+        .clipShape(.rect(cornerRadius: 10))
+        .accessibilityLabel("Map of where the photo was taken")
+    }
+}
+
 private struct PhotoDetails: View {
     @Environment(LibraryModel.self) private var library
     let photo: Photo
     @State private var caption = ""
     @State private var tag = ""
     @State private var isDating = false
+    /// The photo whose place is on a map. Apple sends the map, and so learns
+    /// the area. That's why it takes a tap for each photo.
+    @State private var mapped: EntityID?
     @FocusState private var isTyping: Bool
 
     var body: some View {
@@ -59,16 +78,13 @@ private struct PhotoDetails: View {
                     Button("Add a Date…") { isDating = true }
                 }
                 if let place = photo.place {
-                    let point = CLLocationCoordinate2D(latitude: place.latitude, longitude: place.longitude)
-                    Map(
-                        initialPosition: .region(
-                            MKCoordinateRegion(center: point, latitudinalMeters: 8000, longitudinalMeters: 8000)),
-                        interactionModes: []
-                    ) { Marker("", coordinate: point) }
-                    .frame(height: 140)
-                    .clipShape(.rect(cornerRadius: 10))
-                    .accessibilityLabel("Map of where the photo was taken")
                     LabeledContent("Place", value: Words.place(place))
+                    if mapped == photo.id {
+                        PlaceMap(place: place)
+                    } else {
+                        Button("Show on a Map") { mapped = photo.id }
+                            .help("Apple sends the map and learns which area you look at.")
+                    }
                 }
             }
             if !people.isEmpty {

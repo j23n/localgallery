@@ -1,4 +1,5 @@
 import Foundation
+import GalleryMemories
 import GalleryModel
 import GallerySample
 import GalleryWidgets
@@ -21,7 +22,7 @@ private func place() -> WidgetPlace {
     let state = try #require(await updates.next())
     let place = place()
     defer { try? FileManager.default.removeItem(at: place.folder.deletingLastPathComponent()) }
-    #expect(try await WidgetPublisher.write(state, wanted: ["album:eibsee"], from: library, to: place))
+    #expect(try await WidgetPublisher.write(state, wanted: .init(choices: ["album:eibsee"]), from: library, to: place))
 
     let store = try #require(try place.store())
     let content = try #require(store.content())
@@ -47,10 +48,28 @@ private func place() -> WidgetPlace {
     let photo = try #require(library.photos(in: .album("album:eibsee")).first?.id)
 
     #expect(
-        library.screens(for: WidgetLink(choice: "album:eibsee", photo: photo))
+        library.screens(for: .photos(of: "album:eibsee", photo: photo))
             == [.album("album:eibsee"), .photo(photo, .album("album:eibsee"))])
-    #expect(library.screens(for: WidgetLink(choice: "favorites", photo: "photo:gone")) == [.grid(.favorites)])
+    #expect(library.screens(for: .photos(of: "favorites", photo: "photo:gone")) == [.grid(.favorites)])
+    #expect(library.screens(for: .memory("on/12-23")) == [.memory("on/12-23")])
     let lakes = library.photos(in: .tag("Nature/Lake")).count
     #expect(lakes > 0)
     #expect(library.photos(in: .tag("Nature")).count > lakes)
+}
+
+@Test func theWidgetsGetTheMemoriesOfAWeek() async throws {
+    let library = try await openLibrary()
+    var updates = library.updates().makeAsyncIterator()
+    let state = try #require(await updates.next())
+    let place = place()
+    defer { try? FileManager.default.removeItem(at: place.folder.deletingLastPathComponent()) }
+    let noon = try #require(Calendar.current.date(from: DateComponents(year: 2027, month: 10, day: 10, hour: 12)))
+    #expect(
+        try await WidgetPublisher.write(state, wanted: .init(memories: true), from: library, to: place, on: noon))
+
+    let content = try #require(try place.store()?.content())
+    #expect(content.memories?.count == 7)
+    let first = try #require(content.memories(from: noon, count: 1).first?.memory)
+    #expect(Memories(state).on(noon).prefix(WidgetMemory.perDay).map(\.id).contains(first.id))
+    #expect(!first.title.isEmpty)
 }

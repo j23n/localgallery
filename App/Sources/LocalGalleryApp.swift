@@ -50,7 +50,7 @@ struct LocalGalleryApp: App {
                     .tint(Design.accentText)
                     .preferredColorScheme(.light)
             }
-            .defaultSize(width: 880, height: 600)
+            .defaultSize(width: 880, height: 640)
             // It opens only when it's asked for, and not from the Window menu.
             .defaultLaunchBehavior(.suppressed)
             .restorationBehavior(.disabled)

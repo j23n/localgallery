@@ -6,7 +6,7 @@ import Testing
 
 @testable import LocalGallery
 
-private func openSample() async throws -> any Library {
+private func openLibrary() async throws -> any Library {
     try #require(try await SampleOpener(startsFilled: true, render: Renderer.jpeg).open())
 }
 
@@ -16,7 +16,7 @@ private func place() -> WidgetPlace {
 }
 
 @Test func theWidgetsGetPicturesTheyCanDraw() async throws {
-    let library = try await openSample()
+    let library = try await openLibrary()
     var updates = library.updates().makeAsyncIterator()
     let state = try #require(await updates.next())
     let place = place()
@@ -40,7 +40,7 @@ private func place() -> WidgetPlace {
 }
 
 @MainActor @Test func aWidgetOpensItsPhotoInItsAlbum() async throws {
-    let library = LibraryModel(try await openSample())
+    let library = LibraryModel(try await openLibrary())
     let following = Task { await library.follow() }
     while !library.isLoaded { try await Task.sleep(for: .milliseconds(5)) }
     following.cancel()

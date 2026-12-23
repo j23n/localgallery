@@ -22,6 +22,8 @@ public actor SyncedLibrary: Library {
     private var sleeper: Task<Void, any Error>?
     /// Set when something changed since the last sync began.
     private var isAwake = false
+    /// How many syncs have ended, whether they worked or not.
+    private var syncs = 0
     /// What there was to upload when the upload began.
     private var uploadTotal: Int64 = 0
     /// The code that this device shows, and when it began to.
@@ -128,7 +130,10 @@ public actor SyncedLibrary: Library {
 
     public func picture(of photo: String, edit: EditID?, size: PictureSize) async throws -> Data {
         let entry = try entry(photo)
-        if let reference = entry.reference(size, edit) { return try await content(reference, of: photo) }
+        if let reference = entry.reference(size, edit) {
+            try await fetchPicture(reference, of: photo)
+            return try await engine.read(reference)
+        }
         // A version whose pictures aren't kept: its steps make them again.
         guard let edit, let version = entry.photo.edits.first(where: { $0.id == edit }) else { throw LibraryError.notFound }
         guard let steps = version.steps else {
@@ -147,6 +152,20 @@ public actor SyncedLibrary: Library {
     private func content(_ reference: BlobReference, of photo: String) async throws -> Data {
         try await fetch(reference, of: photo)
         return try await engine.read(reference)
+    }
+
+    /// Waits for a thumbnail or a preview that isn't in the store yet. A new
+    /// photo comes before its pictures, and this device may be offline.
+    private func fetchPicture(_ reference: BlobReference, of photo: String) async throws {
+        while true {
+            let before = syncs
+            do { return try await fetch(reference, of: photo) } catch LibraryError.notReachable {
+                guard loop != nil else { throw LibraryError.notReachable }
+            }
+            // Every sync looks for what's missing.
+            while syncs == before, !engine.isOnDevice(reference) { try await Task.sleep(for: .milliseconds(200)) }
+            _ = try entry(photo)
+        }
     }
 
     private func fetch(_ reference: BlobReference, of photo: String) async throws {
@@ -218,6 +237,7 @@ public actor SyncedLibrary: Library {
 
     public func sync() async throws {
         isAwake = false
+        defer { syncs += 1 }
         do {
             if status.phase == .off { status.phase = .syncing }
             let report = try await engine.sync()

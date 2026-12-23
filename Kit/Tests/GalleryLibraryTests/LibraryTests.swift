@@ -187,3 +187,22 @@ import Testing
         }
     }
 }
+
+@Suite struct PictureTests {
+    @Test func aPictureComesLaterThanItsPhoto() async throws {
+        let world = try World(), mac = try await world.first(), phone = try await world.join("Phone", to: mac)
+        try await world.settle(mac, phone)
+        // The Mac's pictures stay behind while its changes go out.
+        let blobs = world.folder.appendingPathComponent("store/blob"), away = world.folder.appendingPathComponent("away")
+        let id = try #require(try await mac.add(world.file("a.jpg", "photo a")).added.first)
+        try await mac.sync()
+        try FileManager.default.moveItem(at: blobs, to: away)
+        try await phone.sync()
+        #expect(await phone.state().photos.map(\.id) == [id])
+        async let picture = phone.text(id)
+        try await Task.sleep(for: .milliseconds(100))
+        try FileManager.default.moveItem(at: away, to: blobs)
+        try await phone.sync()
+        #expect(try await picture == "thumb of photo a")
+    }
+}

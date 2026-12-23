@@ -26,7 +26,7 @@ struct DetailsReview: View {
                 VStack(alignment: .leading, spacing: 12) {
                     ReviewPicture(photo: photo)
                     OptionList(title: "Date taken", options: options.taken, picked: $taken, text: Words.taken)
-                    OptionList(title: "Place", options: options.place, picked: $place, text: Words.place)
+                    OptionList(title: "Place", options: options.place, picked: $place, text: name)
                     OptionList(title: "Caption", options: options.caption, picked: $caption) {
                         $0.isEmpty ? "None" : $0
                     }
@@ -43,6 +43,13 @@ struct DetailsReview: View {
             }
             .padding(16)
         }
+    }
+
+    /// With the coordinates when two of the places are in one town.
+    private func name(_ place: Place) -> String {
+        let name = Words.place(place)
+        let same = options.place.filter { Words.place($0.value) == name }
+        return same.count > 1 ? "\(name)\n\(Words.coordinates(place))" : name
     }
 
     private var isAnswered: Bool {

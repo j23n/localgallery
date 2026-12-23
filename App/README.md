@@ -24,6 +24,10 @@ Other conflicts to try: a different date or caption on each device, or a photo d
 
 To work on the app, run `xcodegen` in `App/` and open `LocalGallery.xcodeproj`. The launch arguments are in `Sources/Library/Libraries.swift` and `Launch.swift`; `-library sample` opens drawn sample photos.
 
+## Place names
+
+A photo's place shows the nearest town, and a search finds photos by town and country. The names come from a list of 170,000 towns in the app, made from [GeoNames](https://www.geonames.org) data (`Kit/tools/towns.py`), so no place leaves the device.
+
 ## Get your files out
 
 - **A few photos:** *Select*, then the export button. *Share* hands them to another app, *Export to a Folder* copies them.

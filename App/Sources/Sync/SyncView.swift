@@ -101,6 +101,13 @@ struct SyncView: View {
             } footer: {
                 Text(Self.exportNote)
             }
+            Section("Place names") {
+                Text(
+                    "The names of places come from a list of towns in the app, so nobody learns where you took your photos. The list is by [GeoNames](https://www.geonames.org), under the [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) license."
+                )
+                .font(.subheadline)
+                .foregroundStyle(Design.ink2)
+            }
             if app.opener is SyncedLibraryOpener {
                 Section {
                     Toggle("Connected to the other devices", isOn: $isConnected)

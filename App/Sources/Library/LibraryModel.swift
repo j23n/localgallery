@@ -1,5 +1,6 @@
 import Foundation
 import GalleryModel
+import GalleryPlaces
 import Observation
 
 /// Which photos a grid shows, and in which order the viewer pages through them.
@@ -108,6 +109,10 @@ final class LibraryModel {
         for await state in library.updates() {
             index = await Task.detached { Index(state) }.value
             isLoaded = true
+            // So that the first search doesn't have to look up every place.
+            Task.detached(priority: .utility) {
+                for place in state.photos.compactMap(\.place) { _ = PlaceNames.shared.name(of: place) }
+            }
         }
     }
 
@@ -122,7 +127,8 @@ final class LibraryModel {
         case .trashed: state.photos.filter { $0.trashed != nil }
         case .album(let id): (index.albums[id]?.photos ?? []).compactMap { index.photos[$0] }.browsable
         case .person(let id): index.photosOfPerson[id] ?? []
-        case .search(let text): index.grid.filter { $0.matches(text, people: index.names) }
+        case .search(let text):
+            index.grid.filter { $0.matches(text, people: index.names, placeName: PlaceNames.shared.name) }
         }
     }
 

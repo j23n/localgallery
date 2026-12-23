@@ -126,7 +126,7 @@ struct AlbumPicker: View {
     private var title: String { name.trimmingCharacters(in: .whitespaces) }
 
     private func make() {
-        let id = "album:\(UUID().uuidString)"
+        let id = Album.newID()
         let title = title
         guard !title.isEmpty else { return }
         Task {

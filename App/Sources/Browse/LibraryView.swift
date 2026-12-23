@@ -241,8 +241,7 @@ private struct NewAlbumAlert: ViewModifier {
             TextField("Name", text: $name)
             Button("Cancel", role: .cancel) { name = "" }
             Button("Make") {
-                library.send(
-                    .makeAlbum(id: "album:\(UUID().uuidString)", name: title, kind: new.kind, parent: new.parent))
+                library.send(.makeAlbum(id: Album.newID(), name: title, kind: new.kind, parent: new.parent))
                 name = ""
             }
             .disabled(title.isEmpty)

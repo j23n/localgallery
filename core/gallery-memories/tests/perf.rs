@@ -79,8 +79,7 @@ fn synthetic_library() -> GenerationInputs {
             photo_ids: photos[f * 50..(f + 1) * 50].iter().map(|p| p.id).collect(),
         })
         .collect();
-    inputs.photos = photos;
-    inputs
+    inputs.with_photos(photos)
 }
 
 fn millis(f: impl FnOnce()) -> f64 {

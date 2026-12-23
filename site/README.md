@@ -1,6 +1,6 @@
 # The website
 
-A page that introduces the new LocalGallery, and its privacy page. It's plain HTML and CSS, without a build step, scripts or anything loaded from other websites. A push to `main` that changes it publishes it at <https://j23n.github.io/localgallery/>, through `.github/workflows/pages.yml`.
+A page that introduces LocalGallery, and its privacy page. It's plain HTML and CSS, without a build step, scripts or anything loaded from other websites. A push to `main` that changes it publishes it at <https://j23n.github.io/localgallery/>, through `.github/workflows/pages.yml`.
 
 To look at it, run this in the repository's folder and open <http://localhost:8000>:
 

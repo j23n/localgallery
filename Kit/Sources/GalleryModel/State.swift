@@ -7,6 +7,8 @@ public struct LibraryState: Hashable, Sendable {
     /// In no particular order; `Album.parent` and `Album.order` arrange them.
     public var albums: [Album]
     public var people: [Person]
+    /// The IDs of memories that the person doesn't want to see.
+    public var hiddenMemories: Set<String>
     public var reviews: [Review]
     /// What was merged without asking in the last days, newest first.
     public var merged: [MergeNote]
@@ -15,13 +17,14 @@ public struct LibraryState: Hashable, Sendable {
     public var tagging: Tagging
 
     public init(
-        photos: [Photo] = [], albums: [Album] = [], people: [Person] = [], reviews: [Review] = [],
-        merged: [MergeNote] = [], devices: [Device] = [], sync: SyncStatus = SyncStatus(),
+        photos: [Photo] = [], albums: [Album] = [], people: [Person] = [], hiddenMemories: Set<String> = [],
+        reviews: [Review] = [], merged: [MergeNote] = [], devices: [Device] = [], sync: SyncStatus = SyncStatus(),
         tagging: Tagging = Tagging()
     ) {
         self.photos = photos
         self.albums = albums
         self.people = people
+        self.hiddenMemories = hiddenMemories
         self.reviews = reviews
         self.merged = merged
         self.devices = devices

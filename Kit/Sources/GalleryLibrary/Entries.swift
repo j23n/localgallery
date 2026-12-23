@@ -174,12 +174,15 @@ struct PersonEntry: Sendable {
 struct LibraryEntry: Sendable {
     /// Pairs of people with one name that the person keeps apart.
     var apart: Set<String> = []
+    var hiddenMemories: Set<String> = []
     /// Whether the app finds tags itself.
     var findsTags = true
 
     init() {}
     init(_ document: Document) {
-        if let map = document.map("apart") { apart = Set(document.keys(obj: map)) }
+        func keys(_ name: String) -> Set<String> { document.map(name).map { Set(document.keys(obj: $0)) } ?? [] }
+        apart = keys("apart")
+        hiddenMemories = keys("hiddenMemories")
         findsTags = document.flag("findsTags") ?? true
     }
 

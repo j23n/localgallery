@@ -124,6 +124,10 @@ extension SyncedLibrary {
             try await person(id) { try $0.put("cover", photo) }
         case .mergePeople(let into, let from): try await merge(from, into: into)
 
+        case .setMemoriesHidden(let ids, let isHidden):
+            guard let main = Layout.main else { throw LibraryError.notFound }
+            try await run(main) { document in for id in ids { try document.put(id, in: "hiddenMemories", isHidden ? Mark.me : nil) } }
+
         case .answer(let reviewID, let answer): try await self.answer(reviewID, answer)
         }
     }

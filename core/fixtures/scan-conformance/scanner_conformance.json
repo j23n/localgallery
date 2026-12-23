@@ -375,7 +375,7 @@
         "Junk/orphan.xmp is a sidecar with no photo: no row, no photo, no complaint.",
         "The sidecar manifest keys on the LOWERCASED full basename, so B.JPG finds B.JPG.xmp.",
         "totalPhotoCount is recursive (root = 15) while photoCount is the folder's own; Empty/ still becomes a node, with coverPhotoSource \"none\".",
-        "versionHasContentIdentifier is true here: APFS populates fileContentIdentifierKey, so ContentVersion.sameContent compares identifiers rather than (mtime, size). On a provider that leaves it nil the other branch runs — both are live paths.",
+        "versionHasContentIdentifier is true here: APFS populates fileContentIdentifierKey, and ContentVersion.sameContent compares it along with mtime and size, because a rewrite in place keeps it. A provider can leave it nil, and then mtime and size decide alone.",
         "PhotoLocality is `local` for everything: FileProviderDetector sees totalFileSize == fileSize on a plain volume, so nothing looks provider-backed."
       ],
       "removedPaths" : [
@@ -847,7 +847,7 @@
           "dateFromMetadata" : false,
           "dateTaken" : {
             "basis" : "utc",
-            "value" : "2021-04-02T10:00:00.000Z"
+            "value" : "2021-03-01T10:00:00.000Z"
           },
           "faceRegionCount" : 0,
           "fileModificationDate" : {
@@ -1357,7 +1357,7 @@
           "dateFromMetadata" : false,
           "dateTaken" : {
             "basis" : "utc",
-            "value" : "2021-04-02T10:00:00.000Z"
+            "value" : "2021-03-01T10:00:00.000Z"
           },
           "faceRegionCount" : 0,
           "fileModificationDate" : {
@@ -1383,7 +1383,7 @@
       "needsEnrichment" : true,
       "notes" : [
         "Full scan (reuseCached = false) against the same pass-1 cache and the same mutated tree — the direct comparison with pass 2.",
-        "`a.jpg` is in modifiedPaths here too: both scan kinds compare listing size and mtime against the cache.",
+        "`a.jpg` is in modifiedPaths here too: both scan kinds compare listing size and mtime against the cache. Its dateTaken is still the first mtime: APFS moves the creation date back to an older mtime, and a rewrite in place keeps it.",
         "Unicode/emoji cactus.jpg is still invisible: same size, same mtime, different bytes. Neither scan kind hashes content.",
         "Everything else matches pass 2 — full vs light changes whether unchanged PhotoFiles are rebuilt, not the tree shape, the removal accounting, or which paths are modified.",
         "A full scan re-probes and rebuilds every PhotoFile, but for an unchanged file it still carries the cached dateTaken / tags / GPS / country forward and keeps enrichedFileDate, so it does not force a re-enrichment."
@@ -1905,7 +1905,7 @@
           "dateFromMetadata" : false,
           "dateTaken" : {
             "basis" : "utc",
-            "value" : "2021-04-02T10:00:00.000Z"
+            "value" : "2021-03-01T10:00:00.000Z"
           },
           "faceRegionCount" : 0,
           "fileModificationDate" : {

@@ -1,13 +1,15 @@
 //! Materialising `scanner_tree.json`, and the VFS the conformance runner uses.
 
+use std::collections::HashMap;
 use std::fs;
 use std::io::Write;
 use std::os::unix::fs::MetadataExt;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use gallery_vfs::{Entry, ProviderAttrs, ReadSeek, Stat, StdVfs, Vfs, VfsResult};
+use gallery_vfs::{Entry, FileTime, ProviderAttrs, ReadSeek, Stat, StdVfs, Vfs, VfsResult};
 use serde::Deserialize;
 
 /// The fixture directory, shared with `LocalGalleryTests` and `gallery-model`.
@@ -155,22 +157,42 @@ fn parse_iso_utc(raw: &str) -> SystemTime {
 // The VFS
 // ---------------------------------------------------------------------------
 
-/// [`StdVfs`] plus the one thing APFS gives the Swift baseline and `std::fs`
-/// does not: a per-file content identifier.
+/// [`StdVfs`] plus the two things APFS does and other filesystems do not.
 ///
-/// The fixture pins `versionHasContentIdentifier: true`, because
-/// `NSURLFileContentIdentifierKey` is populated on APFS and
-/// `ContentVersion.sameContent` then compares identifiers rather than
-/// `(mtime, size)`. `StdVfs` reports `None` by design — provider awareness
+/// **A per-file content identifier.** The fixture pins
+/// `versionHasContentIdentifier: true`, because `NSURLFileContentIdentifierKey`
+/// is populated on APFS. `StdVfs` reports `None` by design — provider awareness
 /// belongs to the platform implementation — so the runner supplies the inode,
 /// which is what that key is on a local volume. This is a stand-in for the
 /// iOS `Vfs`, not a shortcut around the assertion: without it the manifest
 /// rows would be compared with that field permanently false.
-pub struct ApfsLikeVfs(pub StdVfs);
+///
+/// **A creation date that follows the mtime back.** Setting an mtime older
+/// than the creation date moves the creation date to it, and a later rewrite
+/// does not move it forward again. So a file's creation date is the lowest
+/// mtime this VFS has seen for its path.
+pub struct ApfsLikeVfs {
+    inner: StdVfs,
+    lowest_mtime: Mutex<HashMap<String, FileTime>>,
+}
 
 impl ApfsLikeVfs {
     pub fn new() -> Self {
-        ApfsLikeVfs(StdVfs::new())
+        ApfsLikeVfs {
+            inner: StdVfs::new(),
+            lowest_mtime: Mutex::default(),
+        }
+    }
+
+    fn with_apfs_creation_date(&self, path: String, mut entry: Entry) -> Entry {
+        let Some(modified) = entry.modified else {
+            return entry;
+        };
+        let mut seen = self.lowest_mtime.lock().unwrap();
+        let lowest = seen.entry(path).or_insert(modified);
+        *lowest = (*lowest).min(modified);
+        entry.created = Some(entry.created.map_or(*lowest, |c| c.min(*lowest)));
+        entry
     }
 }
 
@@ -180,19 +202,24 @@ fn content_identifier(path: &str) -> Option<String> {
 
 impl Vfs for ApfsLikeVfs {
     fn open(&self, path: &str) -> VfsResult<Box<dyn ReadSeek + Send>> {
-        self.0.open(path)
+        self.inner.open(path)
     }
 
     fn stat(&self, path: &str) -> VfsResult<Stat> {
-        self.0.stat(path)
+        self.inner.stat(path)
     }
 
     fn list(&self, dir: &str) -> VfsResult<Vec<Entry>> {
-        self.0.list(dir)
+        let entries = self.inner.list(dir)?;
+        Ok(entries
+            .into_iter()
+            .map(|e| self.with_apfs_creation_date(format!("{dir}/{}", e.name), e))
+            .collect())
     }
 
     fn stat_entry(&self, path: &str) -> VfsResult<Entry> {
-        self.0.stat_entry(path)
+        let entry = self.inner.stat_entry(path)?;
+        Ok(self.with_apfs_creation_date(path.to_string(), entry))
     }
 
     fn probe_provider(&self, paths: &[String]) -> Vec<ProviderAttrs> {
@@ -211,11 +238,11 @@ impl Vfs for ApfsLikeVfs {
     }
 
     fn write_atomic(&self, path: &str, bytes: &[u8]) -> VfsResult<()> {
-        self.0.write_atomic(path, bytes)
+        self.inner.write_atomic(path, bytes)
     }
 
     fn exists(&self, path: &str) -> bool {
-        self.0.exists(path)
+        self.inner.exists(path)
     }
 }
 

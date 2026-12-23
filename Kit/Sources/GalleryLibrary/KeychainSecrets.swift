@@ -19,6 +19,8 @@ public struct KeychainSecrets: SecretStore {
 
     /// The Mac has two Keychains. The one that iOS has too needs an app that's
     /// signed with a team, so a build without one uses the login Keychain.
+    /// Such a build may not write to the first one, but when it reads there,
+    /// the item is only missing.
     private func item(_ name: String, isLogin: Bool) -> [CFString: Any] {
         [kSecClass: kSecClassGenericPassword, kSecAttrService: service, kSecAttrAccount: name, kSecUseDataProtectionKeychain: !isLogin]
     }
@@ -26,7 +28,7 @@ public struct KeychainSecrets: SecretStore {
     private func run(_ body: (_ isLogin: Bool) -> OSStatus) -> OSStatus {
         let status = body(false)
         #if os(macOS)
-        if status == errSecMissingEntitlement { return body(true) }
+        if status == errSecMissingEntitlement || status == errSecItemNotFound { return body(true) }
         #endif
         return status
     }

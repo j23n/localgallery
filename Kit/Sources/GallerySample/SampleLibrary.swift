@@ -9,6 +9,8 @@ public actor SampleLibrary: Library {
     /// What was done to make an imported finished picture, which the person never sees.
     private let finished: [EditID: EditSteps]
     private let render: PictureRenderer
+    /// The photos that came from another app, by their IDs there.
+    private var outside: [OutsidePhoto.ID: EntityID] = [:]
     private var watchers: [UUID: AsyncStream<LibraryState>.Continuation] = [:]
 
     enum Picture: Sendable {
@@ -154,6 +156,37 @@ public actor SampleLibrary: Library {
                 added: Date()))
         publish()
         return id
+    }
+
+    public func imported(from contents: OutsideContents) -> Set<OutsidePhoto.ID> {
+        Set(contents.photos.map(\.id)).intersection(outside.keys)
+    }
+
+    func take(_ photo: OutsidePhoto, _ data: Data) {
+        let id = "photo:\(UUID().uuidString)"
+        outside[photo.id] = id
+        pictures[id] = .file(data)
+        state.photos.append(
+            Photo(
+                id: id, name: photo.name, kind: photo.kind, width: 0, height: 0, originalBytes: Int64(data.count),
+                added: Date(), taken: photo.taken.map { CaptureDate(date: $0, offset: photo.offset ?? 0) },
+                place: photo.place, caption: photo.caption ?? "", isFavorite: photo.isFavorite,
+                isHidden: photo.isHidden, tags: photo.tags))
+        publish()
+    }
+
+    /// Adds the albums that aren't there yet, with the photos that are.
+    func take(_ albums: [OutsideAlbum]) {
+        func id(_ album: String) -> EntityID { "album:outside-\(album.replacingOccurrences(of: ":", with: "-"))" }
+        for (index, album) in albums.enumerated() {
+            let photos = album.photos.compactMap { outside[$0] }
+            state.albums.removeAll { $0.id == id(album.id) }
+            state.albums.append(
+                Album(
+                    id: id(album.id), name: album.name, kind: album.kind, parent: album.parent.map(id),
+                    order: "z\(index + 100)", cover: album.cover.flatMap { outside[$0] }, photos: photos))
+        }
+        publish()
     }
 
     // MARK: Changing

@@ -32,6 +32,10 @@ struct PhotoEntry: Sendable {
     /// The RAW file's name.
     var rawName: String?
     var editors: [EditID: Writer]
+    /// The extensions of the finished pictures' files.
+    var finished: [EditID: String]
+    /// What was imported from another app, by its ID there.
+    var sources: [String: StoredSource]
     /// People by entity ID, as the document has them, also those that became
     /// part of another.
     var people: [String]
@@ -71,11 +75,15 @@ struct PhotoEntry: Sendable {
             if let reference = document.string(key).flatMap({ BlobReference($0) }) { blobs[String(key.dropFirst(5))] = reference }
         }
 
+        sources = StoredSource.all(in: document)
+
         var edits: [PhotoEdit] = []
         editors = [:]
+        finished = [:]
         for (key, value) in Self.entries("edits", document) {
             guard let stored = StoredEdit(text: value), let at = Stamp.date(stored.at) else { continue }
             editors[key] = Writer(device: stored.device, date: at)
+            finished[key] = stored.file
             edits.append(PhotoEdit(id: key, steps: stored.steps, base: stored.base == StoredEdit.original ? nil : stored.base,
                                    author: Author(device: "", deviceKind: .mac, date: at)))
         }

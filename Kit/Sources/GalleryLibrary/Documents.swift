@@ -35,14 +35,23 @@ enum Layout {
     ///
     /// - Parameter variant: set for another photo with the same original, such
     ///   as one that shows another edit.
-    static func photoID(hash: String, variant: String = "") -> DocumentID? {
-        let digest = SHA256.hash(data: Data("photo/1/\(hash)/\(variant)".utf8))
+    static func photoID(hash: String, variant: String = "") -> DocumentID? { DocumentID(kind: photo, name: uuid("photo/1/\(hash)/\(variant)")) }
+
+    /// The name of an album or a folder that comes from another app, by its ID
+    /// there. One that was deleted here stays away, because its ID is used up.
+    static func albumID(outside id: String) -> DocumentID? { DocumentID(kind: album, name: uuid("album/1/\(id)")) }
+
+    /// The ID of an edit from another app, by the hash of the file that says
+    /// how it was made.
+    static func editID(recipe hash: String) -> EditID { uuid("edit/1/\(hash)") }
+
+    private static func uuid(_ text: String) -> String {
+        let digest = SHA256.hash(data: Data(text.utf8))
         var bytes = Array(digest.prefix(16))
         // Version 8 is for UUIDs that an app makes its own way.
         bytes[6] = bytes[6] & 0x0F | 0x80
         bytes[8] = bytes[8] & 0x3F | 0x80
-        let uuid = bytes.withUnsafeBytes { UUID(uuid: $0.loadUnaligned(as: uuid_t.self)) }
-        return DocumentID(kind: photo, name: uuid.uuidString.lowercased())
+        return bytes.withUnsafeBytes { UUID(uuid: $0.loadUnaligned(as: uuid_t.self)) }.uuidString.lowercased()
     }
 }
 
@@ -165,6 +174,8 @@ struct StoredEdit: StoredText {
     /// `original`, or the edit whose finished picture the steps start from.
     var base: String
     var steps: EditSteps?
+    /// The extension of a finished picture's file, such as `heic`.
+    var file: String?
 }
 
 /// Says in `trashed` that a photo is in Recently Deleted.

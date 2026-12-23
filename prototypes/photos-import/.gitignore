@@ -1,0 +1,8 @@
+# Written by xcodegen
+PhotosImportProbe.xcodeproj
+Generated/
+DerivedData/
+
+# What the probe saves. It holds only counts and digests, but this repository is public.
+*.probe.json
+*.probe.txt

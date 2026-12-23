@@ -1,0 +1,259 @@
+import GalleryLibrary
+import GalleryModel
+import SwiftUI
+
+#if os(macOS)
+    /// The Settings window. It has no library before the first launch is done.
+    struct SyncSettings: View {
+        @Environment(AppModel.self) private var app
+
+        var body: some View {
+            Group {
+                if let library = app.library {
+                    SyncView().environment(library)
+                } else {
+                    ContentUnavailableView("Start your library first", systemImage: "photo.stack")
+                }
+            }
+            .frame(width: 520, height: 560)
+        }
+    }
+#endif
+
+/// How sync is doing, and the devices that have the library.
+struct SyncView: View {
+    @Environment(AppModel.self) private var app
+    @Environment(LibraryModel.self) private var library
+    @State private var isAdding = false
+    @State private var removing: Device?
+    @State private var isConnected = Libraries.connection.isOn
+
+    var body: some View {
+        Form {
+            Section("Library") {
+                LabeledContent {
+                    if case .syncing = sync.phase {
+                        ProgressView().controlSize(.small)
+                    } else {
+                        Button("Sync Now") { library.sync() }
+                    }
+                } label: {
+                    Text(status)
+                    if let last = sync.lastSync {
+                        Text("Last synced \(last.formatted(.relative(presentation: .named)))")
+                    }
+                }
+                if let upload = sync.upload {
+                    ProgressView(value: upload.fraction) {
+                        Text("Uploading originals")
+                    } currentValueLabel: {
+                        Text("\(Words.bytes(upload.done)) of \(Words.bytes(upload.total))")
+                    }
+                }
+                LabeledContent("Photos and videos", value: library.index.grid.count.formatted())
+                LabeledContent("All originals", value: Words.bytes(sync.libraryBytes))
+                LabeledContent("On this device", value: Words.bytes(sync.localBytes))
+            }
+            Section {
+                ForEach(library.state.devices) { device in
+                    LabeledContent {
+                        if !device.isThisDevice { Button("Remove") { removing = device } }
+                    } label: {
+                        Label {
+                            Text(device.name)
+                            Text(detail(device)).foregroundStyle(Design.ink2)
+                        } icon: {
+                            Image(systemName: Words.symbol(device.kind)).foregroundStyle(Design.accentText)
+                        }
+                    }
+                }
+                Button("Add a Device…", systemImage: "plus") { isAdding = true }
+            } header: {
+                Text("Devices")
+            } footer: {
+                Text("Your library is encrypted. Only these devices can open it.")
+            }
+            if app.opener is SyncedLibraryOpener {
+                Section {
+                    Toggle("Connected to the other devices", isOn: $isConnected)
+                        .onChange(of: isConnected) {
+                            Libraries.connection.isOn = isConnected
+                            if isConnected { library.sync() }
+                        }
+                } header: {
+                    Text("For testing")
+                } footer: {
+                    Text("Turn it off on two devices, change one photo on both, and turn it on again to get a conflict.")
+                }
+            }
+        }
+        .formStyle(.grouped)
+        .scrollContentBackground(.hidden)
+        .background(Design.background)
+        .navigationTitle("Sync and Devices")
+        .inlineTitle()
+        .sheet(isPresented: $isAdding) { AddDeviceView() }
+        .confirmationDialog(
+            "Remove \(removing?.name ?? "this device")?",
+            isPresented: Binding {
+                removing != nil
+            } set: {
+                if !$0 { removing = nil }
+            }, presenting: removing
+        ) { device in
+            Button("Remove", role: .destructive) { remove(device) }
+        } message: { _ in
+            Text("It can’t open new photos and changes anymore. What’s already on it stays there.")
+        }
+    }
+
+    private var sync: SyncStatus { library.state.sync }
+
+    private var status: String {
+        switch sync.phase {
+        case .off: "Only on this device"
+        case .idle: "Up to date"
+        case .syncing: "Syncing"
+        case .failed(let reason): reason
+        }
+    }
+
+    private func detail(_ device: Device) -> String {
+        if device.isThisDevice { return "This device" }
+        guard let seen = device.lastSeen else { return "Not seen yet" }
+        let when = seen.formatted(.relative(presentation: .named))
+        return device.isQuiet
+            ? "Last seen \(when). While it’s here, deleted photos can’t be erased for good." : "Last seen \(when)"
+    }
+
+    private func remove(_ device: Device) {
+        Task {
+            do { try await library.library.removeDevice(device.id) } catch {
+                library.failure = error.localizedDescription
+            }
+        }
+    }
+}
+
+/// Shows a code, waits for the new device, and compares the number.
+struct AddDeviceView: View {
+    @Environment(LibraryModel.self) private var library
+    @Environment(\.dismiss) private var dismiss
+    @State private var code: PairingCode?
+    @State private var request: JoinRequest?
+    @State private var isWorking = false
+    @State private var failure: String?
+    @State private var attempt = 0
+
+    var body: some View {
+        VStack(spacing: 18) {
+            if let request {
+                Image(systemName: Words.symbol(request.deviceKind)).font(.largeTitle).foregroundStyle(Design.accentText)
+                Text("\(request.device) wants to join your library").font(.title2.bold())
+                    .multilineTextAlignment(.center)
+                Text("Check that it shows the same number. It can then open all your photos.")
+                    .foregroundStyle(Design.ink2).multilineTextAlignment(.center)
+                NumberView(number: request.number)
+                Button("They Match, Add It") { answer(request, isRight: true) }
+                    .buttonStyle(MainButtonStyle(isWide: true))
+                Button("They’re Different") { answer(request, isRight: false) }
+                    .buttonStyle(SecondButtonStyle(isWide: true))
+            } else {
+                Text("Add a device").font(.title2.bold())
+                Text("Open LocalGallery on the new device, choose Join from Another Device, and enter this code.")
+                    .foregroundStyle(Design.ink2).multilineTextAlignment(.center)
+                if let code {
+                    Text(code.text)
+                        .font(.title2.monospaced())
+                        .textSelection(.enabled)
+                        .multilineTextAlignment(.center)
+                        .padding(20)
+                        .frame(maxWidth: .infinity)
+                        .card()
+                    ProgressView("Waiting for the new device")
+                } else if failure == nil {
+                    ProgressView()
+                }
+                if failure != nil {
+                    Button("New Code") { attempt += 1 }.buttonStyle(MainButtonStyle(isWide: true))
+                }
+                Button("Cancel") { dismiss() }.buttonStyle(SecondButtonStyle(isWide: true))
+            }
+            FailureText(failure)
+        }
+        .disabled(isWorking)
+        .padding(28)
+        .frame(maxWidth: 440, maxHeight: .infinity)
+        .frame(maxWidth: .infinity)
+        .background(Design.background)
+        .foregroundStyle(Design.ink)
+        #if os(macOS)
+            .frame(width: 460, height: 440)
+        #endif
+        .task(id: attempt) { await wait() }
+    }
+
+    private func wait() async {
+        failure = nil
+        code = nil
+        request = nil
+        do {
+            code = try await library.library.pairingCode()
+            request = try await library.library.joinRequest()
+        } catch is CancellationError {
+        } catch {
+            code = nil
+            failure = error.localizedDescription
+        }
+    }
+
+    private func answer(_ request: JoinRequest, isRight: Bool) {
+        isWorking = true
+        Task {
+            if isRight {
+                do {
+                    try await library.library.approve(request)
+                    dismiss()
+                } catch {
+                    failure = error.localizedDescription
+                }
+            } else {
+                await library.library.decline(request)
+                dismiss()
+            }
+            isWorking = false
+        }
+    }
+}
+
+extension View {
+    /// The button for sync and devices. The Mac has them in its settings.
+    func syncButton(isShown: Bool = true) -> some View { modifier(SyncButton(isShown: isShown)) }
+}
+
+private struct SyncButton: ViewModifier {
+    let isShown: Bool
+    @State private var showsSync = false
+
+    func body(content: Content) -> some View {
+        #if os(iOS)
+            content
+                .toolbar {
+                    if isShown {
+                        ToolbarItem {
+                            Button("Sync and Devices", systemImage: "gearshape") { showsSync = true }
+                        }
+                    }
+                }
+                .sheet(isPresented: $showsSync) {
+                    NavigationStack {
+                        SyncView().toolbar {
+                            ToolbarItem(placement: .confirmationAction) { Button("Done") { showsSync = false } }
+                        }
+                    }
+                }
+        #else
+            content
+        #endif
+    }
+}

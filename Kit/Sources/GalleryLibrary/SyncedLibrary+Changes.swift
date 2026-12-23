@@ -1,0 +1,255 @@
+import Automerge
+import Foundation
+import GalleryModel
+import SyncKit
+
+/// What the person changes. Each is one transaction in SyncKit.
+extension SyncedLibrary {
+    typealias Step = (id: DocumentID, change: @Sendable (Document) throws -> Void)
+
+    public func perform(_ change: LibraryChange) async throws {
+        do { try await apply(change) } catch SyncError.deleted { throw LibraryError.notFound } catch let error as SyncError {
+            throw LibraryError.failed(Self.sentence(error))
+        }
+        wake()
+    }
+
+    private func apply(_ change: LibraryChange) async throws {
+        switch change {
+        case .setFavorite(let ids, let value): try await edit(ids) { try $0.put("favorite", value) }
+        case .setHidden(let ids, let value): try await edit(ids) { try $0.put("hidden", value) }
+        case .addTag(let ids, let tag): try await edit(ids) { try $0.put(tag, in: "tags", Mark.me) }
+        case .removeTag(let ids, let tag):
+            try await edit(ids) { document in
+                guard let map = document.map("tags") else { return }
+                try document.put(tag, in: "tags", document.string(tag, in: map) == Mark.auto ? Mark.no : nil)
+            }
+        case .setTaken(let id, let date): try await edit([id]) { try $0.set("taken", date?.text) }
+        case .setPlace(let id, let place): try await edit([id]) { try $0.set("place", place?.text) }
+        case .setCaption(let id, let caption): try await edit([id]) { try $0.set("caption", caption.isEmpty ? nil : caption) }
+
+        case .saveEdit(let id, let steps, let base): try await save(steps, base: base, of: id)
+        case .showEdit(let id, let edit):
+            if let edit, try !entry(id).photo.edits.contains(where: { $0.id == edit }) { throw LibraryError.notFound }
+            try await self.edit([id]) { try $0.put("edit", edit ?? StoredEdit.original) }
+
+        case .trash(let ids): try await trash(ids)
+        case .restore(let ids): try await edit(ids) { try $0.set("trashed", nil) }
+        case .erase(let ids):
+            let known = try ids.filter { catalog.photos[$0] != nil }.map(documentID)
+            try await engine.edit([], deleting: known)
+            try await refresh(known)
+
+        case .makeAlbum(let id, let name, let kind, let parent):
+            let order = place(0)
+            try await run(documentID(id)) { document in
+                try document.put("name", name)
+                try document.put("kind", kind.rawValue)
+                try document.put("order", order)
+                try document.set("parent", parent)
+            }
+        case .renameAlbum(let id, let name): try await album(id) { try $0.put("name", name) }
+        case .moveAlbum(let id, let parent):
+            if let parent {
+                guard catalog.albums[parent]?.album.kind == .folder else { throw LibraryError.notFound }
+                var above: String? = parent
+                while let next = above {
+                    guard next != id else { throw LibraryError.failed("A folder can’t go into itself.") }
+                    above = catalog.parent(of: next)
+                }
+            }
+            try await album(id) { try $0.set("parent", parent) }
+        case .deleteAlbum(let id):
+            guard catalog.albums[id] != nil else { throw LibraryError.notFound }
+            var gone = [id], index = 0
+            while index < gone.count {
+                gone += catalog.albums.keys.filter { catalog.parent(of: $0) == gone[index] && !gone.contains($0) }
+                index += 1
+            }
+            let ids = try gone.map(documentID)
+            try await engine.edit([], deleting: ids)
+            try await refresh(ids)
+        case .addToAlbum(let id, let photos):
+            let places = photos.indices.map(place)
+            try await album(id) { document in
+                guard let map = document.map("photos") else { return }
+                for (photo, place) in zip(photos, places) where document.string(photo, in: map) == nil { try document.put(photo, in: "photos", place) }
+            }
+        case .removeFromAlbum(let id, let photos): try await album(id) { for photo in photos { try $0.put(photo, in: "photos", nil) } }
+        case .setAlbumCover(let id, let photo): try await album(id) { try $0.put("cover", photo) }
+
+        case .renamePerson(let id, let name): try await person(id) { try $0.put("name", name) }
+        case .setPersonHidden(let id, let value): try await person(id) { try $0.put("hidden", value) }
+        case .setPersonFeatured(let id, let value): try await person(id) { try $0.put("featured", value) }
+        case .mergePeople(let into, let from): try await merge(from, into: into)
+
+        case .answer(let reviewID, let answer): try await self.answer(reviewID, answer)
+        }
+    }
+
+    // MARK: Writing
+
+    /// Runs steps in one transaction and reads the documents again.
+    private func run(_ steps: [Step]) async throws {
+        guard !steps.isEmpty else { return }
+        try await engine.edit(steps)
+        try await refresh(steps.map(\.id))
+    }
+
+    private func run(_ id: DocumentID, _ change: @escaping @Sendable (Document) throws -> Void) async throws { try await run([(id, change)]) }
+
+    /// Changes photos. Each notes that a person changed it, so that a deletion
+    /// that didn't know brings it back.
+    private func edit(_ ids: [String], _ change: @escaping @Sendable (Document) throws -> Void) async throws {
+        try await run(ids.map { id in
+            _ = try entry(id)
+            return try (documentID(id), Self.personal(change))
+        })
+    }
+
+    private static func personal(_ change: @escaping @Sendable (Document) throws -> Void) -> @Sendable (Document) throws -> Void {
+        let touch = UUID().uuidString.lowercased()
+        return { document in
+            try change(document)
+            try document.put("touched", touch)
+        }
+    }
+
+    private func album(_ id: String, _ change: @escaping @Sendable (Document) throws -> Void) async throws {
+        guard catalog.albums[id] != nil else { throw LibraryError.notFound }
+        try await run(documentID(id), change)
+    }
+
+    private func person(_ id: String, _ change: @escaping @Sendable (Document) throws -> Void) async throws {
+        guard catalog.people[id] != nil else { throw LibraryError.notFound }
+        try await run(documentID(id), change)
+    }
+
+    /// A place at the end of an order, as text: the time, then a number.
+    private func place(_ index: Int) -> String {
+        func pad(_ number: Int, _ length: Int) -> String {
+            let text = String(number)
+            return String(repeating: "0", count: max(0, length - text.count)) + text
+        }
+        return pad(Int(configuration.now().timeIntervalSince1970 * 1000), 14) + "-" + pad(index, 6)
+    }
+
+    private func trash(_ ids: [String]) async throws {
+        let device = try await deviceID(), at = Stamp.text(configuration.now())
+        try await run(ids.map { id in
+            _ = try entry(id)
+            return try (documentID(id), { document in
+                try document.put("trashed", StoredTrash(at: at, device: device, seen: document.strings("touched")).text())
+            })
+        })
+    }
+
+    /// This device's ID, or the one it will have in a vault.
+    func deviceID() async throws -> String { await engine.devices().first(where: \.isThisDevice)?.id ?? "" }
+
+    // MARK: Edits
+
+    private func save(_ steps: EditSteps, base: EditID?, of id: String) async throws {
+        guard !steps.isEmpty else {
+            if let base { return try await edit([id]) { try $0.put("edit", base) } }
+            return try await edit([id]) { try $0.put("edit", StoredEdit.original) }
+        }
+        let entry = try entry(id), document = try documentID(id), new = UUID().uuidString.lowercased()
+        let stored = try StoredEdit(at: Stamp.text(configuration.now()), device: await deviceID(), from: entry.photo.shownEdit.map { [$0] } ?? [],
+                                    base: base ?? StoredEdit.original, steps: steps).text()
+        // The pictures go first: nothing shows an edit before its pictures
+        // are there, and other devices see it without the original.
+        let source = try await self.base(entry, base)
+        for size in [PictureSize.thumb, .preview] {
+            try await engine.attach(configuration.renderer(source, steps, size.longestSide), to: document, as: PhotoEntry.blob(size, new))
+        }
+        try await edit([id]) {
+            try $0.put(new, in: "edits", stored)
+            try $0.put("edit", new)
+        }
+    }
+
+    // MARK: People
+
+    private func merge(_ from: String, into: String) async throws {
+        guard from != into, catalog.people[from] != nil, catalog.people[into] != nil else { throw LibraryError.notFound }
+        let from = catalog.root(from), into = catalog.root(into)
+        guard from != into else { return }
+        try await person(from) { try $0.put("merged", into) }
+    }
+
+    // MARK: Answers
+
+    private func answer(_ reviewID: String, _ answer: ReviewAnswer) async throws {
+        // Another device may have answered it meanwhile.
+        guard let review = broadcast.current?.reviews.first(where: { $0.id == reviewID }) else { throw LibraryError.notFound }
+        switch (review.question, answer) {
+        case (.edits(let photo, let options, _), .useEdit(let edit)) where options.contains(edit):
+            try await self.edit([photo]) { try $0.put("edit", edit) }
+        case (.edits(let photo, let options, let combined?), .combineEdits):
+            let base = try entry(photo).photo.edits.first { $0.id == options[0] }?.base
+            try await save(combined, base: base, of: photo)
+        case (.edits(let photo, let options, _), .keepBothEdits):
+            try await split(photo, options)
+        case (.details(let photo, let options), .useDetails(let taken, let place, let caption)):
+            func check<Value>(_ options: [ReviewOption<Value>], _ choice: String?) throws -> String? {
+                guard !options.isEmpty else { return nil }
+                guard let choice, options.contains(where: { $0.id == choice }) else { throw LibraryError.failed("Choose one of each first.") }
+                return choice
+            }
+            let chosen = try [("taken", check(options.taken, taken)), ("place", check(options.place, place)), ("caption", check(options.caption, caption))]
+            try await edit([photo]) { document in for (key, value) in chosen { if let value { try document.put(key, value) } } }
+        case (.deleted(let photo, _, _, _), .keepPhoto): try await edit([photo]) { try $0.set("trashed", nil) }
+        case (.deleted(let photo, _, _, _), .deletePhoto): try await trash([photo])
+        case (.personName(let id, let options), .useName(let name)) where options.contains { $0.id == name }:
+            try await person(id) { try $0.put("name", name) }
+        case (.samePerson(let a, let b), .mergePeople): try await merge(max(a, b), into: min(a, b))
+        case (.samePerson(let a, let b), .keepPeopleApart):
+            guard let main = Layout.main else { throw LibraryError.notFound }
+            try await run(main) { try $0.put(LibraryEntry.pair(a, b), in: "apart", Mark.me) }
+        default: throw LibraryError.notFound
+        }
+    }
+
+    /// Makes a second photo for each edit that isn't shown. Its ID comes from
+    /// the original and the edit, so two devices that answer the same way make
+    /// the same photo.
+    private func split(_ id: String, _ options: [EditID]) async throws {
+        let entry = try entry(id), document = try documentID(id)
+        let shown = try await engine.read(document) { $0.string("edit") } ?? nil
+        guard let shown, let content = try await engine.read(document, { try PhotoCopy($0) }) else { throw LibraryError.notFound }
+        var steps: [Step] = [(document, Self.personal { try $0.put("edit", shown) })]
+        for edit in options where edit != shown {
+            guard let copy = Layout.photoID(hash: entry.hash, variant: edit) else { continue }
+            steps.append((copy, { try content.write(to: $0, showing: edit) }))
+        }
+        try await run(steps)
+    }
+}
+
+/// What a second photo with the same original starts with.
+private struct PhotoCopy: Sendable {
+    private var fields: [String: ScalarValue] = [:]
+    private var maps: [String: [String: ScalarValue]] = [:]
+
+    init(_ document: Document) throws {
+        for (key, value) in try document.mapEntries(obj: .ROOT) {
+            switch value {
+            case .Scalar(let scalar): fields[key] = scalar
+            case .Object(let id, .Map):
+                for (entry, value) in try document.mapEntries(obj: id) { if case .Scalar(let scalar) = value { maps[key, default: [:]][entry] = scalar } }
+            default: break
+            }
+        }
+        for key in ["edit", "touched", "trashed"] { fields[key] = nil }
+    }
+
+    func write(to document: Document, showing edit: EditID) throws {
+        for (key, value) in fields.sorted(by: { $0.key < $1.key }) { try document.put(obj: .ROOT, key: key, value: value) }
+        for (key, entries) in maps {
+            guard let map = document.map(key) else { continue }
+            for (entry, value) in entries.sorted(by: { $0.key < $1.key }) { try document.put(obj: map, key: entry, value: value) }
+        }
+        try document.put("edit", edit)
+    }
+}

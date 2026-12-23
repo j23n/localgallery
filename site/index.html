@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>LocalGallery: a photo library that keeps every version</title>
+  <meta name="description" content="A photo app for Mac, iPhone and iPad with an encrypted library. The original never changes, and every edit stays.">
+  <meta name="theme-color" content="#1b4a78">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="LocalGallery: a photo library that keeps every version">
+  <meta property="og:description" content="A photo app for Mac, iPhone and iPad with an encrypted library. The original never changes, and every edit stays.">
+  <meta property="og:url" content="https://j23n.github.io/localgallery/">
+  <meta property="og:image" content="https://j23n.github.io/localgallery/images/share.png">
+  <meta property="og:image:alt" content="A mountain lake, half in color and half in black and white">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://j23n.github.io/localgallery/">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/schibsted-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="hero" id="top">
+    <picture>
+      <source media="(max-width: 700px)" srcset="images/lake-tall.webp">
+      <img class="scene" src="images/lake-1440.webp" srcset="images/lake-1440.webp 1440w, images/lake-2560.webp 2560w" sizes="100vw" width="2560" height="1440" alt="A mountain lake with snowy peaks and a dark forest reflected in it" fetchpriority="high">
+    </picture>
+
+    <header class="bar">
+      <a class="logo" href="#top"><img src="icon.svg" alt="" width="36" height="36">LocalGallery</a>
+      <nav class="links" aria-label="Page">
+        <a href="#editing">Editing</a>
+        <a href="#sync">Sync</a>
+        <a href="#privacy">Privacy</a>
+        <a href="#try">Try it</a>
+      </nav>
+    </header>
+
+    <div class="pitch">
+      <h1>A photo library that keeps every version</h1>
+      <p>LocalGallery is one app for Mac, iPhone and iPad. Edit a photo on any of them. The original never changes, and every edit stays.</p>
+      <div class="actions">
+        <a class="button" href="#try">Try it on your Mac</a>
+        <a class="button quiet" href="https://github.com/j23n/localgallery">Follow it on GitHub</a>
+      </div>
+    </div>
+
+    <fieldset class="versions">
+      <legend>Three versions of this photo. Pick one.</legend>
+      <label><input type="radio" name="version" id="v-original" checked><img src="images/lake-thumb.webp" alt="" width="56" height="56"><span><strong>Original</strong> iPhone, October 11</span></label>
+      <label><input type="radio" name="version" id="v-warm"><img src="images/lake-thumb.webp" alt="" width="56" height="56"><span><strong>Light and warmth</strong> MacBook Air, Saturday</span></label>
+      <label><input type="radio" name="version" id="v-mono"><img src="images/lake-thumb.webp" alt="" width="56" height="56"><span><strong>Black and white</strong> iPhone, Sunday</span></label>
+    </fieldset>
+  </div>
+
+  <main>
+    <section class="wrap" id="library">
+      <div class="head">
+        <h2>The same library on every screen</h2>
+        <p>Photos by month, albums in folders, people, favorites and search. It’s one app that lays itself out for the Mac, the iPad and the iPhone.</p>
+      </div>
+      <div class="devices">
+        <div class="mac"><img src="images/mac-photos-1280.webp" srcset="images/mac-photos-1280.webp 1280w, images/mac-photos-2560.webp 2560w" sizes="(min-width: 1240px) 930px, 100vw" width="1280" height="800" loading="lazy" alt="The Photos page on a Mac: a grid of photos by month, with albums and folders in the sidebar"></div>
+        <div class="pad"><img src="images/pad-collections-900.webp" srcset="images/pad-collections-900.webp 900w, images/pad-collections-1800.webp 1800w" sizes="(min-width: 1240px) 580px, 70vw" width="1180" height="820" loading="lazy" alt="The Collections page on an iPad, with recent months, people and albums"></div>
+        <div class="phone"><img src="images/phone-photos-390.webp" srcset="images/phone-photos-390.webp 390w, images/phone-photos-780.webp 780w" sizes="240px" width="390" height="844" loading="lazy" alt="The Photos page on an iPhone, three photos to a row"></div>
+      </div>
+      <dl class="facts">
+        <div><dt>Bring in what you have</dt><dd>Import photos, videos, Live Photos and raw files, one by one or a whole folder.</dd></div>
+        <div><dt>Keep your tags</dt><dd>Captions, tags and names come along from the .xmp files next to your photos.</dd></div>
+        <div><dt>Find it again</dt><dd>Search file names, captions, tags and people, all at once.</dd></div>
+        <div><dt>Get it back out</dt><dd>Share the original file, or a JPEG with your edit.</dd></div>
+      </dl>
+      <p class="note">The screens on this page are drawings of the design. The app is being matched to them, and the photos and people are made up.</p>
+    </section>
+
+    <section class="editing" id="editing">
+      <div class="wrap">
+        <div class="head">
+          <h2>Done saves a new version</h2>
+          <p>Adjust light and color, crop, straighten, or go black and white. Your edit is saved as a few steps next to the original, so you can always return to any version you made.</p>
+        </div>
+        <div class="pair">
+          <div class="mac"><img src="images/mac-editor-1280.webp" srcset="images/mac-editor-1280.webp 1280w, images/mac-editor-2560.webp 2560w" sizes="(min-width: 1240px) 880px, 100vw" width="1280" height="800" loading="lazy" alt="Editing a photo on a Mac, with sliders for exposure, contrast, highlights, shadows, warmth and saturation"></div>
+          <div class="card"><img src="images/phone-versions-780.webp" width="390" height="420" loading="lazy" alt="The versions of a photo on an iPhone: black and white, then crop, light and warmth, then the original"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sync" id="sync">
+      <div class="wrap">
+        <div class="head">
+          <h2>Two devices, two edits, one question</h2>
+          <p>Say you crop a photo on the Mac while your iPhone, offline, turns it black and white. Sync carries on and keeps both. Then it asks which one to show, and one answer settles it on every device.</p>
+        </div>
+        <div class="mac"><img src="images/mac-review-1280.webp" srcset="images/mac-review-1280.webp 1280w, images/mac-review-2560.webp 2560w" sizes="(min-width: 1240px) 1160px, 100vw" width="1280" height="800" loading="lazy" alt="Two edits of one photo side by side on a Mac, with the choice to keep one, combine both, or keep both as two photos"></div>
+        <div class="rules">
+          <div>
+            <h3>It asks you about</h3>
+            <ul>
+              <li>Two edits of one photo, which it can often combine</li>
+              <li>Two dates, places or captions</li>
+              <li>A photo deleted on one device and changed on another</li>
+              <li>Two names for a person, or two people with one name</li>
+            </ul>
+          </div>
+          <div>
+            <h3>It merges by itself</h3>
+            <ul>
+              <li>Photos added to an album on different devices</li>
+              <li>Tags</li>
+              <li>Favorites</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="privacy" id="privacy">
+      <div class="wrap">
+        <div class="head">
+          <h2>Only your devices can open it</h2>
+          <p>Photos are encrypted before they leave a device. Whatever carries them to the next one only sees noise.</p>
+        </div>
+        <div class="journey">
+          <figure><img src="images/lake-small.webp" width="480" height="360" loading="lazy" alt="The mountain lake"><figcaption>On your Mac</figcaption></figure>
+          <figure><img src="images/encrypted.png" width="480" height="360" loading="lazy" alt="Noise"><figcaption>In between</figcaption></figure>
+          <figure><img src="images/lake-small.webp" width="480" height="360" loading="lazy" alt="The same mountain lake"><figcaption>On your iPhone</figcaption></figure>
+        </div>
+        <dl class="facts">
+          <div><dt>No account</dt><dd>There’s nothing to sign up for, and we don’t run a server that holds your photos.</dd></div>
+          <div><dt>You let devices in</dt><dd>A new device needs a code from one you already use. Both show a number, and you approve it if they match.</dd></div>
+          <div><dt>A way back</dt><dd>If you lose every device, the recovery code you saved opens your library again.</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="wrap" id="try">
+      <div class="head">
+        <h2>Try it on your Mac</h2>
+        <p>LocalGallery is early, and there’s nothing to download yet. With macOS&nbsp;26 and Xcode&nbsp;26 or newer, you can build it yourself.</p>
+      </div>
+      <div class="build">
+        <pre tabindex="0"><code>git clone https://github.com/j23n/localgallery.git
+cd localgallery
+App/tools/run.sh mac       <span># on this Mac</span>
+App/tools/run.sh iphone    <span># in a simulator</span>
+App/tools/run.sh ipad      <span># in a simulator</span></code></pre>
+        <p>Choose <strong>Try sample photos</strong> on the first screen for a look around, conflicts included. The <a href="https://github.com/j23n/localgallery/blob/main/App/README.md">instructions</a> explain how to connect two devices and make a conflict of your own.</p>
+      </div>
+      <div class="status">
+        <div>
+          <h3>Before you add photos</h3>
+          <ul>
+            <li><strong>Only use copies.</strong> The way the library is stored can still change.</li>
+            <li><strong>Test builds don’t protect the keys.</strong> They’re in a file next to the library, so others who use your Mac could open it.</li>
+            <li><strong>Nobody independent has reviewed the encryption yet.</strong></li>
+          </ul>
+        </div>
+        <div>
+          <h3>Not in it yet</h3>
+          <ul>
+            <li><strong>Sync through iCloud.</strong> Test devices meet in a folder on one Mac, so a real iPhone or iPad is on its own.</li>
+            <li><strong>Moving in from Apple Photos</strong> with your albums and edits.</li>
+            <li><strong>Tags and faces</strong> that the app finds itself.</li>
+            <li><strong>Memories</strong> made from your trips and past years.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="bar">
+      <p><strong>LocalGallery</strong> This site has no cookies and no tracking.</p>
+      <nav class="links" aria-label="Footer">
+        <a href="privacy/index.html">Privacy</a>
+        <a href="https://github.com/j23n/localgallery/issues">Contact</a>
+        <a href="https://github.com/j23n/localgallery">Source code</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

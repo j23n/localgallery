@@ -1,0 +1,183 @@
+import Foundation
+import GalleryModel
+import Observation
+
+/// Which photos a grid shows, and in which order the viewer pages through them.
+enum PhotoSource: Hashable, Sendable {
+    case all
+    case favorites
+    case hidden
+    case trashed
+    case album(EntityID)
+    case person(EntityID)
+    case search(String)
+}
+
+/// The library's state, sorted for the screens.
+@MainActor @Observable
+final class LibraryModel {
+    @ObservationIgnored let library: any Library
+    @ObservationIgnored let pictures: PictureCache
+    private(set) var index = Index(LibraryState())
+    private(set) var isLoaded = false
+    private(set) var importing: ImportProgress?
+    /// A sentence about what went wrong last, until the person closes it.
+    var failure: String?
+    /// What gets a new name, while the person types it.
+    var renaming: Renaming?
+    /// A change that can't be taken back, until the person says yes or no.
+    var question: Question?
+
+    enum Renaming {
+        case album(Album)
+        case person(Person)
+
+        var name: String {
+            switch self {
+            case .album(let album): album.name
+            case .person(let person): person.name
+            }
+        }
+
+        func change(to name: String) -> LibraryChange {
+            switch self {
+            case .album(let album): .renameAlbum(album.id, name)
+            case .person(let person): .renamePerson(person.id, name)
+            }
+        }
+    }
+
+    struct Question {
+        var title: String
+        var message: String
+        var action: String
+        var change: LibraryChange
+    }
+
+    var state: LibraryState { index.state }
+
+    init(_ library: any Library) {
+        self.library = library
+        pictures = PictureCache(library)
+    }
+
+    /// What the screens look up often.
+    struct Index: Sendable {
+        let state: LibraryState
+        let photos: [EntityID: Photo]
+        let albums: [EntityID: Album]
+        let people: [EntityID: Person]
+        let names: [EntityID: String]
+        let grid: [Photo]
+        let months: [PhotoMonth]
+        /// Browsable photos of each person, newest first.
+        let photosOfPerson: [EntityID: [Photo]]
+
+        init(_ state: LibraryState) {
+            self.state = state
+            photos = Dictionary(state.photos.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            albums = Dictionary(state.albums.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            people = Dictionary(state.people.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            names = people.mapValues(\.name)
+            grid = state.photos.browsable
+            months = grid.byMonth()
+            var ofPerson: [EntityID: [Photo]] = [:]
+            for photo in grid {
+                for person in photo.people { ofPerson[person, default: []].append(photo) }
+            }
+            photosOfPerson = ofPerson
+        }
+    }
+
+    /// Follows the library until the task ends.
+    func follow() async {
+        for await state in library.updates() {
+            index = await Task.detached { Index(state) }.value
+            isLoaded = true
+        }
+    }
+
+    // MARK: Looking up
+
+    func photos(in source: PhotoSource) -> [Photo] {
+        switch source {
+        case .all: index.grid
+        case .favorites: index.grid.filter(\.isFavorite)
+        case .hidden: state.photos.filter { $0.isHidden && $0.trashed == nil }
+        case .trashed: state.photos.filter { $0.trashed != nil }
+        case .album(let id): (index.albums[id]?.photos ?? []).compactMap { index.photos[$0] }.browsable
+        case .person(let id): index.photosOfPerson[id] ?? []
+        case .search(let text): index.grid.filter { $0.matches(text, people: index.names) }
+        }
+    }
+
+    /// People to show, featured ones first, then by how many photos they're in.
+    var visiblePeople: [Person] {
+        func count(_ person: Person) -> Int { index.photosOfPerson[person.id]?.count ?? 0 }
+        return state.people.filter { !$0.isHidden && !$0.name.isEmpty }.sorted {
+            ($0.isFeatured ? 1 : 0, count($0), $1.name) > ($1.isFeatured ? 1 : 0, count($1), $0.name)
+        }
+    }
+
+    /// The album's cover, or its first photo. A folder shows the first cover in it.
+    func cover(of album: Album) -> Photo? { cover(of: album, depth: 0) }
+
+    private func cover(of album: Album, depth: Int) -> Photo? {
+        if let cover = album.cover, let photo = index.photos[cover], photo.trashed == nil { return photo }
+        if let first = photos(in: .album(album.id)).first { return first }
+        // Folders can contain each other after two devices moved them.
+        guard depth < 8 else { return nil }
+        for child in state.albums(in: album.id) {
+            if let photo = cover(of: child, depth: depth + 1) { return photo }
+        }
+        return nil
+    }
+
+    func cover(of person: Person) -> Photo? {
+        person.cover.flatMap { index.photos[$0] } ?? index.photosOfPerson[person.id]?.first
+    }
+
+    // MARK: Changing
+
+    @discardableResult
+    func perform(_ change: LibraryChange) async -> Bool {
+        do {
+            try await library.perform(change)
+            return true
+        } catch {
+            failure = error.localizedDescription
+            return false
+        }
+    }
+
+    /// The same without waiting, for buttons.
+    func send(_ change: LibraryChange) { Task { await perform(change) } }
+
+    func sync() {
+        Task {
+            do { try await library.sync() } catch { failure = error.localizedDescription }
+        }
+    }
+
+    func importFiles(_ urls: [URL]) async {
+        guard importing == nil, !urls.isEmpty else { return }
+        importing = ImportProgress(done: 0, total: urls.count)
+        // Files from the picker can only be read while access is open.
+        let opened = urls.filter { $0.startAccessingSecurityScopedResource() }
+        defer {
+            for url in opened { url.stopAccessingSecurityScopedResource() }
+            importing = nil
+        }
+        do {
+            for try await progress in library.importFiles(urls) { importing = progress }
+            if let failed = importing?.failed, let first = failed.first {
+                failure =
+                    failed.count == 1
+                    ? "\(first.name) wasn’t imported. \(first.reason)"
+                    : "\(failed.count) files weren’t imported, such as \(first.name). \(first.reason)"
+            }
+        } catch {
+            failure = error.localizedDescription
+        }
+    }
+}

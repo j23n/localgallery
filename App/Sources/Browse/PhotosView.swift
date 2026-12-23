@@ -1,0 +1,138 @@
+import GalleryModel
+import SwiftUI
+
+/// All photos by month.
+struct PhotosView: View {
+    @Environment(\.horizontalSizeClass) private var width
+    @Environment(AppModel.self) private var app
+    @Environment(LibraryModel.self) private var library
+    @State private var selection: Set<EntityID>?
+
+    var body: some View {
+        PhotoGrid(
+            blocks: library.index.months.map { GridBlock(id: $0.id, title: Words.month($0), photos: $0.photos) },
+            source: .all, selection: $selection
+        ) {}
+        .overlay {
+            if library.isLoaded, library.index.grid.isEmpty { EmptyLibrary() }
+        }
+        .navigationTitle("Photos")
+        .navigationSubtitle(Words.months(library.index.months.filter { !$0.photos.isEmpty }))
+        .toolbar {
+            ToolbarItem {
+                AddPhotosMenu()
+            }
+        }
+        .selecting($selection, in: .all)
+        // A wide window has it in Collections, and Select needs the room.
+        .syncButton(isShown: width == .compact)
+    }
+}
+
+/// The photos of one source: an album, a person, favorites, or the bin.
+struct SourceView: View {
+    @Environment(LibraryModel.self) private var library
+    let source: PhotoSource
+    @State private var selection: Set<EntityID>?
+    @State private var isErasing = false
+
+    var body: some View {
+        let photos = library.photos(in: source)
+        PhotoGrid(blocks: [GridBlock(id: "all", title: nil, photos: photos)], source: source, selection: $selection) {
+            if source == .trashed, !photos.isEmpty {
+                Text("Photos stay here for 30 days. Then they’re erased from all your devices.")
+                    .font(.callout)
+                    .foregroundStyle(Design.ink2)
+                    .padding(16)
+            }
+        }
+        .overlay {
+            if photos.isEmpty { ContentUnavailableView(empty.title, systemImage: empty.symbol) }
+        }
+        .navigationTitle(title)
+        .toolbar {
+            if case .person(let id) = source, let person = library.index.people[id] {
+                ToolbarItem { PersonMenu(person: person) }
+            }
+            if source == .trashed, !photos.isEmpty {
+                ToolbarItem { Button("Erase All", role: .destructive) { isErasing = true } }
+            }
+        }
+        .confirmationDialog("Erase \(Words.photos(photos.count)) from all your devices?", isPresented: $isErasing) {
+            Button("Erase", role: .destructive) { library.send(.erase(photos.map(\.id))) }
+        } message: {
+            Text("This can’t be undone.")
+        }
+        .selecting($selection, in: source)
+    }
+
+    private var title: String {
+        switch source {
+        case .all: "Photos"
+        case .favorites: "Favorites"
+        case .hidden: "Hidden"
+        case .trashed: "Recently Deleted"
+        case .album(let id): library.index.albums[id]?.name ?? "Album"
+        case .person(let id): library.index.people[id]?.name ?? "Person"
+        case .search(let text): text
+        }
+    }
+
+    private var empty: (title: String, symbol: String) {
+        switch source {
+        case .favorites: ("No favorites yet", "heart")
+        case .hidden: ("No hidden photos", "eye.slash")
+        case .trashed: ("Nothing was deleted", "trash")
+        default: ("No photos", "photo")
+        }
+    }
+}
+
+struct SearchView: View {
+    #if os(iOS)
+        // By itself, iOS 27 shows no field in the search tab.
+        private static let fieldPlacement = SearchFieldPlacement.navigationBarDrawer(displayMode: .always)
+    #else
+        private static let fieldPlacement = SearchFieldPlacement.automatic
+    #endif
+
+    @Environment(LibraryModel.self) private var library
+    @State private var text = ""
+    @State private var selection: Set<EntityID>?
+
+    var body: some View {
+        let query = text.trimmingCharacters(in: .whitespaces)
+        let photos = query.isEmpty ? [] : library.photos(in: .search(query))
+        PhotoGrid(
+            blocks: [GridBlock(id: "found", title: nil, photos: photos)], source: .search(query), selection: $selection
+        ) {}
+        .overlay {
+            if query.isEmpty {
+                ContentUnavailableView(
+                    "Search your photos", systemImage: "magnifyingglass",
+                    description: Text("By name, caption, tag or person"))
+            } else if photos.isEmpty {
+                ContentUnavailableView.search(text: query)
+            }
+        }
+        .navigationTitle("Search")
+        .searchable(text: $text, placement: Self.fieldPlacement, prompt: "Files, people, captions, tags")
+        .selecting($selection, in: .search(query))
+    }
+}
+
+/// What an empty library offers.
+struct EmptyLibrary: View {
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        ContentUnavailableView {
+            Label("No photos yet", systemImage: "photo.on.rectangle")
+        } description: {
+            Text("Add photos from a folder or drop them here.")
+        } actions: {
+            Button("Import Files…") { app.isImporting = true }
+                .buttonStyle(MainButtonStyle())
+        }
+    }
+}

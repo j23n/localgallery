@@ -6,7 +6,7 @@ It never edits a library. It has no permission to use the network itself, but Ph
 
 ## Run it on a Mac
 
-You need macOS 27 and Xcode 27.
+You need macOS 27, Xcode 27 and XcodeGen. Without XcodeGen, run `scripts/install_xcodegen.sh` first, which puts it in `~/.local/bin`, and call it as `~/.local/bin/xcodegen` below.
 
 ```sh
 cd prototypes/photos-import

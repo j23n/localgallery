@@ -124,8 +124,7 @@ final class ThumbnailServiceTests: XCTestCase {
         let source = temp.appending("photo.jpg")
         try writeTinyJPEG(to: source, red: 0xE0, green: 0x10, blue: 0x10)
 
-        let firstImage = await service.thumbnail(for: source, size: CGSize(width: 64, height: 64))
-        let first = try XCTUnwrap(firstImage)
+        let first = try XCTUnwrap(await service.thumbnail(for: source, size: CGSize(width: 64, height: 64)))
         let firstPixel = try XCTUnwrap(samplePixel(first))
 
         try writeTinyJPEG(to: source, red: 0x10, green: 0x10, blue: 0xE0)
@@ -134,8 +133,7 @@ final class ThumbnailServiceTests: XCTestCase {
             ofItemAtPath: source.path
         )
 
-        let secondImage = await service.thumbnail(for: source, size: CGSize(width: 64, height: 64))
-        let second = try XCTUnwrap(secondImage)
+        let second = try XCTUnwrap(await service.thumbnail(for: source, size: CGSize(width: 64, height: 64)))
         let secondPixel = try XCTUnwrap(samplePixel(second))
         XCTAssertNotEqual(firstPixel.0, secondPixel.0, "stale red cache must not survive a blue replacement")
         XCTAssertGreaterThan(secondPixel.2, secondPixel.0, "replacement should decode as blue-dominant")
@@ -148,8 +146,7 @@ final class ThumbnailServiceTests: XCTestCase {
         let service = ThumbnailService(thumbnailDir: temp.appending("thumbs", isDirectory: true))
         let source = temp.appending("photo.jpg")
         try writeTinyJPEG(to: source, width: 8, height: 8, red: 0xE0, green: 0x10, blue: 0x10)
-        let firstImage = await service.thumbnail(for: source, size: CGSize(width: 64, height: 64))
-        let first = try XCTUnwrap(firstImage)
+        let first = try XCTUnwrap(await service.thumbnail(for: source, size: CGSize(width: 64, height: 64)))
         let firstPixel = try XCTUnwrap(samplePixel(first))
         let originalMtime = try FileManager.default.attributesOfItem(atPath: source.path)[.modificationDate] as? Date
 
@@ -161,8 +158,7 @@ final class ThumbnailServiceTests: XCTestCase {
             )
         }
 
-        let secondImage = await service.thumbnail(for: source, size: CGSize(width: 64, height: 64))
-        let second = try XCTUnwrap(secondImage)
+        let second = try XCTUnwrap(await service.thumbnail(for: source, size: CGSize(width: 64, height: 64)))
         let secondPixel = try XCTUnwrap(samplePixel(second))
         XCTAssertNotEqual(firstPixel.0, secondPixel.0)
     }
@@ -186,8 +182,7 @@ final class ThumbnailServiceTests: XCTestCase {
             [.modificationDate: Date().addingTimeInterval(5)],
             ofItemAtPath: source.path
         )
-        let reloadedImage = await service.thumbnail(for: source, size: CGSize(width: 64, height: 64))
-        let reloaded = try XCTUnwrap(reloadedImage)
+        let reloaded = try XCTUnwrap(await service.thumbnail(for: source, size: CGSize(width: 64, height: 64)))
         let pixel = try XCTUnwrap(samplePixel(reloaded))
         XCTAssertGreaterThan(pixel.2, pixel.0)
     }
@@ -200,10 +195,8 @@ final class ThumbnailServiceTests: XCTestCase {
         let source = temp.appending("photo.jpg")
         try writeTinyJPEG(to: source, width: 64, height: 64)
 
-        let smallImage = await service.loadFullImage(for: source, maxPixelSize: 16)
-        let small = try XCTUnwrap(smallImage)
-        let largeImage = await service.loadFullImage(for: source, maxPixelSize: 64)
-        let large = try XCTUnwrap(largeImage)
+        let small = try XCTUnwrap(await service.loadFullImage(for: source, maxPixelSize: 16))
+        let large = try XCTUnwrap(await service.loadFullImage(for: source, maxPixelSize: 64))
         let smallEdge = max(small.size.width, small.size.height)
         let largeEdge = max(large.size.width, large.size.height)
         XCTAssertLessThan(smallEdge, largeEdge + 0.5)

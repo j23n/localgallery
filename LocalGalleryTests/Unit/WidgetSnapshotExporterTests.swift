@@ -172,8 +172,7 @@ final class WidgetSnapshotExporterTests: XCTestCase {
         let dest = destinations(in: temp)
         let exporter = WidgetSnapshotExporter()
 
-        let didExportFirst = await exporter.export(firstInputs, destinations: dest)
-        XCTAssertTrue(didExportFirst)
+        XCTAssertTrue(await exporter.export(firstInputs, destinations: dest))
         let firstSignature = await exporter.lastExportSignature
         XCTAssertEqual(firstSignature, WidgetSnapshotExporter.contentFingerprint(inputs: firstInputs))
         let priorIndex = try Data(contentsOf: dest.indexURL)
@@ -196,11 +195,9 @@ final class WidgetSnapshotExporterTests: XCTestCase {
             tagsURL: dest.tagsURL,
             memoriesURL: dest.memoriesURL
         )
-        let didExportFailing = await exporter.export(secondInputs, destinations: failed)
-        XCTAssertFalse(didExportFailing)
-        let signatureAfterFailure = await exporter.lastExportSignature
+        XCTAssertFalse(await exporter.export(secondInputs, destinations: failed))
         XCTAssertEqual(
-            signatureAfterFailure, firstSignature,
+            await exporter.lastExportSignature, firstSignature,
             "failed export must not replace the last committed signature"
         )
         XCTAssertEqual(try Data(contentsOf: dest.indexURL), priorIndex)
@@ -217,10 +214,8 @@ final class WidgetSnapshotExporterTests: XCTestCase {
         let surviving = try decoder.decode(WidgetIndex.self, from: Data(contentsOf: dest.indexURL))
         XCTAssertEqual(surviving.photos.map(\.id), [photoAId])
 
-        let didExportSecond = await exporter.export(secondInputs, destinations: dest)
-        XCTAssertTrue(didExportSecond)
-        let retriedSignature = await exporter.lastExportSignature
-        XCTAssertNotNil(retriedSignature)
+        XCTAssertTrue(await exporter.export(secondInputs, destinations: dest))
+        XCTAssertNotNil(await exporter.lastExportSignature)
         let retried = try decoder.decode(WidgetIndex.self, from: Data(contentsOf: dest.indexURL))
         XCTAssertEqual(retried.photos.map(\.id), [secondInputs.allPhotos[0].id.uuidString])
         XCTAssertTrue(FileManager.default.fileExists(
@@ -265,12 +260,10 @@ final class WidgetSnapshotExporterTests: XCTestCase {
         let dest = destinations(in: temp)
         let exporter = WidgetSnapshotExporter()
 
-        let didExport = await exporter.export(inputs, destinations: dest)
-        XCTAssertTrue(didExport)
+        XCTAssertTrue(await exporter.export(inputs, destinations: dest))
         let firstGenerated = try String(contentsOf: dest.indexURL, encoding: .utf8)
         try await Task.sleep(nanoseconds: 20_000_000)
-        let didExportAgain = await exporter.export(inputs, destinations: dest)
-        XCTAssertTrue(didExportAgain)
+        XCTAssertTrue(await exporter.export(inputs, destinations: dest))
         let secondGenerated = try String(contentsOf: dest.indexURL, encoding: .utf8)
         XCTAssertEqual(firstGenerated, secondGenerated, "committed signature skips a rewrite")
     }
@@ -282,8 +275,8 @@ final class WidgetSnapshotExporterTests: XCTestCase {
             url: photoURL,
             fileSize: 2048,
             dateTaken: date(2024, 3, 15),
-            fileModificationDate: date(2024, 3, 16),
-            tags: ["People/Ada"]
+            tags: ["People/Ada"],
+            fileModificationDate: date(2024, 3, 16)
         )
         photo.fileSize = 2048
         let leaf = PhotoFolder.fixture(

@@ -49,7 +49,6 @@ final class AsyncSemaphoreTests: XCTestCase {
         }
         try? await Task.sleep(for: .milliseconds(20))
         await sem.release()
-        let value = await waiter.value
-        XCTAssertTrue(value)
+        XCTAssertTrue(await waiter.value)
     }
 }

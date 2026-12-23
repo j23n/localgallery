@@ -308,7 +308,7 @@ actor WidgetSnapshotExporter {
             parents[folder.id] = chain
             for sub in folder.subfolders { walk(sub, parentChain: chain) }
         }
-        if let rootFolder { walk(rootFolder, parentChain: "") }
+        if let root { walk(root, parentChain: "") }
         return parents
     }
 

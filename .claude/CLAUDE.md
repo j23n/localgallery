@@ -13,6 +13,7 @@ A photo library for iPhone, iPad and Mac. The library is in the app, encrypted, 
   - `GalleryModel`: value types and the `Library` protocol, which the screens use. Foundation only.
   - `GalleryLibrary`: the library on SyncKit. Its documents are the truth, and the state for the screens is worked out from them.
   - `GalleryPlaces`: names for places, from a list of towns in the app that `tools/towns.py` makes.
+  - `GalleryMemories`: finds trips, busy days, albums and this day in earlier years, and picks some for each day.
   - `GallerySample`: a library in memory with drawn photos and every kind of conflict.
 - **`site/`** is the website. A push to `main` that changes it publishes it. Read `site/README.md` first.
 - **`prototypes/photos-import/`** is a separate app that tests how to import an Apple Photos library.

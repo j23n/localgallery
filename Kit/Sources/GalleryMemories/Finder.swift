@@ -66,7 +66,10 @@ struct Finder {
         }
         for shot in shots {
             guard let place = shot.place else { continue }
-            if home.contains(place) { finish(); continue }
+            guard !home.contains(place) else {
+                finish()
+                continue
+            }
             if start != nil, let last, shot.date.date.timeIntervalSince(last.date.date) > 48 * 3600 { finish() }
             if start == nil { start = shot }
             last = shot

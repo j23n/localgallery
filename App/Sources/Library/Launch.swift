@@ -4,6 +4,9 @@ import Foundation
 /// for screenshots:
 /// - `-show photos`: a section, by its name in `LibraryView.Section`.
 /// - `-open photo:lake`: a photo, an album, a person, or a review by its ID.
+/// - `-open days/2026-10-09`: a memory by its ID, or all of them for `memories`.
+/// - `-play YES`: the memory's slideshow.
+/// - `-today 2027-10-10`: the memories of that day.
 /// - `-edit YES`: the photo's editor.
 /// - `-details YES`: the photo's details.
 /// - `-select YES`: an album with its first photos picked.
@@ -29,12 +32,19 @@ enum Launch {
         if id.hasPrefix("album:") { return .album(id) }
         if id.hasPrefix("person:") { return .person(id) }
         if id.hasPrefix("review-") { return .review(id) }
-        return id == "reviews" ? .reviews : id == "sync" ? .sync : nil
+        if ["on/", "days/", "album/"].contains(where: id.hasPrefix) { return .memory(id) }
+        return id == "reviews" ? .reviews : id == "sync" ? .sync : id == "memories" ? .memories : nil
     }
 
     static var edits: Bool { isOn("edit") }
     static var showsDetails: Bool { isOn("details") }
     static var selects: Bool { isOn("select") }
+    static var plays: Bool { isOn("play") }
+    /// Noon of the day to show memories for, instead of today.
+    static var today: Date? {
+        let format = Date.ISO8601FormatStyle(timeZone: .current).year().month().day()
+        return text("today").flatMap { try? Date($0, strategy: format) }?.addingTimeInterval(12 * 3600)
+    }
     static var search: String { text("search") ?? "" }
     static var changesCode: Bool { isOn("code") }
     static var showsEnd: Bool { isOn("end") }

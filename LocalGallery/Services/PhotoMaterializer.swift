@@ -162,20 +162,31 @@ final class PhotoMaterializer {
         timeout: Duration? = nil
     ) async throws -> URL {
         let timeout = timeout ?? coordinationTimeout
-        return try await withThrowingTaskGroup(of: URL.self) { group in
-            group.addTask {
-                try await task.value
+        // A task group would not do here: it waits for every child before it
+        // returns, and the child awaiting `task` ends only when the download
+        // does. The first of these two to finish the stream answers instead.
+        let (outcome, continuation) = AsyncThrowingStream<URL, Error>.makeStream()
+        let download = Task {
+            do {
+                continuation.yield(try await task.value)
+                continuation.finish()
+            } catch {
+                continuation.finish(throwing: error)
             }
-            group.addTask {
-                try await Task.sleep(for: timeout)
-                throw MaterializationError.timeout
-            }
-            defer { group.cancelAll() }
-            guard let result = try await group.next() else {
-                throw MaterializationError.timeout
-            }
-            return result
         }
+        let timer = Task {
+            try await Task.sleep(for: timeout)
+            continuation.finish(throwing: MaterializationError.timeout)
+        }
+        defer {
+            download.cancel()
+            timer.cancel()
+        }
+        for try await url in outcome {
+            return url
+        }
+        // The stream ends without a value only when the waiter is cancelled.
+        throw CancellationError()
     }
 
     /// Cancel an in-flight materialisation. Currently a best-effort: the

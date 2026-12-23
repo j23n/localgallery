@@ -196,6 +196,28 @@ import Testing
             #expect(await device.state().devices.count == 2)
         }
     }
+
+    @Test func aNewRecoveryCodeReplacesTheOldOne() async throws {
+        let world = try World(), first = SyncedLibraryOpener(world.configuration("Mac")), old = await first.newRecoveryCode()
+        let mac = try await first.startEmpty(savedCode: old) as! SyncedLibrary, new = await first.newRecoveryCode()
+        _ = try await mac.add(world.file("a.jpg", "photo a"))
+        try await mac.sync()
+        for wrong in ["nonsense", new] {
+            await #expect(throws: LibraryError.wrongCode) { try await mac.checkRecoveryCode(wrong) }
+            await #expect(throws: LibraryError.wrongCode) { try await mac.changeRecoveryCode(from: wrong, to: await first.newRecoveryCode()) }
+        }
+        try await mac.checkRecoveryCode(old.lowercased())
+        try await mac.changeRecoveryCode(from: old, to: new)
+        // Again, as after an error that came too late.
+        try await mac.changeRecoveryCode(from: old, to: new)
+        try await mac.checkRecoveryCode(new)
+        await #expect(throws: LibraryError.wrongCode) { try await mac.checkRecoveryCode(old) }
+        let second = SyncedLibraryOpener(world.configuration("New Mac"))
+        await #expect(throws: LibraryError.wrongCode) { _ = try await second.recover(code: old) }
+        let recovered = try await second.recover(code: new) as! SyncedLibrary
+        try await world.settle(recovered, mac)
+        #expect(await recovered.state().photos.map(\.name) == ["a.jpg"])
+    }
 }
 
 @Suite struct PictureTests {

@@ -135,7 +135,7 @@ private struct AlbumPicture: View {
     }
 }
 
-/// Rename, move and delete, for menus.
+/// Move, rename, export and delete, for menus.
 struct AlbumActions: View {
     @Environment(LibraryModel.self) private var library
     let album: Album
@@ -150,6 +150,8 @@ struct AlbumActions: View {
             }
         }
         Button("Rename…", systemImage: "pencil") { library.renaming = .album(album) }
+        Button("Export…", systemImage: "square.and.arrow.up") { library.toExport = .album(album.id) }
+            .disabled(library.exporting != nil)
         Button(album.kind == .folder ? "Delete Folder" : "Delete Album", systemImage: "trash", role: .destructive) {
             library.question = LibraryModel.Question(
                 title: "Delete “\(album.name)”?",

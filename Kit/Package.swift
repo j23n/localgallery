@@ -16,6 +16,7 @@ let package = Package(
     platforms: [.iOS("26.0"), .macOS("26.0")],
     products: [
         .library(name: "GalleryModel", targets: ["GalleryModel"]),
+        .library(name: "GalleryPlaces", targets: ["GalleryPlaces"]),
         .library(name: "GallerySample", targets: ["GallerySample"]),
         .library(name: "GalleryLibrary", targets: ["GalleryLibrary"]),
     ],
@@ -28,6 +29,9 @@ let package = Package(
         // What the screens and the library agree on: value types and two
         // protocols. Foundation only, so it builds everywhere.
         .target(name: "GalleryModel"),
+        // Names for places, from a list of towns.
+        .target(name: "GalleryPlaces", dependencies: ["GalleryModel"], resources: [.copy("Towns")]),
+        .testTarget(name: "GalleryPlacesTests", dependencies: ["GalleryModel", "GalleryPlaces"]),
         // The library on SyncKit: documents, pictures, conflicts, devices.
         .target(
             name: "GalleryLibrary",

@@ -84,6 +84,32 @@ public actor SampleLibrary: Library {
         try? FileManager.default.removeItem(at: url.deletingLastPathComponent())
     }
 
+    // MARK: Exporting
+
+    public nonisolated func exportFiles(_ selection: ExportSelection, to folder: URL) -> AsyncThrowingStream<ExportProgress, any Error> {
+        AsyncThrowingStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
+            let task = Task {
+                do {
+                    let exporter = Exporter(state: await self.state, now: Date()) { try await self.files(of: $0) }
+                    try await exporter.export(selection, to: folder) { continuation.yield($0) }
+                    continuation.finish()
+                } catch { continuation.finish(throwing: error) }
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+
+    private func files(of photo: Photo) throws -> [ExportFile] {
+        let original = try data(of: photo.id)
+        var files = [ExportFile(.original) { try original.write(to: $0) }]
+        if let edit = photo.shownEdit {
+            files.append(ExportFile(.edited(fileExtension: "jpg")) { url in
+                try await self.picture(of: photo.id, edit: edit, size: .preview).write(to: url)
+            })
+        }
+        return files
+    }
+
     // MARK: Importing
 
     public nonisolated func importFiles(_ urls: [URL]) -> AsyncThrowingStream<ImportProgress, any Error> {
@@ -287,6 +313,12 @@ public actor SampleLibrary: Library {
         state.devices.removeAll { $0.id == id && !$0.isThisDevice }
         publish()
     }
+
+    public func checkRecoveryCode(_ code: String) async throws {
+        guard !code.isEmpty else { throw LibraryError.wrongCode }
+    }
+
+    public func changeRecoveryCode(from current: String, to new: String) async throws {}
 }
 
 /// Gives out sample libraries. Joining gives the filled one.

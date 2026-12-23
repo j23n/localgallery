@@ -38,6 +38,8 @@ targets:
       - package: Kit
         product: GalleryModel
       - package: Kit
+        product: GalleryPlaces
+      - package: Kit
         product: GallerySample
       - package: Kit
         product: GalleryLibrary

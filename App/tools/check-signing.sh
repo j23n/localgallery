@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Checks what Signing/Signing.xcconfig makes of a team, and of none. Run
-# `xcodegen` in App/ first.
+# Checks what App/Signing/Signing.xcconfig makes of a team, and of none. Run
+# `xcodegen` in the repository's folder first.
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 
 # check <team> <sdk> <setting> <value it should have>
 check() {
@@ -21,8 +21,8 @@ check "" macosx CODE_SIGN_ENTITLEMENTS ""
 check "" macosx CLOUD_CONTAINER ""
 check "" iphoneos CLOUD_CONTAINER ""
 check ABCDE12345 macosx CODE_SIGN_IDENTITY "Apple Development"
-check ABCDE12345 macosx CODE_SIGN_ENTITLEMENTS "Signing/Mac.entitlements"
+check ABCDE12345 macosx CODE_SIGN_ENTITLEMENTS "App/Signing/Mac.entitlements"
 check ABCDE12345 macosx CLOUD_CONTAINER "iCloud.com.j23n.localgallery"
-check ABCDE12345 iphoneos CODE_SIGN_ENTITLEMENTS "Signing/iPhone.entitlements"
+check ABCDE12345 iphoneos CODE_SIGN_ENTITLEMENTS "App/Signing/iPhone.entitlements"
 check ABCDE12345 iphoneos CLOUD_CONTAINER "iCloud.com.j23n.localgallery"
 exit "$failed"

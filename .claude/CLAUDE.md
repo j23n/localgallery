@@ -4,7 +4,8 @@ A photo library for iPhone, iPad and Mac. The library is in the app, encrypted, 
 
 ## Where things are
 
-- **`App/`** has the screens: one SwiftUI target for iOS 26 and macOS 26, laid out by width. `project.yml` is the source of the Xcode project, which Git ignores.
+- **`project.yml`** is the source of the Xcode project. `xcodegen` writes `LocalGallery.xcodeproj` next to it, which Git ignores.
+- **`App/`** has the screens: one SwiftUI target for iOS 26 and macOS 26, laid out by width.
   - `Sources/Library/Libraries.swift` is the one place that decides which library the app opens. `Launch.swift` has the launch arguments.
   - `Sources/Edit/Renderer.swift` applies an edit's steps with Core Image.
   - `Signing/Signing.xcconfig` turns on iCloud when there's a team. The team is in `App/Signing.xcconfig`, which Git ignores. Never commit a team.
@@ -23,7 +24,7 @@ A photo library for iPhone, iPad and Mac. The library is in the app, encrypted, 
 App/tools/run.sh mac main -library sample    # run it with sample photos
 swift test --package-path Kit                # test the package, on a Mac
 Kit/tools/test-linux.sh                      # test the package, on Linux
-cd App && xcodegen && tools/test.sh mac      # test the app; or `iphone`
+xcodegen && App/tools/test.sh mac            # test the app; or `iphone`
 ```
 
 The app itself builds only on a Mac. The *App* workflow builds and tests it on pull requests, and takes screenshots.

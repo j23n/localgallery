@@ -8,15 +8,14 @@ On a Mac with Xcode 26 or newer:
 
 ```sh
 swift test --package-path Kit    # the package
-cd App
-xcodegen
-tools/test.sh mac                # the app on this Mac
-tools/test.sh iphone             # the app in an iPhone simulator; needs jq
+xcodegen                         # writes the Xcode project
+App/tools/test.sh mac            # the app on this Mac
+App/tools/test.sh iphone         # the app in an iPhone simulator; needs jq
 ```
 
 On Linux, `Kit/tools/test-linux.sh` tests the package. It lists what it needs at the top.
 
-A pull request that changes `App/`, `Kit/` or `scripts/` runs the Mac's tests on GitHub and takes screenshots, which are attached to the run.
+A pull request that changes the app, `Kit/` or `scripts/` runs the Mac's tests on GitHub and takes screenshots, which are attached to the run.
 
 ## Write
 

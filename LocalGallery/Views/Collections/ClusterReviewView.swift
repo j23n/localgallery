@@ -101,7 +101,89 @@ struct ClusterReviewView: View {
         !selection.isEmpty && !isSaving && !store.faces.isCoreBusy
     }
 
+    // The screen is split into `body`, `selectionAlerts` and `screen` because
+    // the type checker gives up on all of it as one expression.
     var body: some View {
+        selectionAlerts
+            .alert("Ignore this group?", isPresented: $showIgnoreAlert) {
+                Button("Cancel", role: .cancel) { }
+                Button("Ignore", role: .destructive) { ignore() }
+            } message: {
+                Text(groupIgnoreMessage)
+            }
+            .alert("Not a face?", isPresented: $showRejectAlert) {
+                Button("Cancel", role: .cancel) { }
+                Button("Not a Face", role: .destructive) { reject() }
+            } message: {
+                Text(groupRejectMessage)
+            }
+            // Presented from the direction itself, not from a separate flag: the
+            // title and the message both have to name the group that survives.
+            .alert(
+                pendingMerge?.buttonLabel ?? "Merge",
+                isPresented: Binding(
+                    get: { pendingMerge != nil },
+                    set: { if !$0 { pendingMerge = nil } }
+                ),
+                presenting: pendingMerge
+            ) { direction in
+                Button("Cancel", role: .cancel) { }
+                Button("Merge") { merge(direction) }
+            } message: { direction in
+                Text(direction.confirmation)
+            }
+            .task(id: clusterID) {
+                name = cluster?.name ?? ""
+                async let loaded = store.faces.faces(inCluster: clusterID)
+                await store.loadContacts()
+                faces = await loaded
+                isLoading = false
+            }
+    }
+
+    /// The screen with the alerts for the ticked faces.
+    private var selectionAlerts: some View {
+        screen
+            .alert("Move faces out?", isPresented: Binding(
+                get: { !pendingSplit.isEmpty },
+                set: { if !$0 { pendingSplit = [] } }
+            )) {
+                Button("Cancel", role: .cancel) { pendingSplit = [] }
+                Button("Move", role: .destructive) {
+                    let keys = pendingSplit
+                    split(keys)
+                }
+            } message: {
+                Text(splitMessage(pendingSplit))
+            }
+            .alert("Ignore faces?", isPresented: Binding(
+                get: { !pendingIgnore.isEmpty },
+                set: { if !$0 { pendingIgnore = [] } }
+            )) {
+                Button("Cancel", role: .cancel) { pendingIgnore = [] }
+                Button("Ignore", role: .destructive) {
+                    let keys = pendingIgnore
+                    ignoreSelection(keys)
+                }
+            } message: {
+                Text(ignoreMessage(pendingIgnore))
+            }
+            .alert("Not a face?", isPresented: Binding(
+                get: { !pendingReject.isEmpty },
+                set: { if !$0 { pendingReject = [] } }
+            )) {
+                Button("Cancel", role: .cancel) { pendingReject = [] }
+                Button("Not a Face", role: .destructive) {
+                    let keys = pendingReject
+                    rejectSelection(keys)
+                }
+            } message: {
+                Text(rejectMessage(pendingReject))
+            }
+    }
+
+    /// The faces with their bars and the photo viewer, without the alerts.
+    private var screen: some View {
         ScrollView {
             // Direct children, not a VStack: a stack would measure the
             // LazyVGrid at unbounded height and decode every face at once.
@@ -138,54 +220,6 @@ struct ClusterReviewView: View {
                     .disabled(!canSave || isSelecting)
             }
         }
-        .alert("Ignore this group?", isPresented: $showIgnoreAlert) {
-            Button("Cancel", role: .cancel) { }
-            Button("Ignore", role: .destructive) { ignore() }
-        } message: {
-            Text(groupIgnoreMessage)
-        }
-        .alert("Not a face?", isPresented: $showRejectAlert) {
-            Button("Cancel", role: .cancel) { }
-            Button("Not a Face", role: .destructive) { reject() }
-        } message: {
-            Text(groupRejectMessage)
-        }
-        .alert("Move faces out?", isPresented: Binding(
-            get: { !pendingSplit.isEmpty },
-            set: { if !$0 { pendingSplit = [] } }
-        )) {
-            Button("Cancel", role: .cancel) { pendingSplit = [] }
-            Button("Move", role: .destructive) {
-                let keys = pendingSplit
-                split(keys)
-            }
-        } message: {
-            Text(splitMessage(pendingSplit))
-        }
-        .alert("Ignore faces?", isPresented: Binding(
-            get: { !pendingIgnore.isEmpty },
-            set: { if !$0 { pendingIgnore = [] } }
-        )) {
-            Button("Cancel", role: .cancel) { pendingIgnore = [] }
-            Button("Ignore", role: .destructive) {
-                let keys = pendingIgnore
-                ignoreSelection(keys)
-            }
-        } message: {
-            Text(ignoreMessage(pendingIgnore))
-        }
-        .alert("Not a face?", isPresented: Binding(
-            get: { !pendingReject.isEmpty },
-            set: { if !$0 { pendingReject = [] } }
-        )) {
-            Button("Cancel", role: .cancel) { pendingReject = [] }
-            Button("Not a Face", role: .destructive) {
-                let keys = pendingReject
-                rejectSelection(keys)
-            }
-        } message: {
-            Text(rejectMessage(pendingReject))
-        }
         .fullScreenCover(item: $viewer) { session in
             PhotoViewerView(
                 photos: session.photos,
@@ -198,28 +232,6 @@ struct ClusterReviewView: View {
                     }
                 )
             )
-        }
-        // Presented from the direction itself, not from a separate flag: the
-        // title and the message both have to name the group that survives.
-        .alert(
-            pendingMerge?.buttonLabel ?? "Merge",
-            isPresented: Binding(
-                get: { pendingMerge != nil },
-                set: { if !$0 { pendingMerge = nil } }
-            ),
-            presenting: pendingMerge
-        ) { direction in
-            Button("Cancel", role: .cancel) { }
-            Button("Merge") { merge(direction) }
-        } message: { direction in
-            Text(direction.confirmation)
-        }
-        .task(id: clusterID) {
-            name = cluster?.name ?? ""
-            async let loaded = store.faces.faces(inCluster: clusterID)
-            await store.loadContacts()
-            faces = await loaded
-            isLoading = false
         }
     }
 

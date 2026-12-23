@@ -15,10 +15,8 @@ enum Renderer {
     static let jpeg: PictureRenderer = { base, steps, longestSide in
         guard let image = Renderer.image(from: base) else { throw LibraryError.failed("This picture can’t be read.") }
         let result = apply(steps, to: image, longestSide: longestSide)
-        // A JPEG in gray would lose what the steps color.
-        let own = image.colorSpace.flatMap { $0.model == .rgb ? $0 : nil }
-        let space = own ?? CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
         let quality = CIImageRepresentationOption(rawValue: kCGImageDestinationLossyCompressionQuality as String)
+        let space = colorSpace(for: image)
         guard let data = context.jpegRepresentation(of: result, colorSpace: space, options: [quality: 0.85]) else {
             throw LibraryError.failed("This edit can’t be drawn.")
         }
@@ -32,7 +30,15 @@ enum Renderer {
 
     static func bitmap(_ steps: EditSteps, of image: CIImage, longestSide: Int) -> Bitmap? {
         let result = apply(steps, to: image, longestSide: longestSide)
-        return context.createCGImage(result, from: result.extent).map { Bitmap(image: $0) }
+        return context.createCGImage(result, from: result.extent, format: .RGBA8, colorSpace: colorSpace(for: image))
+            .map { Bitmap(image: $0) }
+    }
+
+    /// The picture's own, so that strong colors stay. In gray, a picture would
+    /// lose what the steps color.
+    private static func colorSpace(for image: CIImage) -> CGColorSpace {
+        let own = image.colorSpace.flatMap { $0.model == .rgb ? $0 : nil }
+        return own ?? CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
     }
 
     static func apply(_ steps: EditSteps, to image: CIImage, longestSide: Int) -> CIImage {

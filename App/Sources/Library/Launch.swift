@@ -7,6 +7,7 @@ import Foundation
 /// - `-edit YES`: the photo's editor.
 /// - `-details YES`: the photo's details.
 /// - `-faces YES`: the faces on the photo, to name them.
+/// - `-who YES`: the first faces without a name, to say who it is.
 /// - `-select YES`: an album with its first photos picked.
 /// - `-search lake`: the search for a text.
 /// - `-code YES`: a new recovery code, in the sync settings.
@@ -36,6 +37,7 @@ enum Launch {
     static var edits: Bool { isOn("edit") }
     static var showsDetails: Bool { isOn("details") }
     static var marksFaces: Bool { isOn("faces") }
+    static var asksWho: Bool { isOn("who") }
     static var selects: Bool { isOn("select") }
     static var search: String { text("search") ?? "" }
     static var changesCode: Bool { isOn("code") }

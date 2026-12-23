@@ -76,6 +76,7 @@ struct LibraryView: View {
         .modifier(NewAlbumAlert())
         .modifier(RenameAlert())
         .modifier(QuestionAlert())
+        .modifier(FacesQuestion())
     }
 
     private var collectionsTab: some TabContent<Section> {
@@ -289,6 +290,21 @@ private struct RenameAlert: ViewModifier {
                 .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
             }
             .onChange(of: library.renaming?.name) { _, new in name = new ?? name }
+    }
+}
+
+private struct FacesQuestion: ViewModifier {
+    @Environment(LibraryModel.self) private var library
+
+    func body(content: Content) -> some View {
+        @Bindable var library = library
+        content
+            .sheet(item: $library.asking) { FacesSheet(question: $0) }
+            .onChange(of: library.isLoaded, initial: true) {
+                if Launch.asksWho, let group = library.state.faceGroups.first {
+                    library.asking = FaceQuestion(kind: .who(likely: group.likely), faces: group.faces)
+                }
+            }
     }
 }
 

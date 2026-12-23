@@ -57,7 +57,9 @@ Run `make project` and open `LocalGallery.xcodeproj`. The launch arguments are i
 
 A photo's details list who is on it. Type a name there to add someone, whether or not their face shows. *Name Faces* in the photo's menu shows the marked faces: click one to name it, change the name or say who it isn't. To mark another, drag a box around it or click it. Then the person's picture in *People* shows that face.
 
-The app doesn't find faces by itself yet.
+The app can find faces itself. It asks once, in *People*, and a switch in *Sync and Devices* changes the answer. Then it looks at each photo once, on the device that imports it or while the app is open, and puts faces that look alike together. *People* asks who they are. From then on it names that person on other photos too: such a name has a question mark in *Name Faces* and lighter text in the details. A person's page has a button to check them all. A no stays, and the app doesn't name that face the same way again.
+
+Everything happens on your devices, with two small models in `../Kit/Sources/GalleryFaces`. What a face looks like is kept as 128 numbers, which sync encrypted. When you turn finding off or erase a photo, its numbers are deleted on all devices. The names that the app gives aren't stored; each device works them out. `Kit/Sources/GalleryLibrary/FaceSorter.swift` has the limits for when two faces count as one person.
 
 ## Tags
 
@@ -81,5 +83,5 @@ Originals come out as they went in, with their Live Photo video and RAW file. An
 
 - Uploading while the app is closed. An iPhone sends large files only while it's open.
 - Freeing up space on a device whose photos are all in iCloud.
-- Faces that the app finds itself, and memories.
+- Memories.
 - Importing a library from Apple's Photos app.

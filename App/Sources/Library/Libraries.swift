@@ -1,4 +1,5 @@
 import Foundation
+import GalleryFaces
 import GalleryLibrary
 import GalleryModel
 import GallerySample
@@ -11,8 +12,9 @@ import GallerySample
 ///
 /// Launch arguments, for trying it out:
 /// - `-library sample` opens the sample photos, `-library sample-new` starts
-///   at the first launch without anything, and `-library sample-notices` has
-///   something to tell about sync.
+///   at the first launch without anything, `-library sample-notices` has
+///   something to tell about sync, and `-library sample-faces` has faces
+///   without a name.
 /// - `-profile <name>` keeps a library of its own under that name, so a second
 ///   copy of the app on one Mac is a second device.
 /// - `-store <folder>` is where the devices meet instead of in iCloud.
@@ -32,6 +34,7 @@ enum Libraries {
                 notices: [
                     .held(id: "old", name: "Old iPhone"), .disputed, .recoveryCodeChanged, .tooLarge(["Lake Eibsee"]),
                 ], render: Renderer.jpeg)
+        case "sample-faces": SampleOpener(startsFilled: true, findsFaces: true, render: Renderer.jpeg)
         case "sample-new": SampleOpener(startsFilled: false, render: Renderer.jpeg)
         default: SyncedLibraryOpener(cloud ?? test)
         }
@@ -57,7 +60,7 @@ enum Libraries {
             container: container, profile: profile,
             home: .applicationSupportDirectory.appending(path: "LocalGallery", directoryHint: .isDirectory),
             deviceName: deviceName, deviceKind: deviceKind, reader: SystemMediaReader(), renderer: Renderer.jpeg,
-            tagger: SystemTagger())
+            tagger: SystemTagger(), faceFinder: ModelFaceFinder())
     }
 
     /// For the button on the first launch.
@@ -75,7 +78,8 @@ enum Libraries {
         #endif
         return .test(
             profile: profile, home: home, store: store ?? shared, connection: connection, deviceName: deviceName,
-            deviceKind: deviceKind, reader: SystemMediaReader(), renderer: Renderer.jpeg, tagger: SystemTagger())
+            deviceKind: deviceKind, reader: SystemMediaReader(), renderer: Renderer.jpeg, tagger: SystemTagger(),
+            faceFinder: ModelFaceFinder())
     }
 
     private static var deviceName: String {

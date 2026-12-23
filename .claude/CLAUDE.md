@@ -15,6 +15,7 @@ A photo library for iPhone, iPad and Mac. The library is in the app, encrypted, 
 - **`Kit/`** is a Swift package with everything below the screens:
   - `GalleryModel`: value types and the `Library` protocol, which the screens use. Foundation only.
   - `GalleryLibrary`: the library on SyncKit. Its documents are the truth, and the state for the screens is worked out from them.
+  - `GalleryFaces`: finds faces with two Core ML models. Its README names them and their licenses.
   - `GalleryPlaces`: names for places, from a list of towns in the app that `tools/towns.py` makes.
   - `GallerySample`: a library in memory with drawn photos and every kind of conflict.
 - **`site/`** is the website. A push to `main` that changes it publishes it. Read `site/README.md` first.

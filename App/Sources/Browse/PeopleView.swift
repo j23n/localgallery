@@ -6,14 +6,30 @@ struct PeopleView: View {
 
     var body: some View {
         let people = library.visiblePeople
+        let groups = library.state.faceGroups
+        let finding = library.state.faceFinding
         ScrollView {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 104), spacing: 12)], spacing: 12) {
+            if library.asksAboutFaces {
+                FindPeopleCard().padding([.horizontal, .top], 16).frame(maxWidth: .infinity, alignment: .leading)
+            }
+            if finding.isOn == true, finding.waiting > 0 {
+                Text("Still looking at \(Words.photos(finding.waiting))")
+                    .font(.callout)
+                    .foregroundStyle(Design.ink2)
+                    .padding([.horizontal, .top], 16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            if !groups.isEmpty {
+                // The largest groups first. Named ones make room for others.
+                grid { ForEach(groups.prefix(12)) { FaceGroupCard(group: $0) } }
+                Divider().padding(.horizontal, 16)
+            }
+            grid {
                 ForEach(people) { person in
                     NavigationLink(value: Route.person(person.id)) { PersonCard(person: person) }
                 }
             }
             .buttonStyle(.plain)
-            .padding(16)
             if !hidden.isEmpty {
                 Menu("\(hidden.count) hidden") {
                     ForEach(hidden) { person in
@@ -26,9 +42,15 @@ struct PeopleView: View {
         }
         .background(Design.background)
         .overlay {
-            if people.isEmpty { ContentUnavailableView("No people yet", systemImage: "person.crop.circle") }
+            if people.isEmpty, groups.isEmpty, !library.asksAboutFaces {
+                ContentUnavailableView("No people yet", systemImage: "person.crop.circle")
+            }
         }
         .navigationTitle("People")
+    }
+
+    private func grid(@ViewBuilder content: () -> some View) -> some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 104), spacing: 12)], spacing: 12) { content() }.padding(16)
     }
 
     private var hidden: [Person] { library.state.people.filter(\.isHidden).sorted { $0.name < $1.name } }
@@ -75,7 +97,7 @@ struct PersonPicture: View {
             .aspectRatio(1, contentMode: .fit)
             .overlay {
                 if let cover = photo ?? library.cover(of: person) {
-                    Portrait(photo: cover, person: person.id)
+                    Portrait(photo: cover, face: cover.faces.first { $0.person == person.id })
                 } else {
                     Design.grouped.overlay { Image(systemName: "person").foregroundStyle(Design.ink3) }
                 }
@@ -84,10 +106,10 @@ struct PersonPicture: View {
     }
 }
 
-/// The person's face, or the whole photo when no face of theirs is marked on it.
-private struct Portrait: View {
+/// A face, or the whole photo when none is marked on it.
+struct Portrait: View {
     let photo: Photo
-    let person: EntityID
+    let face: Face?
 
     var body: some View {
         if let (part, aspect) = part {
@@ -106,8 +128,7 @@ private struct Portrait: View {
     }
 
     private var part: (FaceArea, aspect: Double)? {
-        guard let frame = photo.frame, let face = photo.faces.first(where: { $0.person == person }),
-            let area = frame.shown(face.area)
+        guard let frame = photo.frame, let face, let area = frame.shown(face.area)
         else { return nil }
         return (area.portrait(aspect: frame.aspect), frame.aspect)
     }

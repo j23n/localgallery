@@ -35,6 +35,8 @@ final class LibraryModel {
     var renaming: Renaming?
     /// An album or a folder to make, while the person types its name.
     var making: NewAlbum?
+    /// Faces to name or check, while the person does it.
+    var asking: FaceQuestion?
     /// A change that can't be taken back, until the person says yes or no.
     var question: Question?
 
@@ -87,6 +89,8 @@ final class LibraryModel {
         let months: [PhotoMonth]
         /// Browsable photos of each person, newest first.
         let photosOfPerson: [EntityID: [Photo]]
+        /// Faces that the app gave each person's name, in the same order.
+        let guessesOfPerson: [EntityID: [FaceRef]]
 
         init(_ state: LibraryState) {
             self.state = state
@@ -97,10 +101,17 @@ final class LibraryModel {
             grid = state.photos.browsable
             months = grid.byMonth()
             var ofPerson: [EntityID: [Photo]] = [:]
+            var guesses: [EntityID: [FaceRef]] = [:]
             for photo in grid {
                 for person in photo.people { ofPerson[person, default: []].append(photo) }
+                for face in photo.faces where face.isGuess {
+                    if let person = face.person {
+                        guesses[person, default: []].append(FaceRef(photo: photo.id, face: face.id))
+                    }
+                }
             }
             photosOfPerson = ofPerson
+            guessesOfPerson = guesses
         }
     }
 
@@ -138,6 +149,11 @@ final class LibraryModel {
         return state.people.filter { !$0.isHidden && !$0.name.isEmpty && count($0) > 0 }.sorted {
             ($0.isFeatured ? 1 : 0, count($0), $1.name) > ($1.isFeatured ? 1 : 0, count($1), $0.name)
         }
+    }
+
+    /// Whether to ask if the app may look for faces.
+    var asksAboutFaces: Bool {
+        state.faceFinding.isPossible && state.faceFinding.isOn == nil && !index.grid.isEmpty
     }
 
     /// The album's cover, or its first photo. A folder shows the first cover in it.

@@ -19,6 +19,7 @@ let package = Package(
         .library(name: "GalleryPlaces", targets: ["GalleryPlaces"]),
         .library(name: "GallerySample", targets: ["GallerySample"]),
         .library(name: "GalleryLibrary", targets: ["GalleryLibrary"]),
+        .library(name: "GalleryFaces", targets: ["GalleryFaces"]),
     ],
     dependencies: [
         synckit,
@@ -43,6 +44,9 @@ let package = Package(
             ]
         ),
         .testTarget(name: "GalleryLibraryTests", dependencies: ["GalleryLibrary"]),
+        // Finds faces, with two Core ML models that the README names.
+        .target(name: "GalleryFaces", dependencies: ["GalleryModel", "GalleryLibrary"], resources: [.copy("Models")]),
+        .testTarget(name: "GalleryFacesTests", dependencies: ["GalleryFaces", "GalleryLibrary", "GalleryModel", "GallerySample"]),
         // A library in memory with drawn photos, to try the screens without a
         // real one.
         .target(name: "GallerySample", dependencies: ["GalleryModel"], resources: [.copy("Pictures")]),

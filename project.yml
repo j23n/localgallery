@@ -51,6 +51,8 @@ targets:
         product: GallerySample
       - package: Kit
         product: GalleryLibrary
+      - package: Kit
+        product: GalleryFaces
     settings:
       base:
         # Not the released app's, so both can be on one device.

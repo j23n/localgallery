@@ -17,8 +17,12 @@ struct CollectionsView: View {
                         }
                     }
                 }
-                if !library.visiblePeople.isEmpty {
+                if library.asksAboutFaces { FindPeopleCard().padding(.horizontal, 16) }
+                if !library.visiblePeople.isEmpty || !library.state.faceGroups.isEmpty {
                     row("People", link: .people) {
+                        ForEach(library.state.faceGroups.prefix(3)) { group in
+                            FaceGroupCard(group: group).frame(width: 124)
+                        }
                         ForEach(library.visiblePeople.prefix(12)) { person in
                             NavigationLink(value: Route.person(person.id)) { PersonCard(person: person) }
                                 .frame(width: 124)

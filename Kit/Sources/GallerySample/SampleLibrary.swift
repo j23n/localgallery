@@ -26,8 +26,12 @@ public actor SampleLibrary: Library {
     }
 
     /// - Parameter filled: With the drawn photos, or empty.
-    public init(filled: Bool, notices: [SyncNotice] = [], render: @escaping PictureRenderer) {
+    /// - Parameter findsFaces: Adds faces that wait for a name.
+    public init(
+        filled: Bool, notices: [SyncNotice] = [], findsFaces: Bool = false, render: @escaping PictureRenderer
+    ) {
         var content = filled ? SampleContent.drawn() : .empty()
+        if findsFaces { content.addFaces() }
         content.state.sync.notices = notices
         self.init(content: content, render: render)
     }
@@ -439,19 +443,24 @@ public struct SampleOpener: LibraryOpener {
     static let number = "482 913"
     private let startsFilled: Bool
     private let notices: [SyncNotice]
+    private let findsFaces: Bool
     private let render: PictureRenderer
 
     /// - Parameters:
     ///   - startsFilled: Skips the first launch and opens the filled library.
     ///   - notices: What sync has to say to the person.
-    public init(startsFilled: Bool, notices: [SyncNotice] = [], render: @escaping PictureRenderer) {
+    ///   - findsFaces: Has faces that wait for a name.
+    public init(
+        startsFilled: Bool, notices: [SyncNotice] = [], findsFaces: Bool = false, render: @escaping PictureRenderer
+    ) {
+        self.findsFaces = findsFaces
         self.notices = notices
         self.startsFilled = startsFilled
         self.render = render
     }
 
     public func open() async throws -> (any Library)? {
-        startsFilled ? SampleLibrary(filled: true, notices: notices, render: render) : nil
+        startsFilled ? SampleLibrary(filled: true, notices: notices, findsFaces: findsFaces, render: render) : nil
     }
 
     public func newRecoveryCode() async -> String { "SAMPLE-ONLY-NOT-A-REAL-CODE" }

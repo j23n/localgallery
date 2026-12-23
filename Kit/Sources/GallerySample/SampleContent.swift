@@ -15,7 +15,9 @@ struct SampleContent: Sendable {
     }
 
     static func empty() -> SampleContent {
-        SampleContent(state: LibraryState(devices: [thisDevice], sync: SyncStatus(phase: .off)))
+        var content = SampleContent(state: LibraryState(devices: [thisDevice], sync: SyncStatus(phase: .off)))
+        content.state.faceFinding.isPossible = true
+        return content
     }
 
     #if os(iOS)
@@ -34,6 +36,7 @@ struct SampleContent: Sendable {
         content.addAlbums()
         content.addEdits()
         content.addReviews()
+        content.state.faceFinding = FaceFinding(isOn: true, isPossible: true)
         content.state.devices = [
             thisDevice, otherDevice,
             Device(id: "pad", name: "iPad", kind: .pad, lastSeen: Date().addingTimeInterval(-86_400)),
@@ -135,6 +138,33 @@ struct SampleContent: Sendable {
                         id: "face", area: FaceArea(x: 0.3, y: 0.24, width: 0.4, height: 0.46),
                         person: Self.id("person", $0))
                 }))
+    }
+
+    /// Adds photos as if the app had found faces on them: more of Lena, whom it
+    /// knows, some that may be Mira, and a stranger.
+    mutating func addFaces() {
+        func more(of picture: String, _ count: Int, person: EntityID? = nil) -> [FaceRef] {
+            guard let first = state.photos.first(where: { $0.id == Self.id("photo", picture) }) else { return [] }
+            return (1...count).map { number in
+                let date = first.sortDate.addingTimeInterval(Double(number) * -90_000)
+                let photo = Photo(
+                    id: "\(first.id)-\(number)", name: "IMG_\(4821 - state.photos.count).JPG", width: first.width,
+                    height: first.height, camera: first.camera, originalBytes: first.originalBytes, added: date,
+                    taken: CaptureDate(date: date, offset: 7200), people: person.map { [$0] } ?? [],
+                    faces: first.faces.map { Face(id: $0.id, area: $0.area, person: person, isGuess: person != nil) })
+                pictures[photo.id] = .drawn(picture)
+                state.photos.append(photo)
+                return FaceRef(photo: photo.id, face: "face")
+            }
+        }
+        _ = more(of: "p1", 5, person: "person:lena")
+        let strangers = more(of: "p4", 7)
+        let mira = more(of: "p3", 4)
+        state.faceGroups = [
+            FaceGroup(id: strangers[0], faces: strangers),
+            FaceGroup(id: mira[0], faces: mira, likely: "person:mira"),
+        ]
+        state.photos.sort { ($0.sortDate, $0.id) > ($1.sortDate, $1.id) }
     }
 
     private mutating func addAlbums() {

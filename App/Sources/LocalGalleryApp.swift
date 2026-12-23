@@ -3,7 +3,15 @@ import SwiftUI
 
 @main
 struct LocalGalleryApp: App {
-    @State private var app = AppModel(opener: Libraries.opener())
+    /// The delegate needs it before there's a window.
+    static let model = AppModel(opener: Libraries.opener())
+
+    #if os(macOS)
+        @NSApplicationDelegateAdaptor private var delegate: AppDelegate
+    #else
+        @UIApplicationDelegateAdaptor private var delegate: AppDelegate
+    #endif
+    @State private var app = model
 
     var body: some Scene {
         WindowGroup {

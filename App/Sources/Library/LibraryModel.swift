@@ -159,6 +159,11 @@ final class LibraryModel {
         }
     }
 
+    /// Puts the library into iCloud again, after a `SyncStatus.Question`.
+    func startAgain() async {
+        do { try await library.startAgain() } catch { failure = error.localizedDescription }
+    }
+
     func importFiles(_ urls: [URL]) async {
         guard importing == nil, !urls.isEmpty else { return }
         importing = ImportProgress(done: 0, total: urls.count)

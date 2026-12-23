@@ -46,6 +46,13 @@ final class AppModel {
         }
     }
 
+    /// Syncs when iCloud says that there's something new, or the app comes back.
+    /// What goes wrong is in the library's state.
+    func sync() async {
+        await start()
+        try? await library?.library.sync()
+    }
+
     func show(_ library: any Library) { phase = .open(LibraryModel(library)) }
 
     func openSample() async {

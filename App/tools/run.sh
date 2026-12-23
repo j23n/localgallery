@@ -24,7 +24,7 @@ build() {
     mkdir -p build
     echo "Building. The first time takes a few minutes."
     if ! xcodebuild build -project LocalGallery.xcodeproj -scheme LocalGallery -destination "$1" \
-        -derivedDataPath build/DerivedData >build/run.log 2>&1; then
+        -derivedDataPath build/DerivedData DEVELOPMENT_TEAM= >build/run.log 2>&1; then
         grep "error:" build/run.log | sort -u | head -20 || true
         echo "It didn't build. The whole log is in App/build/run.log." >&2
         exit 1

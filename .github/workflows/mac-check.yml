@@ -1,4 +1,5 @@
-# Temporary: finds a way to write the sidebar's tabs that Xcode 26 compiles.
+# Temporary: compiles the new app on other Mac runners than the App workflow,
+# while xcode-27 and macos-26 have none free. Remove it before merging.
 name: Mac check
 
 on:
@@ -14,7 +15,7 @@ concurrency:
 
 defaults:
   run:
-    shell: bash --noprofile --norc -uo pipefail {0}
+    shell: bash --noprofile --norc -euo pipefail {0}
 
 jobs:
   check:
@@ -24,18 +25,59 @@ jobs:
         runner: [macos-15, macos-26-intel]
     name: ${{ matrix.runner }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 15
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
-      - name: Try each
+
+      - name: Pick the newest Xcode 26
         run: |
-          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
-          xcrun swiftc --version
-          for file in App/variants/*.swift; do
-            if xcrun swiftc -typecheck -swift-version 6 -target "$(uname -m)-apple-macos26.0" "$file" >out.txt 2>&1; then
-              echo "RESULT ok $file"
-            else
-              echo "RESULT failed $file"
-              grep -E "error:|Assertion|^[0-9]+\.|Signal|swift::" out.txt | cut -c1-200 | head -14
-            fi
-          done
+          ls -d /Applications/Xcode*
+          app=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+          sudo xcode-select -s "$app"
+          xcodebuild -version
+          sw_vers
+
+      - name: Generate the project
+        run: |
+          /bin/bash scripts/install_xcodegen.sh
+          cd App
+          "$HOME/.local/bin/xcodegen"
+
+      # macOS 15 can build for macOS 26 but not run it.
+      - name: Build the package and its tests
+        run: swift build --build-tests --package-path Kit
+
+      - name: Test the package
+        if: ${{ !cancelled() && matrix.runner != 'macos-15' }}
+        run: swift test --package-path Kit
+
+      - name: Build for the Mac
+        if: ${{ !cancelled() && matrix.runner == 'macos-15' }}
+        run: |
+          cd App
+          xcodebuild build-for-testing -project LocalGallery.xcodeproj -scheme LocalGallery -destination "generic/platform=macOS" \
+            -derivedDataPath build/DerivedData SWIFT_COMPILATION_MODE=wholemodule >mac.log 2>&1 || {
+              grep "error:" mac.log | sort -u | head -100; grep -E "^[0-9]+\.[[:space:]]" mac.log | cut -c1-600 | sort -u | head -20
+              echo ---; tail -30 mac.log; exit 1; }
+          grep "warning:" mac.log | sort -u | head -40 || true
+
+      - name: Test on the Mac
+        if: ${{ !cancelled() && matrix.runner != 'macos-15' }}
+        run: /bin/bash App/tools/test.sh mac
+
+      - name: Test on the iPhone simulator
+        if: ${{ !cancelled() }}
+        run: /bin/bash App/tools/test.sh iphone
+
+      - name: Take screenshots
+        if: ${{ !cancelled() }}
+        run: /bin/bash App/tools/screenshots.sh
+
+      - name: Upload screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with:
+          name: screenshots-${{ matrix.runner }}
+          path: App/build/screenshots
+          if-no-files-found: warn
+          retention-days: 14

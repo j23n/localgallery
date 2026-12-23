@@ -65,7 +65,8 @@ struct LibraryView: View {
         .modifier(QuestionAlert())
     }
 
-    // In parts, because Xcode 26's compiler crashes on all tabs in one body.
+    // In parts, because Xcode 26's compiler crashes on one list of tabs inside
+    // another.
     @TabContentBuilder<Section> private var sidebarTabs: some TabContent<Section> {
         Tab("People", systemImage: "person.crop.circle", value: Section.people) {
             Screens { PeopleView() }
@@ -83,12 +84,14 @@ struct LibraryView: View {
     }
 
     @TabContentBuilder<Section> private var albumTabs: some TabContent<Section> {
-        ForEach(groups) { group in
-            TabSection(group.title) {
-                ForEach(group.albums) { album in
-                    Tab(album.name, systemImage: "photo.stack", value: Section.album(album.id)) {
-                        Screens { AlbumView(id: album.id) }
-                    }
+        ForEach(groups) { group in tabs(of: group) }
+    }
+
+    @TabContentBuilder<Section> private func tabs(of group: Group) -> some TabContent<Section> {
+        TabSection(group.title) {
+            ForEach(group.albums) { album in
+                Tab(album.name, systemImage: "photo.stack", value: Section.album(album.id)) {
+                    Screens { AlbumView(id: album.id) }
                 }
             }
         }

@@ -50,14 +50,22 @@ struct ExportBanner: View {
                 Text("Exporting \(progress.done) of \(progress.total)")
                     .font(.callout.weight(.medium))
                     .monospacedDigit()
-                Button("Stop", systemImage: "xmark") { library.stopExporting() }
-                    .labelStyle(.iconOnly)
-                    .buttonStyle(.plain)
-                    .foregroundStyle(Design.accentText)
-                    .help("Stop")
+                Button {
+                    library.stopExporting()
+                } label: {
+                    // The frame is in the label, so all of it can be clicked.
+                    Label("Stop", systemImage: "xmark")
+                        .labelStyle(.iconOnly)
+                        .frame(width: 32, height: 32)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(Design.accentText)
+                .help("Stop")
             }
-            .padding(.horizontal, 18)
-            .padding(.vertical, 12)
+            .padding(.leading, 18)
+            .padding(.trailing, 8)
+            .padding(.vertical, 5)
             .glassEffect()
         }
     }

@@ -75,24 +75,28 @@ private struct Selecting: ViewModifier {
     }
 
     private var export: some View {
-        Menu("Export", systemImage: "square.and.arrow.up") {
+        Menu {
             ShareLink(
                 "Share…",
                 items: ids.compactMap { library.index.photos[$0] }.map {
                     SharedPhoto(photo: $0, library: library.library)
                 }
-            ) { SharePreview($0.photo.name) }
+            ) { $0.preview }
             Button("Export to a Folder…", systemImage: "folder") {
                 library.toExport = .photos(ids)
                 selection = nil
             }
             .disabled(library.exporting != nil)
+        } label: {
+            // The frame is in the label, so all of it opens the menu.
+            Label("Export", systemImage: "square.and.arrow.up")
+                .labelStyle(.iconOnly)
+                .frame(minWidth: 32, minHeight: 32)
+                .contentShape(.rect)
         }
         .menuIndicator(.hidden)
-        .labelStyle(.iconOnly)
         .buttonStyle(.plain)
         .foregroundStyle(Design.accentText)
-        .frame(minWidth: 32, minHeight: 32)
         .fixedSize()
         .help("Export")
         .disabled(ids.isEmpty)

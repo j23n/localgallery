@@ -1,6 +1,7 @@
 import CoreTransferable
 import Foundation
 import GalleryModel
+import SwiftUI
 import UniformTypeIdentifiers
 
 /// What other apps get when a photo is shared: the original file, or a JPEG
@@ -10,7 +11,16 @@ struct SharedPhoto: Transferable {
     let library: any Library
 
     static var transferRepresentation: some TransferRepresentation {
-        FileRepresentation(exportedContentType: .item) { SentTransferredFile(try await $0.file()) }
+        // Not just `.item`, or the Mac doesn't offer to add them to Photos.
+        FileRepresentation(exportedContentType: .image) { SentTransferredFile(try await $0.file()) }
+            .exportingCondition { $0.photo.kind == .image }
+        FileRepresentation(exportedContentType: .movie) { SentTransferredFile(try await $0.file()) }
+            .exportingCondition { $0.photo.kind == .video }
+    }
+
+    /// Without a picture, the Mac calls several photos "Plain Text".
+    var preview: SharePreview<SharedThumb, Never> {
+        SharePreview(photo.name, image: SharedThumb(photo: photo, library: library))
     }
 
     func file() async throws -> URL {
@@ -30,5 +40,17 @@ struct SharedPhoto: Transferable {
         let file = folder.appending(path: "\(name) edited.jpg")
         try data.write(to: file)
         return file
+    }
+}
+
+/// The small picture of a photo in the share sheet.
+struct SharedThumb: Transferable {
+    let photo: Photo
+    let library: any Library
+
+    static var transferRepresentation: some TransferRepresentation {
+        DataRepresentation(exportedContentType: .jpeg) {
+            try await $0.library.picture(of: $0.photo.id, edit: $0.photo.shownEdit, size: .thumb)
+        }
     }
 }

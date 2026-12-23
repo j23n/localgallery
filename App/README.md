@@ -61,7 +61,7 @@ Then see that:
 
 - A favorite on one device shows on the other within a few seconds while both are open, or within a minute if the push is lost.
 - Two edits of one photo, made with both devices in airplane mode, become a question on both.
-- An original that's only in iCloud opens on the iPhone.
+- An original that's only in iCloud comes to the iPhone when you zoom into the photo, and the photo gets sharper.
 - After you delete the app's data in the iPhone's iCloud settings, both devices ask before they upload it again.
 
 An app from Xcode uses the container's development environment. Apps from TestFlight and the App Store use another one, which is empty at first and needs the schema: deploy it in the [CloudKit Console](https://icloud.developer.apple.com) before the first TestFlight build.
@@ -72,7 +72,7 @@ An app from Xcode uses the container's development environment. Apps from TestFl
 
 An iPhone or iPad goes on with an upload after you leave the app: for some seconds to send your last change, after an import or *Sync Now* until it's done, and at times while it charges and you don't use it. The system shows the upload after an import and lets you stop it. It can end any of these early; then the upload goes on later where it stopped. If you swipe the app away in the app switcher, it uploads nothing until you open it again. A Mac uploads while the app is running, also without a window, and doesn't go to sleep by itself meanwhile.
 
-Thumbnails are on every device. Whether all originals are too is a switch in *Sync and Devices*, which is on for a Mac at first. While it's off, the button below it deletes the originals here that are in iCloud. When less than 5 GB are free, the app does that by itself, for the oldest photos first, and after the originals the larger previews. What's deleted here comes back when it's opened. If you turn the switch off on all your devices, the only copy of an original may be the one in iCloud.
+Thumbnails are on every device. Whether all originals are too is a switch in *Sync and Devices*, which is on for a Mac at first. While it's off, the button below it deletes the originals here that are in iCloud. When less than 5 GB are free, the app does that by itself, for the oldest photos first, and after the originals the larger previews. An original comes back when you zoom into the photo, edit, share or export it, or play a video. If you turn the switch off on all your devices, the only copy of an original may be the one in iCloud.
 
 ## Work on it
 

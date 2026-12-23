@@ -31,7 +31,10 @@ private struct Selecting: ViewModifier {
             .sheet(isPresented: $isPickingAlbum) {
                 AlbumPicker { album in finish(.addToAlbum(album, ids)) }
             }
-            .confirmationDialog("Erase \(Words.photos(ids.count)) from all your devices?", isPresented: $isErasing) {
+            .confirmationDialog(
+                "Erase \(Words.photos(ids.count)) from all your devices?", isPresented: $isErasing,
+                titleVisibility: .visible
+            ) {
                 Button("Erase", role: .destructive) { finish(.erase(ids)) }
             } message: {
                 Text("This can’t be undone.")

@@ -82,7 +82,11 @@ public actor SampleLibrary: Library {
         let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let url = folder.appending(path: entry.name)
-        try data(of: photo).write(to: url)
+        var data = try data(of: photo)
+        if let shown = entry.shown, shown.steps == nil {
+            data = try await render(data, finished[shown.id] ?? EditSteps(), max(entry.width, entry.height))
+        }
+        try data.write(to: url)
         return url
     }
 

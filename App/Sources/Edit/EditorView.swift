@@ -185,7 +185,7 @@ struct EditorView: View {
         }
     }
 
-    private func light(_ path: WritableKeyPath<EditSteps.Light, Double>) -> Binding<Double> {
+    private func light(_ path: WritableKeyPath<EditSteps.Light, Double> & Sendable) -> Binding<Double> {
         Binding {
             (editor.steps.light ?? .init())[keyPath: path]
         } set: { value in
@@ -195,7 +195,7 @@ struct EditorView: View {
         }
     }
 
-    private func color(_ path: WritableKeyPath<EditSteps.Color, Double>) -> Binding<Double> {
+    private func color(_ path: WritableKeyPath<EditSteps.Color, Double> & Sendable) -> Binding<Double> {
         Binding {
             (editor.steps.color ?? .init())[keyPath: path]
         } set: { value in

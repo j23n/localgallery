@@ -41,13 +41,13 @@ struct CollectionsView: View {
         }
         .background(Design.background)
         .navigationTitle("Collections")
-        .toolbar {
-            #if os(iOS)
+        #if os(iOS)
+            .toolbar {
                 ToolbarItem {
                     Button("Sync and Devices", systemImage: "gearshape") { showsSync = true }
                 }
-            #endif
-        }
+            }
+        #endif
         .sheet(isPresented: $showsSync) {
             NavigationStack {
                 SyncView()

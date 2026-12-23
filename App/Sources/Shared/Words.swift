@@ -29,7 +29,8 @@ enum Words {
     }
 
     static func sync(_ sync: SyncStatus) -> String {
-        switch sync.phase {
+        if sync.isPaused { return "Sync is waiting for you" }
+        return switch sync.phase {
         case .off: "Only on this device"
         case .syncing: "Syncing"
         case .failed: "Not synced"
@@ -37,8 +38,9 @@ enum Words {
         }
     }
 
-    static func symbol(_ phase: SyncStatus.Phase) -> String {
-        switch phase {
+    static func symbol(_ sync: SyncStatus) -> String {
+        if sync.needsPerson { return "exclamationmark.icloud" }
+        return switch sync.phase {
         case .off, .idle: "checkmark"
         case .syncing: "arrow.triangle.2.circlepath"
         case .failed: "exclamationmark.triangle"

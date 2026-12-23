@@ -34,10 +34,14 @@ public actor SyncedLibrary: Library {
     /// The code that this device shows, and when it began to.
     var offer: (code: SyncKit.PairingCode, at: Date)?
     var requests: [String: SyncKit.JoinRequest] = [:]
+    var noticed: Noticed
+    /// Another vault in the same store, which the last sync found.
+    var otherVault: String?
 
     init(engine: SyncEngine, configuration: LibraryConfiguration) async throws {
         self.engine = engine
         self.configuration = configuration
+        noticed = Noticed(of: configuration.folder)
         temporary = FileManager.default.temporaryDirectory.appendingPathComponent("LocalGallery-" + UUID().uuidString)
         try await load()
     }
@@ -47,11 +51,20 @@ public actor SyncedLibrary: Library {
     public nonisolated func updates() -> AsyncStream<LibraryState> { broadcast.stream() }
 
     /// Reads every document. What other devices changed before is in there.
-    private func load() async throws {
+    func load() async throws {
         let report = try await engine.unhandledChanges()
-        for id in try await engine.entities() { try await read(id) }
-        if !report.changed.isEmpty { try await engine.handled(report) }
+        let known = (Array(catalog.photos.keys) + catalog.albums.keys + catalog.people.keys).compactMap { DocumentID($0) }
+        for id in try await Set(engine.entities()).union(known) { try await read(id) }
+        try await handled(report)
         await publish()
+    }
+
+    /// Everything but the new recovery code, which the person hears of first.
+    private func handled(_ report: SyncReport) async throws {
+        guard !report.changed.isEmpty else { return }
+        var report = report
+        report.recoveryCodeChanged = false
+        try await engine.handled(report)
     }
 
     private func read(_ id: DocumentID) async throws {
@@ -89,8 +102,7 @@ public actor SyncedLibrary: Library {
     func publish() async {
         var devices: [Device] = []
         for device in await engine.devices() {
-            devices.append(Device(id: device.id, name: device.name, kind: Self.kind(device.kind), isThisDevice: device.isThisDevice,
-                                  lastSeen: device.lastSynced, isQuiet: quiet.contains(device.id)))
+            devices.append(Self.device(device, isQuiet: quiet.contains(device.id)))
         }
         await learnNames()
         var state = catalog.state(author: author)
@@ -113,12 +125,22 @@ public actor SyncedLibrary: Library {
             note(entry.comeback?.change)
         }
         for entry in catalog.people.values { entry.contest?.writers.values.forEach(note) }
-        for id in unknown { if let writer = await engine.writer(id) { names[id] = (writer.name, Self.kind(writer.kind)) } }
+        for id in unknown { _ = await name(of: id) }
+    }
+
+    /// The name of a device that is or was in the library.
+    func name(of device: String) async -> String? {
+        if names[device] == nil, let writer = await engine.writer(device) { names[device] = (writer.name, Self.kind(writer.kind)) }
+        return names[device]?.name
     }
 
     private func author(_ writer: Writer) -> Author {
         let known = writer.device.flatMap { names[$0] }
         return Author(device: known?.name ?? "Another device", deviceKind: known?.kind ?? .mac, date: writer.date)
+    }
+
+    static func device(_ device: SyncDevice, isQuiet: Bool = false) -> Device {
+        Device(id: device.id, name: device.name, kind: kind(device.kind), isThisDevice: device.isThisDevice, lastSeen: device.lastSynced, isQuiet: isQuiet)
     }
 
     static func kind(_ text: String) -> Device.Kind { text == "iphone" ? .phone : text == "ipad" ? .pad : .mac }
@@ -240,6 +262,12 @@ public actor SyncedLibrary: Library {
 
     /// Stops syncing and lets go of the folder.
     public func close() async {
+        await stop()
+        await engine.close()
+    }
+
+    /// Stops syncing. Another library goes on with the engine.
+    func stop() async {
         loop?.cancel()
         sleeper?.cancel()
         await loop?.value
@@ -247,7 +275,6 @@ public actor SyncedLibrary: Library {
         await uploads.stop()
         await downloads.stop()
         try? FileManager.default.removeItem(at: temporary)
-        await engine.close()
     }
 
     /// Syncs, then waits until the files have gone up and come down.
@@ -269,7 +296,8 @@ public actor SyncedLibrary: Library {
             try await take(report)
             try await eraseOld()
             await subscribe()
-            syncFailure = Self.trouble(report)
+            await note(report)
+            syncFailure = nil
             status.question = nil
             status.lastSync = await engine.lastSynced
             await noteUploads()
@@ -281,6 +309,7 @@ public actor SyncedLibrary: Library {
             if let report = try? await engine.unhandledChanges() { try? await take(report) }
             syncFailure = Self.sentence(error)
             status.question = Self.question(error)
+            if case SyncError.removed = error { status.notices = [.removed] }
             await showPhase()
             throw LibraryError.failed(Self.sentence(error))
         }
@@ -316,7 +345,7 @@ public actor SyncedLibrary: Library {
         quiet = report.quietDevices
         guard !report.changed.isEmpty else { return }
         try await refresh(report.changed)
-        try await engine.handled(report)
+        try await handled(report)
     }
 
     /// Erases photos that were in Recently Deleted for 30 days.
@@ -326,32 +355,6 @@ public actor SyncedLibrary: Library {
         guard !old.isEmpty else { return }
         try await engine.edit([], deleting: old)
         try await refresh(old)
-    }
-
-    /// What the person has to know after a sync that worked.
-    private static func trouble(_ report: SyncReport) -> String? {
-        if report.needsNewerApp { return "Another device uses a newer version of LocalGallery. Update this one." }
-        if report.isLeftOut { return "This device isn’t in the library’s list of devices. Add it again from another one." }
-        if !report.heldFor.isEmpty { return "A device that was removed is back in the list. Remove it, or this device stops sending changes." }
-        if report.isKeyringDisputed { return "Two devices removed each other. Remove the one you lost." }
-        return nil
-    }
-
-    static func sentence(_ error: any Error) -> String {
-        switch error {
-        case SyncError.removed: "This device was removed from the library on another device."
-        case SyncError.alreadySetUp: "There’s already a library here. Join it from this device instead."
-        case SyncError.needsNewerApp: "Another device uses a newer version of LocalGallery. Update this one."
-        case SyncError.contentLost: "The content of a photo on this device is damaged."
-        case SyncError.inUse: "LocalGallery already has this library open."
-        case SyncError.unreadableCopy: "The library on this device can’t be opened, because its key is missing."
-        case is CloudDataCleared: "LocalGallery’s data was deleted in iCloud. Your photos are still on this device."
-        case is CloudAccountChanged: "Another iCloud account is signed in on this device. Your library isn’t synced with it."
-        case ObjectStoreError.unavailable(TestStore.offline): "Offline"
-        case ObjectStoreError.unavailable(let reason): "The other devices can’t be reached: \(reason)"
-        case let error as LibraryError: error.errorDescription ?? "Something went wrong."
-        default: "Something went wrong: \(error)"
-        }
     }
 
     // MARK: Devices
@@ -398,7 +401,11 @@ public actor SyncedLibrary: Library {
     }
 
     public func removeDevice(_ id: String) async throws {
-        do { try await take(engine.remove(id)) } catch { throw LibraryError.failed(Self.sentence(error)) }
+        do {
+            let report = try await engine.remove(id)
+            try await take(report)
+            await note(report)
+        } catch { throw LibraryError.failed(Self.sentence(error)) }
         await publish()
         wake()
     }

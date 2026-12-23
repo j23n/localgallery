@@ -185,6 +185,13 @@ final class LibraryModel {
         do { try await library.startAgain() } catch { failure = error.localizedDescription }
     }
 
+    /// Does something about a `SyncNotice`.
+    func settle(_ work: @escaping @Sendable (any Library) async throws -> Void) {
+        Task {
+            do { try await work(library) } catch { failure = error.localizedDescription }
+        }
+    }
+
     /// Copies photos into a folder that the person picked.
     func export(_ selection: ExportSelection, to folder: URL) {
         guard exporting == nil else { return }

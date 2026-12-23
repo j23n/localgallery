@@ -29,12 +29,14 @@ struct SyncView: View {
     @State private var removing: Device?
     @State private var toExport: ExportSelection?
     @State private var isChangingCode = Launch.changesCode
+    @State private var notice: NoticeSections.Sheet?
     @State private var showsLicenses = false
     @State private var isConnected = Libraries.connection.isOn
 
     var body: some View {
         Form {
             CloudSection()
+            NoticeSections(sheet: $notice, isAdding: $isAdding, removing: $removing)
             Section("Library") {
                 LabeledContent {
                     if case .syncing = sync.phase {
@@ -137,6 +139,18 @@ struct SyncView: View {
         .sheet(isPresented: $isAdding) { AddDeviceView() }
         .sheet(isPresented: $isChangingCode) { RecoveryCodeView() }
         .sheet(isPresented: $showsLicenses) { LicensesView() }
+        .sheet(item: $notice) { sheet in
+            switch sheet {
+            case .join:
+                JoinView { notice = nil }.overSettings("Join a Library") { notice = nil }
+            case .settle:
+                RecoverView(action: "Settle It") { code, list, acceptingLosses in
+                    try await library.library.settleDevices(code: code, list: list, acceptingLosses: acceptingLosses)
+                    notice = nil
+                }
+                .overSettings("Recovery Code") { notice = nil }
+            }
+        }
         .exportPicker($toExport) {
             #if os(iOS)
                 // The library shows how far it is.
@@ -171,7 +185,8 @@ struct SyncView: View {
     private var sync: SyncStatus { library.state.sync }
 
     private var status: String {
-        switch sync.phase {
+        if sync.isPaused { return "Waiting for you" }
+        return switch sync.phase {
         case .off: "Only on this device"
         case .idle: "Up to date"
         case .syncing: "Syncing"
@@ -294,6 +309,7 @@ extension View {
 
 private struct SyncButton: ViewModifier {
     let isShown: Bool
+    @Environment(LibraryModel.self) private var library
     @State private var showsSync = false
 
     func body(content: Content) -> some View {
@@ -302,7 +318,12 @@ private struct SyncButton: ViewModifier {
                 .toolbar {
                     if isShown {
                         ToolbarItem {
-                            Button("Sync and Devices", systemImage: "gearshape") { showsSync = true }
+                            let needsPerson = library.state.sync.needsPerson
+                            Button(
+                                "Sync and Devices", systemImage: needsPerson ? "exclamationmark.icloud" : "gearshape"
+                            ) {
+                                showsSync = true
+                            }
                         }
                     }
                 }

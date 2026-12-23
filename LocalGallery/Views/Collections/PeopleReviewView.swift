@@ -54,39 +54,73 @@ struct PeopleReviewView: View {
         selection.count >= 2 && !isSaving && !store.faces.isCoreBusy
     }
 
+    // The screen is split into `body`, `screen` and `groups` because the type
+    // checker gives up on all of it as one expression.
     var body: some View {
-        ScrollView {
-            let clusters = clusters
-            let suggestions = suggestions
-            if clusters.isEmpty && suggestions.isEmpty {
-                emptyState
-            } else {
-                VStack(alignment: .leading, spacing: 16) {
-                    if !suggestions.isEmpty {
-                        sectionHeader("Suggested Merges")
-                        VStack(spacing: 0) {
-                            ForEach(suggestions) { group in
-                                NavigationLink(value: CollectionsRoute.mergeProposal(group.clusterIDs)) {
-                                    MergeSuggestionRow(group: group)
-                                }
-                                .buttonStyle(.plain)
-                                .disabled(isSelecting)
-                                Divider()
-                            }
-                        }
-                    }
-
-                    if !clusters.isEmpty {
-                        if !suggestions.isEmpty { sectionHeader("New Groups") }
-                        LazyVGrid(columns: columns, spacing: 12) {
-                            ForEach(clusters) { cluster in
-                                clusterCell(cluster)
-                            }
-                        }
+        screen
+            .alert(
+                pendingMerge?.buttonLabel ?? pendingNaming?.buttonTitle ?? "Merge",
+                isPresented: Binding(
+                    get: { pendingMerge != nil || pendingNaming != nil },
+                    set: { if !$0 { pendingMerge = nil; pendingNaming = nil } }
+                )
+            ) {
+                Button("Cancel", role: .cancel) {
+                    pendingMerge = nil
+                    pendingNaming = nil
+                }
+                Button("Merge") {
+                    if let naming = pendingNaming {
+                        pendingNaming = nil
+                        perform(naming)
+                    } else if let plan = pendingMerge {
+                        pendingMerge = nil
+                        merge(plan)
                     }
                 }
-                .padding(12)
+            } message: {
+                if let naming = pendingNaming {
+                    Text(naming.confirmation)
+                } else if let plan = pendingMerge {
+                    Text(plan.confirmation)
+                }
             }
+            .alert("Ignore groups?", isPresented: Binding(
+                get: { pendingIgnoreCount > 0 },
+                set: { if !$0 { pendingIgnoreCount = 0 } }
+            )) {
+                Button("Cancel", role: .cancel) { pendingIgnoreCount = 0 }
+                Button("Ignore", role: .destructive) { ignoreSelected() }
+            } message: {
+                Text(ignoreMessage)
+            }
+            .alert("Not a face?", isPresented: Binding(
+                get: { pendingRejectCount > 0 },
+                set: { if !$0 { pendingRejectCount = 0 } }
+            )) {
+                Button("Cancel", role: .cancel) { pendingRejectCount = 0 }
+                Button("Not a Face", role: .destructive) { rejectSelected() }
+            } message: {
+                Text(rejectMessage)
+            }
+            .refreshable { await store.faces.refreshClusters() }
+            .task {
+                // The list can be stale: a scan may have run, or a re-cluster may
+                // have rebuilt the partition, since this screen was last on top.
+                await store.faces.refreshClusters()
+            }
+            .onChange(of: clusters.map(\.id)) { _, remaining in
+                selection = selection.intersection(remaining)
+                if remaining.isEmpty {
+                    isSelecting = false
+                }
+            }
+    }
+
+    /// The list with its bars and the name sheet, without the alerts.
+    private var screen: some View {
+        ScrollView {
+            groups
         }
         .background(Design.bg)
         .navigationTitle("New People")
@@ -117,62 +151,40 @@ struct PeopleReviewView: View {
                 applyName(name)
             }
         }
-        .alert(
-            pendingMerge?.buttonLabel ?? pendingNaming?.buttonTitle ?? "Merge",
-            isPresented: Binding(
-                get: { pendingMerge != nil || pendingNaming != nil },
-                set: { if !$0 { pendingMerge = nil; pendingNaming = nil } }
-            )
-        ) {
-            Button("Cancel", role: .cancel) {
-                pendingMerge = nil
-                pendingNaming = nil
-            }
-            Button("Merge") {
-                if let naming = pendingNaming {
-                    pendingNaming = nil
-                    perform(naming)
-                } else if let plan = pendingMerge {
-                    pendingMerge = nil
-                    merge(plan)
+    }
+
+    @ViewBuilder
+    private var groups: some View {
+        let clusters = self.clusters
+        let suggestions = self.suggestions
+        if clusters.isEmpty && suggestions.isEmpty {
+            emptyState
+        } else {
+            VStack(alignment: .leading, spacing: 16) {
+                if !suggestions.isEmpty {
+                    sectionHeader("Suggested Merges")
+                    VStack(spacing: 0) {
+                        ForEach(suggestions) { group in
+                            NavigationLink(value: CollectionsRoute.mergeProposal(group.clusterIDs)) {
+                                MergeSuggestionRow(group: group)
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(isSelecting)
+                            Divider()
+                        }
+                    }
+                }
+
+                if !clusters.isEmpty {
+                    if !suggestions.isEmpty { sectionHeader("New Groups") }
+                    LazyVGrid(columns: columns, spacing: 12) {
+                        ForEach(clusters) { cluster in
+                            clusterCell(cluster)
+                        }
+                    }
                 }
             }
-        } message: {
-            if let naming = pendingNaming {
-                Text(naming.confirmation)
-            } else if let plan = pendingMerge {
-                Text(plan.confirmation)
-            }
-        }
-        .alert("Ignore groups?", isPresented: Binding(
-            get: { pendingIgnoreCount > 0 },
-            set: { if !$0 { pendingIgnoreCount = 0 } }
-        )) {
-            Button("Cancel", role: .cancel) { pendingIgnoreCount = 0 }
-            Button("Ignore", role: .destructive) { ignoreSelected() }
-        } message: {
-            Text(ignoreMessage)
-        }
-        .alert("Not a face?", isPresented: Binding(
-            get: { pendingRejectCount > 0 },
-            set: { if !$0 { pendingRejectCount = 0 } }
-        )) {
-            Button("Cancel", role: .cancel) { pendingRejectCount = 0 }
-            Button("Not a Face", role: .destructive) { rejectSelected() }
-        } message: {
-            Text(rejectMessage)
-        }
-        .refreshable { await store.faces.refreshClusters() }
-        .task {
-            // The list can be stale: a scan may have run, or a re-cluster may
-            // have rebuilt the partition, since this screen was last on top.
-            await store.faces.refreshClusters()
-        }
-        .onChange(of: clusters.map(\.id)) { _, remaining in
-            selection = selection.intersection(remaining)
-            if remaining.isEmpty {
-                isSelecting = false
-            }
+            .padding(12)
         }
     }
 

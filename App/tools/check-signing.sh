@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Checks what App/Signing/Signing.xcconfig makes of a team, and of none. Run
-# `xcodegen` in the repository's folder first.
+# `make project` first.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 

@@ -110,17 +110,21 @@ struct FacesSheet: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    Text("If one of them is somebody else, \(Self.verb) it to take it out.").foregroundStyle(
-                        Design.ink2)
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 72), spacing: 8)], spacing: 8) {
-                        ForEach(question.faces, id: \.self) { face in button(face) }
+            ScrollViewReader { scroll in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 16) {
+                        Text(
+                            "If \(isOne ? "it’s" : "one of them is") somebody else, \(Self.verb) it to take it out."
+                        )
+                        .foregroundStyle(Design.ink2)
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 72), spacing: 8)], spacing: 8) {
+                            ForEach(question.faces, id: \.self) { face in button(face) }
+                        }
+                        answers(scroll)
                     }
-                    answers
+                    .padding(16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .padding(16)
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .background(Design.background)
             .navigationTitle(title)
@@ -156,7 +160,7 @@ struct FacesSheet: View {
         .accessibilityAddTraits(isIn ? .isSelected : [])
     }
 
-    @ViewBuilder private var answers: some View {
+    @ViewBuilder private func answers(_ scroll: ScrollViewProxy) -> some View {
         switch question.kind {
         case .who(let likely):
             if let person = likely.flatMap({ library.index.people[$0] }) {
@@ -165,9 +169,12 @@ struct FacesSheet: View {
                     .disabled(picked.isEmpty)
             }
             VStack(alignment: .leading, spacing: 12) {
-                PersonField(prompt: "Name", isOpen: true, takesKeyboard: false, pick: name)
-                    .textFieldStyle(.roundedBorder)
+                PersonField(
+                    prompt: "Name", isOpen: true, takesKeyboard: false, starts: { show(Self.field, scroll) }, pick: name
+                )
+                .textFieldStyle(.roundedBorder)
             }
+            .id(Self.field)
             .disabled(picked.isEmpty)
             Button("I Don’t Know Them") {
                 library.send(.removeFaces(picked))
@@ -176,19 +183,35 @@ struct FacesSheet: View {
             .buttonStyle(SecondButtonStyle())
             .disabled(picked.isEmpty)
         case .check(let person):
-            Button(without.isEmpty ? "They’re All \(title(of: person))" : "The Rest Is \(title(of: person))") {
-                confirm(person)
-            }
-            .buttonStyle(MainButtonStyle())
+            Button(answer(title(of: person))) { confirm(person) }.buttonStyle(MainButtonStyle())
         }
     }
+
+    private func answer(_ name: String) -> String {
+        if picked.isEmpty { return isOne ? "No, It Isn’t \(name)" : "None of Them Is \(name)" }
+        if !without.isEmpty { return "The Rest Is \(name)" }
+        return isOne ? "Yes, It’s \(name)" : "They’re All \(name)"
+    }
+
+    private static let field = "name"
+
+    /// Moves the name up once the keyboard is there, which would cover the
+    /// people below it.
+    private func show(_ part: String, _ scroll: ScrollViewProxy) {
+        Task {
+            try? await Task.sleep(for: .milliseconds(400))
+            withAnimation { scroll.scrollTo(part, anchor: .top) }
+        }
+    }
+
+    private var isOne: Bool { question.faces.count == 1 }
 
     private var picked: [FaceRef] { question.faces.filter { !without.contains($0) } }
 
     private var title: String {
         switch question.kind {
         case .who(let likely): likely.map { "Is it \(title(of: $0))?" } ?? "Who is this?"
-        case .check(let person): "Is it always \(title(of: person))?"
+        case .check(let person): "Is it \(isOne ? "" : "always ")\(title(of: person))?"
         }
     }
 

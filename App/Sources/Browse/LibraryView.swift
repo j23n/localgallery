@@ -281,7 +281,7 @@ private struct NewAlbumAlert: ViewModifier {
             },
             presenting: library.making
         ) { new in
-            TextField("Name", text: $name)
+            NameField(name: $name)
             Button("Cancel", role: .cancel) { name = "" }
             Button("Make") {
                 library.send(.makeAlbum(id: Album.newID(), name: title, kind: new.kind, parent: new.parent))
@@ -309,7 +309,7 @@ private struct RenameAlert: ViewModifier {
                 },
                 presenting: library.renaming
             ) { renaming in
-                TextField("Name", text: $name)
+                NameField(name: $name)
                 Button("Cancel", role: .cancel) {}
                 Button("Rename") {
                     let name = name.trimmingCharacters(in: .whitespaces)

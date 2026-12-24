@@ -151,7 +151,6 @@ struct AlbumPicker: View {
     let pick: (EntityID) -> Void
     @State private var isNaming = false
     @State private var name = ""
-    @FocusState private var isTyping: Bool
 
     var body: some View {
         NavigationStack {
@@ -171,10 +170,7 @@ struct AlbumPicker: View {
             .inlineTitle()
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
             .alert("New Album", isPresented: $isNaming) {
-                TextField("Name", text: $name)
-                    .focused($isTyping)
-                    // On a Mac, Cancel would have the keyboard.
-                    .onAppear { isTyping = true }
+                NameField(name: $name)
                 Button("Cancel", role: .cancel) {}
                 Button("Make Album") { make() }.disabled(title.isEmpty)
             }

@@ -38,15 +38,14 @@ final class TextFinder: FaceFinder, @unchecked Sendable {
     private let world: World
     init() throws { world = try World() }
 
-    private func opener(_ name: String, _ kind: Device.Kind, _ finder: TextFinder) -> SyncedLibraryOpener {
+    private func device(_ name: String, _ kind: Device.Kind, _ finder: TextFinder) -> LibraryConfiguration {
         var configuration = world.configuration(name, kind)
         configuration.faceFinder = finder
-        return SyncedLibraryOpener(configuration)
+        return configuration
     }
 
     private func first(_ finder: TextFinder = TextFinder()) async throws -> SyncedLibrary {
-        let opener = opener("Mac", .mac, finder)
-        return try await opener.startEmpty(savedCode: opener.newRecoveryCode()) as! SyncedLibrary
+        try await world.start(device("Mac", .mac, finder))
     }
 
     private func add(_ library: SyncedLibrary, _ texts: String...) async throws {
@@ -95,7 +94,7 @@ final class TextFinder: FaceFinder, @unchecked Sendable {
         #expect(new.faces.map(\.isGuess) == [true])
 
         // Another device comes to the same without looking at a photo.
-        let phone = try await world.join(opener("Phone", .phone, phoneFinder), "Phone", to: mac)
+        let phone = try await world.join(device("Phone", .phone, phoneFinder), to: mac)
         try await world.settle(mac, phone)
         await rest(phone)
         #expect(phoneFinder.count == 0)
@@ -133,7 +132,7 @@ final class TextFinder: FaceFinder, @unchecked Sendable {
         let faces = try #require(await mac.state().faceGroups.first?.faces)
         try await mac.perform(.nameFaces(Array(faces.prefix(2)), .new(id: Person.newID(), name: "Ada")))
         await rest(mac)
-        let phone = try await world.join(opener("Phone", .phone, TextFinder()), "Phone", to: mac)
+        let phone = try await world.join(device("Phone", .phone, TextFinder()), to: mac)
         try await world.settle(mac, phone)
         #expect(await phone.catalog.prints.count == 4)
         try await mac.perform(.setFindsFaces(false))
@@ -192,8 +191,8 @@ final class TextFinder: FaceFinder, @unchecked Sendable {
         let mac = try await world.first()
         for number in 1...3 { _ = try await mac.add(world.file("\(number).jpg", "photo ada:\(number)")) }
         try await mac.perform(.setFindsFaces(true))
-        let phone = try await world.join(opener("Phone", .phone, TextFinder()), "Phone", to: mac)
-        let pad = try await world.join(opener("iPad", .pad, TextFinder()), "iPad", to: mac)
+        let phone = try await world.join(device("Phone", .phone, TextFinder()), to: mac)
+        let pad = try await world.join(device("iPad", .pad, TextFinder()), to: mac)
         try await world.atOnce {
             try await world.settle(phone)
             await rest(phone)

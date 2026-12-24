@@ -41,10 +41,9 @@ public protocol Library: Sendable {
     /// when it's done; what's there stays when it's stopped before.
     func exportFiles(_ selection: ExportSelection, to folder: URL) -> AsyncThrowingStream<ExportProgress, any Error>
 
-    func sync() async throws
-    /// Goes on after a `SyncStatus.Question`: puts the library into the iCloud
-    /// account that's signed in now.
-    func startAgain() async throws
+    /// Sends the files that other devices don't have yet, and fetches those that
+    /// belong on this one. Returns when it's done, which can take hours.
+    func transfer() async throws
 
     // MARK: This device's space
 
@@ -53,120 +52,6 @@ public protocol Library: Sendable {
     /// Deletes the originals on this device that are in iCloud. They come back
     /// when they're opened. Returns how many bytes that freed.
     func freeUpSpace() async throws -> Int64
-
-    // MARK: Devices
-
-    /// A code to type or scan on a new device.
-    func pairingCode() async throws -> PairingCode
-    /// Waits until a device asks to join with the last code. Cancel the task to stop.
-    func joinRequest() async throws -> JoinRequest
-    /// Lets the device in, after the person compared the numbers.
-    func approve(_ request: JoinRequest) async throws
-    func decline(_ request: JoinRequest) async
-    func removeDevice(_ id: String) async throws
-    /// Lets a device stay that was removed and is back (`SyncNotice.held`).
-    func trustDevice(_ id: String) async throws
-    /// Ends `SyncNotice.disputed` for the devices in this device's list, after
-    /// the person added those again that they still have.
-    func keepThisList() async throws
-    /// Ends `SyncNotice.disputed` with the recovery code, for the devices in
-    /// this device's list. The parameters are those of
-    /// `LibraryOpener.recover(code:list:acceptingLosses:)`.
-    func settleDevices(code: String, list: DeviceList.ID?, acceptingLosses: Bool) async throws
-    /// Takes away a notice that the person has read.
-    func dismiss(_ notice: SyncNotice) async throws
-
-    // MARK: Recovery code
-
-    /// Throws `LibraryError.wrongCode` when it isn't this library's recovery code.
-    func checkRecoveryCode(_ code: String) async throws
-    /// Puts a code from `LibraryOpener.newRecoveryCode()` in the place of the
-    /// current one, once the person has saved it. When it throws, the new code
-    /// may count all the same: the person keeps both and tries again with the
-    /// same two.
-    func changeRecoveryCode(from current: String, to new: String) async throws
-}
-
-extension Library {
-    public func startAgain() async throws { try await sync() }
-    public func trustDevice(_ id: String) async throws { try await sync() }
-    public func keepThisList() async throws { try await sync() }
-    public func settleDevices(code: String, list: DeviceList.ID?, acceptingLosses: Bool) async throws {
-        try await sync()
-    }
-    public func dismiss(_ notice: SyncNotice) async throws { try await sync() }
-}
-
-/// Opens this device's library, or gets it one.
-public protocol LibraryOpener: Sendable {
-    /// The library this device already has, or nil on the first launch.
-    func open() async throws -> (any Library)?
-
-    /// A new recovery code, for the person to save before `startEmpty(savedCode:)`.
-    func newRecoveryCode() async -> String
-    func startEmpty(savedCode: String) async throws -> any Library
-
-    /// Asks to join with a code from another device. Returns the number that
-    /// both devices show.
-    func requestToJoin(code: String) async throws -> String
-    /// Joins, once the person said that the numbers match and the other device
-    /// approved. It waits for that.
-    func confirmJoin() async throws -> any Library
-
-    /// Opens the library with its recovery code.
-    /// - Parameters:
-    ///   - list: the list of devices to go on with, after
-    ///     `LibraryError.chooseDevices`.
-    ///   - acceptingLosses: goes on after `LibraryError.incomplete`.
-    func recover(code: String, list: DeviceList.ID?, acceptingLosses: Bool) async throws -> any Library
-}
-
-extension LibraryOpener {
-    public func recover(code: String) async throws -> any Library {
-        try await recover(code: code, list: nil, acceptingLosses: false)
-    }
-}
-
-/// One of several lists of the library's devices that contradict each other.
-public struct DeviceList: Identifiable, Hashable, Sendable {
-    public let id: String
-    public var changed: Date
-    public var devices: [Device]
-    /// The devices that stay in the library with this list. The others have to
-    /// be added again.
-    public var staying: Set<String>
-
-    public init(id: String, changed: Date, devices: [Device], staying: Set<String>) {
-        self.id = id
-        self.changed = changed
-        self.devices = devices
-        self.staying = staying
-    }
-}
-
-public struct PairingCode: Hashable, Sendable {
-    public var text: String
-    public var expires: Date
-
-    public init(text: String, expires: Date) {
-        self.text = text
-        self.expires = expires
-    }
-}
-
-public struct JoinRequest: Identifiable, Hashable, Sendable {
-    public let id: String
-    public var device: String
-    public var deviceKind: Device.Kind
-    /// Both devices show it, such as `482 913`.
-    public var number: String
-
-    public init(id: String, device: String, deviceKind: Device.Kind, number: String) {
-        self.id = id
-        self.device = device
-        self.deviceKind = deviceKind
-        self.number = number
-    }
 }
 
 public struct ImportProgress: Hashable, Sendable {
@@ -262,15 +147,6 @@ public enum LibraryError: Error, Hashable, Sendable {
     case notFound
     /// The file isn't on this device, and it can't be fetched now.
     case notReachable
-    case wrongCode
-    case expired
-    /// The other device said no.
-    case declined
-    /// The recovery code opens several lists of devices, or one that may miss
-    /// changes. The person picks the one with the devices they still have.
-    case chooseDevices([DeviceList])
-    /// Something that the library's devices wrote isn't there, now or for good.
-    case incomplete
     /// A sentence to show.
     case failed(String)
 }
@@ -280,12 +156,6 @@ extension LibraryError: LocalizedError {
         switch self {
         case .notFound: "It isn’t in the library anymore."
         case .notReachable: "This photo isn’t on this device, and it can’t be downloaded right now."
-        case .wrongCode: "That code isn’t right. Check it and try again."
-        case .expired: "That code has expired. Get a new one on your other device."
-        case .declined: "The other device didn’t let this one in."
-        case .chooseDevices: "Your devices don’t agree on which of them are in the library."
-        case .incomplete:
-            "Not everything that your devices wrote has arrived in iCloud yet. Open LocalGallery on them if you can, and try again later."
         case .failed(let sentence): sentence
         }
     }

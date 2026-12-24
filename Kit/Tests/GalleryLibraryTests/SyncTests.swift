@@ -1,0 +1,236 @@
+import Foundation
+import GalleryModel
+import SyncKit
+import SyncKitUI
+import Testing
+@testable import GalleryLibrary
+
+/// Turning on sync, and adding and removing devices, with a library that has
+/// photos. SyncKit's own tests have the screens and what they say.
+@Suite struct SyncTests {
+    private func names(_ library: SyncedLibrary) async -> Set<String> { await Set(library.state().photos.map(\.name)) }
+
+    @Test func aLibraryStartsWithoutSync() async throws {
+        let world = try World(), secrets = MemorySecrets(), configuration = world.configuration("Mac", secrets: secrets)
+        var mac = try await SyncedLibraryOpener(configuration).open()
+        #expect(await mac.isNew())
+        #expect(await LibrarySync(mac).contents() == nil)
+        await mac.begin()
+        #expect(await !mac.isNew())
+        let photo = try #require(try await mac.add(world.file("a.jpg", "photo a")).added.first)
+        #expect(await mac.state().sync.phase == .off)
+        // Nothing may go that isn't anywhere else.
+        #expect(try await mac.freeUpSpace() == 0)
+        #expect(await mac.state().sync.storage.freeable == 0)
+        await mac.close()
+
+        mac = try await SyncedLibraryOpener(configuration).open()
+        #expect(await !mac.isNew())
+        #expect(await names(mac) == ["a.jpg"])
+        #expect(try world.objects().isEmpty)
+
+        // It all goes up once sync is on.
+        let sync = LibrarySync(mac)
+        let contents = try #require(await sync.contents())
+        #expect(contents.text == "1 photo")
+        #expect(contents.bytes == Int64("photo a".count + "thumb of photo a".count + "preview of photo a".count))
+        try await sync.start(savedCode: RecoveryCode(), besidesOthers: false)
+        try await mac.sync()
+        #expect(await mac.state().sync.phase == .idle)
+        let phone = try await world.join("Phone", to: mac)
+        try await world.settle(mac, phone)
+        #expect(await names(phone) == ["a.jpg"])
+        #expect(try await phone.text(photo) == "thumb of photo a")
+    }
+
+    /// What `SyncModel` shows and does with a library.
+    @MainActor @Test func theScreensFollowTheLibrary() async throws {
+        let world = try World(), mac = try await SyncedLibraryOpener(world.configuration("Mac")).open()
+        let defaults = try #require(UserDefaults(suiteName: "SyncTests-" + UUID().uuidString))
+        let model = SyncModel(app: SyncAppInfo(name: "LocalGallery", tagline: "", content: "photos", isPlural: true), service: LibrarySync(mac), defaults: defaults)
+        await model.start()
+        #expect(!model.isOn && !model.offersSync && model.foundLibrary == false && model.badge == 0)
+        var edits = mac.edits.makeAsyncIterator()
+        _ = try await mac.add(world.file("a.jpg", "photo a"))
+        #expect(await edits.next() != nil)
+        await model.sync()
+        #expect(!model.isOn && model.offersSync)
+        try await LibrarySync(mac).start(savedCode: RecoveryCode(), besidesOthers: false)
+        await model.sync()
+        #expect(model.isOn && !model.offersSync && !model.isPaused && model.badge == 0)
+        try await mac.transfer()
+        #expect(await LibrarySync(mac).transfers() == SyncTransfers())
+        let other = SyncModel(app: model.app, service: LibrarySync(try await world.open("Phone")), defaults: defaults)
+        await other.start()
+        #expect(other.foundLibrary == true)
+    }
+
+    @Test(arguments: [true, false]) func aDeviceWithPhotosJoins(keeping: Bool) async throws {
+        let world = try World(), mac = try await world.first(), phone = try await world.open("Phone")
+        _ = try await mac.add(world.file("a.jpg", "photo a"), world.file("both.jpg", "photo both"))
+        _ = try await phone.add(world.file("b.jpg", "photo b"), world.file("both.jpg", "photo both"))
+        try await phone.perform(.setFindsTags(false))
+        try await mac.sync()
+        guard case .addOrRemove(let contents) = await LibrarySync(phone).joinQuestion() else {
+            Issue.record("It has to ask about the photos.")
+            return
+        }
+        #expect(contents.text == "2 photos")
+        try await world.join(phone, to: mac, keeping: keeping)
+        try await world.settle(phone, mac)
+        // The same photo on both stays one.
+        let all: Set = keeping ? ["a.jpg", "b.jpg", "both.jpg"] : ["a.jpg", "both.jpg"]
+        for library in [mac, phone] {
+            #expect(await names(library) == all)
+            #expect(await library.state().photos.count == all.count)
+            for photo in await library.state().photos { #expect(try await library.text(photo.id).hasPrefix("thumb of photo")) }
+        }
+        #expect(await phone.state().tagging.isOn == !keeping)
+    }
+
+    @Test func aRemovedDeviceKeepsItsPhotosWhenItJoinsAgain() async throws {
+        let world = try World(), mac = try await world.first(), phone = try await world.join("Phone", to: mac)
+        try await world.settle(mac, phone)
+        let id = try await mac.id(of: "Phone")
+        _ = try await LibrarySync(mac).remove(id)
+        // It doesn't know yet, and imports a photo.
+        _ = try await phone.add(world.file("a.jpg", "photo a"))
+        await #expect(throws: SyncError.removed) { try await phone.sync() }
+        #expect(await names(phone) == ["a.jpg"])
+        #expect(await LibrarySync(phone).joinQuestion() == .none)
+        try await world.join(phone, to: mac)
+        try await world.settle(phone, mac)
+        #expect(await names(mac) == ["a.jpg"])
+        #expect(try await mac.text(#require(mac.state().photos.first).id) == "thumb of photo a")
+    }
+
+    @Test func recovers() async throws {
+        let world = try World(), code = RecoveryCode(), mac = try await world.first(code: code)
+        _ = try await mac.add(world.file("a.jpg", "photo a"))
+        try await mac.sync()
+        let new = try await world.open("New Mac", .mac), sync = LibrarySync(new)
+        let side = try #require(try await sync.keyringSides(with: code).first)
+        _ = try await sync.recover(with: code, keeping: side.onEverySide, keepingEdits: true, side: nil, acceptingLosses: false)
+        try await sync.reload()
+        try await world.settle(new, mac)
+        for device in [mac, new] {
+            #expect(await names(device) == ["a.jpg"])
+            #expect(await device.engine.devices().count == 2)
+        }
+    }
+
+    /// Two devices turned on sync at once. One joins the other, with the
+    /// original that it had only in the store.
+    @Test func twoLibrariesBecomeOne() async throws {
+        let world = try World()
+        var libraries: [SyncedLibrary] = []
+        func start(_ name: String, _ kind: Device.Kind) async throws {
+            let library = try await world.start(world.configuration(name, kind))
+            _ = try await library.add(world.file(name + ".jpg", "photo " + name))
+            try await library.sync()
+            #expect(try await library.freeUpSpace() > 0)
+            libraries.append(library)
+        }
+        try await world.atOnce { try await start("Pad", .pad) } _: { try await start("Phone", .phone) }
+        let found = try #require(try await libraries[0].syncDocuments().otherVault)
+        let joins = libraries[found.wins ? 0 : 1], stays = libraries[found.wins ? 1 : 0]
+        try await world.join(joins, to: stays)
+        try await world.settle(joins, stays)
+        for library in [joins, stays] {
+            #expect(await names(library) == ["Pad.jpg", "Phone.jpg"])
+            for photo in await library.state().photos {
+                let url = try await library.original(of: photo.id)
+                #expect(try String(contentsOf: url, encoding: .utf8) == "photo " + photo.name.dropLast(4))
+            }
+        }
+    }
+
+    @Test func leavesNoLibraryWhoseOriginalsDontFit() async throws {
+        let world = try World()
+        var configuration = world.configuration("Phone", .phone)
+        configuration.reserve = 0
+        let phone = try await world.start(configuration)
+        _ = try await phone.add(world.file("a.jpg", "photo a"))
+        try await phone.sync()
+        #expect(try await phone.freeUpSpace() == 7)
+        try await LibrarySync(phone).fetchEverything()
+        #expect(try await phone.engine.blobsElsewhere().isEmpty)
+        // It all stays until this device has moved, or the person changes their mind.
+        world.clock.advance(120)
+        #expect(try await phone.freeUpSpace() == 0)
+        await LibrarySync(phone).cancelJoining()
+        #expect(try await phone.freeUpSpace() == 7)
+        await phone.close()
+        configuration.freeSpace = { _ in 6 }
+        let small = try await SyncedLibraryOpener(configuration).open()
+        await #expect(throws: LibraryError.self) { try await LibrarySync(small).fetchEverything() }
+    }
+
+    /// A joined device can't change anything before it has read the library, so
+    /// nothing may count as unreadable meanwhile.
+    @Test func everyErrorHasASentence() {
+        for error in [SyncError.keyringStalemate, .keyringIncomplete, .notOnEverySide("x"), .damaged("x"), .notReady, .incomplete] {
+            #expect(!SyncedLibrary.sentence(error).contains("Something went wrong"))
+        }
+    }
+}
+
+/// A build that can't use iCloud.
+@Suite struct TestSetupTests {
+    private func configuration(_ world: World, store: Bool = true, connection: TestConnection = TestConnection()) -> LibraryConfiguration {
+        .test(profile: "a/b", home: world.folder, store: store ? world.folder.appendingPathComponent("store") : nil, connection: connection, deviceName: "Mac",
+              deviceKind: .mac, reader: TextReader(), renderer: { base, _, _ in base })
+    }
+
+    @Test func worksOffline() async throws {
+        let world = try World(), connection = TestConnection(), mac = try await world.start(configuration(world, connection: connection))
+        connection.isOn = false
+        #expect(try await mac.add(world.file("a.jpg", "photo a")).added.count == 1)
+        await #expect(throws: ObjectStoreError.self) { try await mac.sync() }
+        connection.isOn = true
+        try await mac.sync()
+        #expect(await mac.state().sync.phase == .idle)
+        #expect(await mac.state().photos.count == 1)
+        await mac.close()
+    }
+
+    /// A library that syncs through a folder still opens when the app isn't
+    /// told of the folder, and goes on when it is again.
+    @MainActor @Test func aLibraryStaysWithoutItsFolder() async throws {
+        let world = try World(), first = try await world.start(configuration(world))
+        _ = try await first.add(world.file("a.jpg", "photo a"))
+        try await first.sync()
+        await first.close()
+
+        let alone = try await SyncedLibraryOpener(configuration(world, store: false)).open()
+        #expect(await !alone.isNew())
+        #expect(await alone.state().photos.map(\.name) == ["a.jpg"])
+        let defaults = try #require(UserDefaults(suiteName: "TestSetupTests-" + UUID().uuidString))
+        let model = SyncModel(app: SyncAppInfo(name: "LocalGallery", tagline: "", content: "photos", isPlural: true), service: LibrarySync(alone), defaults: defaults)
+        await model.start()
+        #expect(model.isOn && !model.isPaused && model.badge == 0 && !model.offersSync)
+        #expect(try await alone.add(world.file("b.jpg", "photo b")).added.count == 1)
+        await alone.close()
+
+        let again = try await SyncedLibraryOpener(configuration(world)).open()
+        try await again.sync()
+        #expect(await again.state().sync.phase == .idle)
+        #expect(try await again.engine.blobsToUpload().isEmpty)
+        let phone = try await world.join("Phone", to: again)
+        #expect(await Set(phone.state().photos.map(\.name)) == ["a.jpg", "b.jpg"])
+    }
+
+    @Test func aLibraryWithoutItsKeyMovesAside() async throws {
+        let world = try World(), setup = configuration(world), mac = try await world.start(setup)
+        _ = try await mac.add(world.file("a.jpg", "photo a"))
+        await mac.close()
+        let home = world.folder.appendingPathComponent("a-b")
+        try FileManager.default.removeItem(at: home.appendingPathComponent("Keys"))
+        let opener = SyncedLibraryOpener(setup)
+        await #expect(throws: SyncError.unreadableCopy) { _ = try await opener.open() }
+        let before = try FileManager.default.contentsOfDirectory(atPath: home.path).count
+        try await opener.moveAside()
+        #expect(try await opener.open().isNew())
+        #expect(try FileManager.default.contentsOfDirectory(atPath: home.path).count > before)
+    }
+}

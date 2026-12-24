@@ -20,7 +20,7 @@ private final class Disk: @unchecked Sendable {
         var configuration = world.configuration(name, kind)
         configuration.freeSpace = { _ in disk.free }
         configuration.reserve = reserve
-        return try await world.join(SyncedLibraryOpener(configuration), name, to: other)
+        return try await world.join(configuration, to: other)
     }
 
     @Test func freesOriginalsThatHaveGoneUp() async throws {
@@ -107,14 +107,14 @@ private final class Disk: @unchecked Sendable {
         _ = try await mac.add(world.file("a.jpg", "photo a"))
         try await mac.sync()
         let secrets = MemorySecrets(), configuration = world.configuration("Phone", .phone, secrets: secrets)
-        let phone = try await world.join(SyncedLibraryOpener(configuration), "Phone", to: mac)
+        let phone = try await world.join(configuration, to: mac)
         try await world.settle(mac, phone)
         #expect(await phone.state().photos.first?.onDevice == [.thumb, .preview])
         try await phone.setKeepsOriginals(true)
         try await phone.sync()
         #expect(await phone.state().photos.first?.onDevice == .all)
         await phone.close()
-        let again = try #require(try await SyncedLibraryOpener(configuration).open() as? SyncedLibrary)
+        let again = try await SyncedLibraryOpener(configuration).open()
         #expect(await again.state().sync.storage.keepsOriginals)
     }
 }

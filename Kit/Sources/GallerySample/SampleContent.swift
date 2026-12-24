@@ -15,18 +15,10 @@ struct SampleContent: Sendable {
     }
 
     static func empty() -> SampleContent {
-        var content = SampleContent(state: LibraryState(devices: [thisDevice], sync: SyncStatus(phase: .off)))
+        var content = SampleContent(state: LibraryState())
         content.state.faceFinding.isPossible = true
         return content
     }
-
-    #if os(iOS)
-        static let thisDevice = Device(id: "phone", name: "iPhone", kind: .phone, isThisDevice: true)
-        static let otherDevice = Device(id: "mac", name: "MacBook Air", kind: .mac, lastSeen: Date())
-    #else
-        static let thisDevice = Device(id: "mac", name: "MacBook Air", kind: .mac, isThisDevice: true)
-        static let otherDevice = Device(id: "phone", name: "iPhone", kind: .phone, lastSeen: Date())
-    #endif
 
     /// 28 drawn photos with albums, people, edits, and one review of each kind.
     static func drawn() -> SampleContent {
@@ -37,11 +29,6 @@ struct SampleContent: Sendable {
         content.addEdits()
         content.addReviews()
         content.state.faceFinding = FaceFinding(isOn: true, isPossible: true)
-        content.state.devices = [
-            thisDevice, otherDevice,
-            Device(id: "pad", name: "iPad", kind: .pad, lastSeen: Date().addingTimeInterval(-86_400)),
-            Device(id: "old", name: "Old iPhone", kind: .phone, lastSeen: day(2026, 9, 19), isQuiet: true),
-        ]
         let bytes = content.state.photos.reduce(0) { $0 + $1.originalBytes }
         content.state.sync = SyncStatus(
             phase: .idle, lastSync: Date().addingTimeInterval(-120), libraryBytes: bytes, localBytes: bytes)

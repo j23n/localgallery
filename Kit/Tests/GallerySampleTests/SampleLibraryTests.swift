@@ -1,5 +1,6 @@
 import Foundation
 import GalleryModel
+import SyncKitUI
 import Testing
 
 @testable import GallerySample
@@ -113,15 +114,17 @@ private func state(of library: SampleLibrary) async throws -> LibraryState {
     }
 }
 
-@Test func noticesGoWhenTheyAreSettled() async throws {
-    let held = SyncNotice.held(id: "old", name: "Old iPhone")
-    let library = SampleLibrary(filled: true, notices: [held, .disputed, .recoveryCodeChanged]) { _, _, _ in Data() }
-    func notices() async -> [SyncNotice]? { await library.updates().first { _ in true }?.sync.notices }
-    #expect(await notices() == [held, .disputed, .recoveryCodeChanged])
-    try await library.removeDevice("old")
-    try await library.keepThisList()
-    try await library.dismiss(.recoveryCodeChanged)
-    #expect(await notices() == [])
+@Test func theSampleHasSyncToLookAt() async throws {
+    let sync = try await SampleSync(filled(), isOn: true, hasNews: true)
+    #expect(await sync.phase == .on)
+    let contents = await sync.contents()
+    #expect(contents?.text == "28 photos and 4 albums")
+    #expect(try await sync.sync().recoveryCodeChanged)
+    try await sync.acknowledgeCodeChange()
+    #expect(try await !sync.sync().recoveryCodeChanged)
+    #expect(await sync.devices().map(\.id).suffix(2) == ["other", "pad"])
+    _ = try await sync.remove("pad")
+    #expect(await sync.devices().count == 2)
 }
 
 @Test func foundTagsShowOnlyWhileFindingIsOn() async throws {

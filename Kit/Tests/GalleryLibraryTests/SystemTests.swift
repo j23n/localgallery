@@ -56,16 +56,5 @@ import Vision
         #expect(!tags.contains { $0.hasPrefix("Animals/") })
     }
     #endif
-
-    @Test func keepsSecrets() throws {
-        let secrets = KeychainSecrets(service: "com.j23n.localgallery.test." + UUID().uuidString)
-        #expect(try secrets.read("a") == nil)
-        try secrets.write("a", Data([1]))
-        try secrets.write("a", Data([2]))
-        #expect(try secrets.read("a") == Data([2]))
-        try secrets.remove("a")
-        #expect(try secrets.read("a") == nil)
-        try secrets.remove("a")
-    }
 }
 #endif

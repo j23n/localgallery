@@ -24,7 +24,8 @@ extension SyncedLibrary {
     /// Adds up what's here and what could go. It runs after every change, so
     /// it counts a file twice that two photos share.
     func measure() {
-        let waiting = waiting
+        // Nothing may go while no store has it.
+        let waiting = status.phase == .off ? nil : waiting
         var here: Int64 = 0, free: Int64 = 0
         for entry in catalog.photos.values {
             for name in entry.here {
@@ -62,12 +63,31 @@ extension SyncedLibrary {
 
     private var margin: Int64 { configuration.reserve / 5 }
 
+    /// Fetches what only the store has, before this device leaves the library
+    /// there. It all stays here until ``letGo()``.
+    func fetchEverything() async throws {
+        let missing = try await engine.blobsElsewhere(), bytes = missing.reduce(Int64(0)) { $0 + Int64($1.size) }
+        if let free = configuration.freeSpace(configuration.folder), free < bytes {
+            let (needed, room) = (bytes.formatted(.byteCount(style: .file)), free.formatted(.byteCount(style: .file)))
+            throw LibraryError.failed("Originals that are only in iCloud have to come to this device first. They need \(needed), and \(room) are free. Make room, and try again.")
+        }
+        holdsEverything = true
+        for blob in missing {
+            // One that can't be read here isn't lost: another device may bring it.
+            do { try await engine.download(blob) } catch is SyncError {}
+        }
+        for photo in catalog.photos.keys { lookForFiles(of: photo) }
+        await publish()
+    }
+
+    func letGo() { holdsEverything = false }
+
     // MARK: Deleting
 
     /// Deletes files here when the device gets full and the store has them:
     /// first the originals, then the previews, of the oldest photos first.
     func makeRoom() async throws {
-        guard !keepsOriginals, let free = configuration.freeSpace(configuration.folder), free < configuration.reserve else { return }
+        guard !keepsOriginals, !holdsEverything, let free = configuration.freeSpace(configuration.folder), free < configuration.reserve else { return }
         let missing = configuration.reserve + margin - free
         let freed = try await evict(deletable { Self.isOriginal($0) }, upTo: missing)
         if freed < missing { _ = try await evict(deletable { $0.hasPrefix("preview") }, upTo: missing - freed) }
@@ -83,7 +103,7 @@ extension SyncedLibrary {
     private func deletable(_ isWanted: (String) -> Bool) -> [StoredFile] {
         let recently = configuration.now().addingTimeInterval(-60)
         readAt = readAt.filter { $0.value > recently }
-        guard let waiting else { return [] }
+        guard let waiting, status.phase != .off, !holdsEverything else { return [] }
         var result: [StoredFile] = [], known: Set<BlobReference> = []
         for entry in catalog.photos.values.sorted(by: { ($0.photo.sortDate, $0.photo.id) < ($1.photo.sortDate, $1.photo.id) }) {
             for (name, blob) in entry.blobs.sorted(by: { $0.key < $1.key })

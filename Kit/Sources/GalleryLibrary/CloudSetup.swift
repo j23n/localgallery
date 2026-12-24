@@ -26,14 +26,12 @@ extension LibraryConfiguration {
                              renderer: @escaping PictureRenderer, tagger: (any PhotoTagger)? = nil,
                              faceFinder: (any FaceFinder)? = nil) -> LibraryConfiguration {
         let name = profile.replacingOccurrences(of: "/", with: "-"), folder = home.appendingPathComponent(name).appendingPathComponent("Library")
-        let secrets = KeychainSecrets(service: container + "/" + name)
-        var result = LibraryConfiguration(
+        // A build without a team has no container, so every build that comes here
+        // has a provisioning profile. It may use the device's Keychain.
+        let secrets = KeychainSecretStore(service: container + "/" + name)
+        return LibraryConfiguration(
             folder: folder, store: CloudKitObjectStore(container: container, folder: folder, secrets: secrets), secrets: secrets,
             deviceName: deviceName, deviceKind: deviceKind, reader: reader, renderer: renderer, tagger: tagger, faceFinder: faceFinder)
-        // A push says when there's something new. This is for those that are lost.
-        result.syncInterval = .seconds(60)
-        result.pollInterval = .seconds(3)
-        return result
     }
 }
 #endif

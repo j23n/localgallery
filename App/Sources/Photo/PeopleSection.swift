@@ -26,7 +26,7 @@ struct PeopleSection: View {
                             .accessibilityHidden(true)
                     }
                     Button("Remove \(person.name)", systemImage: "xmark") {
-                        library.send(.removePerson(photo.id, person.id))
+                        library.send(.removePerson([photo.id], person.id))
                     }
                     .labelStyle(.iconOnly)
                     .buttonStyle(.borderless)

@@ -228,8 +228,9 @@ public enum LibraryChange: Hashable, Sendable {
 
     /// Says that a person is on photos, without marking a face.
     case addPerson([EntityID], PersonChoice)
-    /// Takes a person off a photo. Their faces there lose the name.
-    case removePerson(EntityID, EntityID)
+    /// Takes a person off photos. Their faces there lose the name, or get the
+    /// one of who it is instead.
+    case removePerson([EntityID], EntityID, instead: PersonChoice? = nil)
     /// Marks a face on a photo. The person's app picks its ID with `Face.newID()`.
     case addFace(EntityID, id: String, FaceArea, PersonChoice)
     case nameFace(EntityID, face: String, PersonChoice)

@@ -24,6 +24,7 @@ A photo library for iPhone, iPad and Mac. The library is in the app, encrypted, 
   - `GallerySample`: a library in memory with drawn photos and every kind of conflict.
 - **`site/`** is the website. A push to `main` that changes it publishes it. Read `site/README.md` first.
 - **`prototypes/photos-import/`** is a separate app that tests how to import an Apple Photos library.
+- **`prototypes/face-trial/`** shows how well the face models sort a folder of photos into people. It only reads the photos.
 - **`scripts/`** has what `App/tools/` and CI share.
 
 ## Commands

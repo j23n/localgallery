@@ -2,6 +2,8 @@ import CoreImage
 import Foundation
 import GalleryLibrary
 import GalleryModel
+import SyncKit
+import SyncKitUI
 import Testing
 
 @testable import LocalGallery
@@ -46,24 +48,43 @@ struct SyncedLibraryTests {
         return try #require(found, sentence)
     }
 
+    /// Sends and fetches everything, as the app does.
+    private func sync(_ library: SyncedLibrary) async throws {
+        _ = try await LibrarySync(library).sync()
+        try await library.transfer()
+    }
+
+    /// What the two shared screens do.
+    private func join(_ library: SyncedLibrary, to other: SyncedLibrary) async throws {
+        let new = LibrarySync(library), old = LibrarySync(other), offeredAt = Date.now
+        let code = PairingCode(app: await old.appID)
+        try await new.requestToJoin(with: code, keepingEdits: true)
+        #expect(try await old.joinRequest(for: code, offeredAt: offeredAt) == nil)
+        let step = try await new.continueJoining(with: code)
+        let request = try #require(try await old.joinRequest(for: code, offeredAt: offeredAt))
+        #expect(step == .confirm(request.confirmation))
+        try await old.approve(request, for: code, offeredAt: offeredAt)
+        try await new.confirmJoining(with: code)
+        #expect(try await new.continueJoining(with: code) == .joined)
+        try await new.reload()
+    }
+
     @Test func twoDevicesMeetInAConflict() async throws {
         let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
         let first = Device("Mac", .mac, in: folder)
         let second = Device("iPhone", .phone, in: folder)
-        #expect(try await first.opener.open() == nil)
-        let mac = try await first.opener.startEmpty(savedCode: first.opener.newRecoveryCode())
+        let mac = try await first.opener.open()
+        #expect(await mac.isNew())
         for try await progress in mac.importFiles([try photo(in: folder)]) { #expect(progress.failed.isEmpty) }
 
-        // The new device joins with a code, and both show one number.
-        let code = try await mac.pairingCode()
-        async let request = mac.joinRequest()
-        let number = try await second.opener.requestToJoin(code: code.text)
-        #expect(try await request.number == number)
-        async let joined = second.opener.confirmJoin()
-        try await mac.approve(request)
-        let phone = try await joined
+        // Sync goes on after the photo is there. Then the new device joins with a code.
+        try await LibrarySync(mac).start(savedCode: RecoveryCode(), besidesOthers: false)
+        try await sync(mac)
+        let phone = try await second.opener.open()
+        try await join(phone, to: mac)
+        try await sync(phone)
 
         // The photo comes across, with a picture.
         let photo = try #require(try await state(of: phone, "the photo comes") { !$0.photos.isEmpty }.photos.first)
@@ -80,6 +101,7 @@ struct SyncedLibraryTests {
         try await phone.perform(.saveEdit(photo.id, EditSteps(mono: .init()), base: nil))
         first.connection.isOn = true
         second.connection.isOn = true
+        for library in [mac, phone, mac] { try await sync(library) }
         let review = try #require(
             try await state(of: mac, "the conflict shows") { !$0.reviews.isEmpty }.reviews.first)
         guard case .edits(_, let options, let combined) = review.question else {
@@ -88,6 +110,7 @@ struct SyncedLibraryTests {
         }
         #expect(options.count == 2 && combined != nil)
         try await mac.perform(.answer(reviewID: review.id, .combineEdits))
+        for library in [mac, phone] { try await sync(library) }
         let end = try await state(of: phone, "the answer comes") {
             $0.reviews.isEmpty && $0.photos.first?.edits.count == 3
         }

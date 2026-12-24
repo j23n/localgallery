@@ -8,6 +8,9 @@ public struct LibraryConfiguration: Sendable {
     public var folder: URL
     /// Where the sealed objects go that the devices share.
     public var store: any ObjectStore
+    /// Whether `store` can ever be reached. A build that isn't signed for iCloud
+    /// has none, unless it's told to use a folder.
+    public var hasStore = true
     public var secrets: any SecretStore
     public var deviceName: String
     public var deviceKind: Device.Kind
@@ -24,10 +27,6 @@ public struct LibraryConfiguration: Sendable {
     var reserve: Int64 = 5_000_000_000
     /// Whether this device's signing keys are made in the Secure Enclave.
     public var usesEnclave = true
-    /// How long to wait between two syncs.
-    public var syncInterval: Duration = .seconds(5)
-    /// How long to wait before looking again for the other device's answer.
-    public var pollInterval: Duration = .seconds(1)
     /// How much room an import from another app leaves on the disk.
     public var reservedSpace: Int64 = 10_000_000_000
     /// How much room there is where a folder is, or nil when nobody knows.
@@ -50,100 +49,33 @@ public struct LibraryConfiguration: Sendable {
     }
 }
 
-/// Opens this device's library, or sets one up.
-public actor SyncedLibraryOpener: LibraryOpener {
+/// Opens this device's library, which is empty at first. It syncs once the
+/// person turns that on (``LibrarySync``).
+public actor SyncedLibraryOpener {
     private let configuration: LibraryConfiguration
-    private var engine: SyncEngine?
     private var library: SyncedLibrary?
-    private var code: SyncKit.PairingCode?
 
     public init(_ configuration: LibraryConfiguration) { self.configuration = configuration }
 
-    private func openEngine() throws -> SyncEngine {
-        if let engine { return engine }
-        do {
-            let new = try SyncEngine(app: Layout.app, folder: configuration.folder, store: configuration.store, secrets: configuration.secrets,
-                                     deviceName: configuration.deviceName, deviceKind: SyncedLibrary.text(configuration.deviceKind),
-                                     usesEnclave: configuration.usesEnclave, clock: configuration.now)
-            engine = new
-            return new
-        } catch { throw LibraryError.failed(SyncedLibrary.sentence(error)) }
-    }
-
-    public func open() async throws -> (any Library)? {
+    /// Throws SyncKit's own errors, which the shared screens explain.
+    public func open() async throws -> SyncedLibrary {
         if let library { return library }
-        let engine = try openEngine()
-        guard await engine.phase != .off else { return nil }
-        return try await begin(engine)
-    }
-
-    private func begin(_ engine: SyncEngine) async throws -> SyncedLibrary {
-        // This device may have joined again, or joined another library.
-        await library?.stop()
+        let engine = try SyncEngine(app: Layout.app, folder: configuration.folder, store: configuration.store, secrets: configuration.secrets,
+                                    deviceName: configuration.deviceName, deviceKind: SyncedLibrary.text(configuration.deviceKind),
+                                    usesEnclave: configuration.usesEnclave, clock: configuration.now)
         let new = try await SyncedLibrary(engine: engine, configuration: configuration)
         library = new
-        await new.startSyncing()
+        await new.startLoop()
         return new
     }
 
-    public func newRecoveryCode() async -> String { RecoveryCode().text }
-
-    public func startEmpty(savedCode: String) async throws -> any Library {
-        guard let code = RecoveryCode(savedCode) else { throw LibraryError.wrongCode }
-        let engine = try openEngine()
-        do { try await engine.start(savedCode: code) } catch {
-            // Once the vault is there, only the first sync failed.
-            guard await engine.phase == .on else { throw LibraryError.failed(SyncedLibrary.sentence(error)) }
-        }
-        return try await begin(engine)
-    }
-
-    public func requestToJoin(code text: String) async throws -> String {
-        guard let code = SyncKit.PairingCode(text, app: Layout.app.id) else { throw LibraryError.wrongCode }
-        let engine = try openEngine()
-        try await library?.fetchAllForOtherLibrary()
-        self.code = code
-        return try await joining {
-            try await engine.requestToJoin(with: code, keepingEdits: true)
-            while true {
-                if case .confirm(let number) = try await engine.continueJoining(with: code) { return number }
-                try await Task.sleep(for: configuration.pollInterval)
-            }
-        }
-    }
-
-    public func confirmJoin() async throws -> any Library {
-        guard let code else { throw LibraryError.expired }
-        let engine = try openEngine()
-        try await joining {
-            try await engine.confirmJoining(with: code)
-            while try await engine.continueJoining(with: code) != .joined { try await Task.sleep(for: configuration.pollInterval) }
-            // It can edit once it has read what the library had when it came.
-            while await engine.phase != .on {
-                _ = try await engine.sync()
-                if await engine.phase != .on { try await Task.sleep(for: configuration.pollInterval) }
-            }
-        }
-        self.code = nil
-        return try await begin(engine)
-    }
-
-    private func joining<T: Sendable>(_ body: () async throws -> T) async throws -> T {
-        do { return try await body() } catch is CancellationError {
-            await engine?.cancelJoining()
-            throw CancellationError()
-        } catch SyncError.codeExpired { throw LibraryError.expired } catch SyncError.untrusted { throw LibraryError.wrongCode } catch let error as LibraryError {
-            throw error
-        } catch { throw LibraryError.failed(SyncedLibrary.sentence(error)) }
-    }
-
-    public func recover(code: String, list: DeviceList.ID?, acceptingLosses: Bool) async throws -> any Library {
-        let engine = try openEngine()
-        do { try await engine.recoverLibrary(code: code, list: list, acceptingLosses: acceptingLosses) } catch is CancellationError {
-            throw CancellationError()
-        } catch let error as LibraryError { throw error } catch SyncError.wrongCode { throw LibraryError.wrongCode } catch {
-            throw LibraryError.failed(SyncedLibrary.sentence(error))
-        }
-        return try await begin(engine)
+    /// Moves a library aside that can't be opened, because its key is missing.
+    /// The next one starts empty.
+    public func moveAside() throws {
+        guard library == nil else { return }
+        let folder = configuration.folder, name = folder.lastPathComponent + " " + UUID().uuidString
+        let aside = folder.deletingLastPathComponent().appendingPathComponent(name)
+        try FileManager.default.moveItem(at: folder, to: aside)
+        try? FileManager.default.moveItem(at: DeviceNotes.file(of: folder), to: DeviceNotes.file(of: aside))
     }
 }

@@ -8,7 +8,7 @@ import Testing
 @testable import LocalGallery
 
 private func openLibrary() async throws -> any Library {
-    try #require(try await SampleOpener(startsFilled: true, render: Renderer.jpeg).open())
+    SampleLibrary(filled: true, render: Renderer.jpeg)
 }
 
 private func place() -> WidgetPlace {

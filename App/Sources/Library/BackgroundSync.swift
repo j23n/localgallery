@@ -1,6 +1,7 @@
 import Foundation
 import GalleryLibrary
 import GalleryModel
+import SyncKitUI
 
 #if os(iOS)
     import BackgroundTasks
@@ -9,8 +10,8 @@ import GalleryModel
     /// Goes on with sync while the app isn't on the screen:
     /// - for some seconds after the person leaves it, so that their last change
     ///   goes out,
-    /// - after an import or *Sync Now* until all is uploaded; the system shows
-    ///   how far it is, and the person can stop it there,
+    /// - after an import until all is uploaded; the system shows how far it is,
+    ///   and the person can stop it there,
     /// - and while the device charges and nobody uses it.
     ///
     /// Each can end at any time. The upload goes on later where it stopped.
@@ -29,25 +30,20 @@ import GalleryModel
                     schedule()
                     let work = BackgroundWork { task.setTaskCompleted(success: $0) }
                     task.expirationHandler = { Task { @MainActor in work.end(false) } }
-                    work.start {
-                        await LocalGalleryApp.model.sync()
-                        return true
-                    }
+                    work.start { await LocalGalleryApp.model.sync() }
                 }
             }
         }
 
         /// The person left the app.
         static func leave() {
-            guard LocalGalleryApp.model.library?.library is SyncedLibrary else { return }
+            let app = LocalGalleryApp.model
+            guard app.library?.library is SyncedLibrary, app.syncing?.isOn == true else { return }
             schedule()
             var id = UIBackgroundTaskIdentifier.invalid
             let work = BackgroundWork { _ in UIApplication.shared.endBackgroundTask(id) }
             id = UIApplication.shared.beginBackgroundTask { work.end(false) }
-            work.start {
-                await LocalGalleryApp.model.sync()
-                return true
-            }
+            work.start { await app.sync() }
         }
 
         private static func schedule() {
@@ -104,8 +100,7 @@ import GalleryModel
             task.expirationHandler = { Task { @MainActor in work.end(false) } }
             work.start {
                 while library.importing != nil, !Task.isCancelled { try? await Task.sleep(for: .seconds(1)) }
-                do { try await library.library.sync() } catch { return false }
-                return true
+                return await LocalGalleryApp.model.sync()
             }
         }
     }
@@ -136,10 +131,11 @@ import GalleryModel
     final class UploadActivity {
         private var activity: (any NSObjectProtocol)?
 
-        /// Follows the library until the task ends.
-        func follow(_ library: any Library) async {
+        /// Follows the library until the task ends. What waits for the person
+        /// doesn't go up.
+        func follow(_ library: any Library, _ syncing: SyncModel) async {
             for await state in library.updates() {
-                if state.sync.upload != nil, !state.sync.isPaused { begin() } else { end() }
+                if state.sync.upload != nil, !syncing.isPaused { begin() } else { end() }
             }
             end()
         }

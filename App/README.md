@@ -2,13 +2,13 @@
 
 One app for iPhone, iPad and Mac. Its library is in the app, encrypted, and syncs between your devices with [SyncKit](https://github.com/j23n/synckit). `Sources/` has the screens, and `../Kit` has everything below them.
 
-The devices meet in iCloud when the app is signed with your team. Otherwise they meet in a folder on the Mac, `/Users/Shared/LocalGallery Test`. An app in a simulator can use it too, so one Mac is enough to try sync.
+A library starts on one device and stays there until you turn on sync, which goes through your iCloud. For that, the app has to be signed with your team. Without a team it does everything else and says that it can't sync. The sync screens are SyncKit's own, the same in all apps that use it.
 
 **Only use copies of photos.** The format can still change, and nobody outside has reviewed SyncKit. The keys of the test libraries are in a file next to them.
 
 ## Try it without iCloud
 
-You need Xcode 26 or newer with an iOS simulator. In the repository's folder, run the app on this Mac, and in an iPhone simulator as a second device:
+To try sync on one Mac, the devices can meet in a folder instead, `/Users/Shared/LocalGallery Test`. `App/tools/run.sh` starts the app with that folder, on the Mac and in a simulator. You need Xcode 26 or newer with an iOS simulator. In the repository's folder, run the app on this Mac, and in an iPhone simulator as a second device:
 
 ```sh
 App/tools/run.sh mac
@@ -21,17 +21,20 @@ The script can do more:
 | --- | --- |
 | `App/tools/run.sh ipad` | Runs the app in an iPad simulator, as another device |
 | `App/tools/run.sh mac Second` | Runs it once more on this Mac, as another device |
-| `App/tools/run.sh reset` | Deletes the test libraries |
+| `App/tools/run.sh reset` | Deletes all of these libraries with every photo in them, after it asked |
 
-1. **Start a library.** On the Mac, choose *Start empty*. The app shows a recovery code; go on with *I Saved It*. Then import some photos, or drag files or a folder into the window.
-2. **Add the second device.** On the Mac, open *LocalGallery > Settings* and choose *Add a Device*. On the second device, choose *Join from another device* and enter the code. Check that both show the same number, and approve it on both. The photos appear after a few seconds.
-3. **Make a conflict.** Open *Sync and Devices* on both and turn off *Connected to the other devices*. Edit the same photo on both, such as a crop on one and black and white on the other. Turn the switch on again on both. The question appears on both, and one answer settles it everywhere.
+1. **Start a library.** On the Mac, choose *Get Started*. Then import some photos, or drag files or a folder into the window.
+2. **Turn on sync.** Choose *Turn On Sync* on the card in *Collections*, or in *LocalGallery > Settings > Sync*. The app shows a recovery code. Confirm that you saved it.
+3. **Add the second device.** On the Mac, choose *Add a Device* on the *Sync* page. On the second device, choose *Join Another Device* and type the code from the Mac. Check that both show the same number, and approve it on both. Then the photos appear.
+4. **Make a conflict.** Open *Settings* on both and turn off *Connected to the other devices*. Edit the same photo on both, such as a crop on one and black and white on the other. Turn the switch on again on both. The question appears on both, and one answer settles it everywhere.
+
+A change goes out after a few seconds. The other device looks for it once a minute, when you come back to the app, and when you choose *Sync Now*.
 
 Other conflicts to try: a different date or caption on each device, a photo deleted on one and edited on the other, an album deleted on one and renamed on the other, or a photo erased from *Recently Deleted* on one and restored on the other.
 
 ## Import from Apple Photos
 
-Needs a Mac with macOS 27, and Xcode 27 to build it. Choose *Import from Apple Photos* on the first launch or in the *File* menu. The import only reads the Photos library of this Mac.
+Needs a Mac with macOS 27, and Xcode 27 to build it. Choose *Import from Apple Photos* in the *File* menu, in *Settings*, or where the library is still empty. The import only reads the Photos library of this Mac.
 
 1. **Look first** counts what's there and says what comes over. Nothing is copied yet.
 2. **Try one album** copies one album. Look at it in LocalGallery before you go on.
@@ -55,7 +58,7 @@ You need a paid Apple developer account, and two devices that are signed in to t
 1. **Name your team,** once per Mac. Add the line `export J23N_TEAM=` with your team's ID to the file `~/.zshrc`, and open a new Terminal window. The ID is under *Membership details* on [developer.apple.com/account](https://developer.apple.com/account).
 2. **Run it on the Mac.** Run `xcodegen` in the repository's folder, open `LocalGallery.xcodeproj` and run the app on *My Mac*. `xcodegen` writes your team into `Signing.xcconfig` when that file is missing. Git ignores it. The first time, Xcode registers the app and its iCloud container, `iCloud.com.j23n.localgallery`.
 3. **Run it on the iPhone.** Connect it, choose it in Xcode and run the app there too.
-4. **Start a library** on the Mac and add the iPhone, as in the test without iCloud.
+4. **Start a library** on the Mac, turn on sync and add the iPhone, as in the test without iCloud. The iPhone can scan the code.
 
 Then see that:
 
@@ -64,15 +67,18 @@ Then see that:
 - An original that's only in iCloud comes to the iPhone when you zoom into the photo, and the photo gets sharper.
 - After you delete the app's data in the iPhone's iCloud settings, both devices ask before they upload it again.
 
-An app from Xcode uses the container's development environment. Apps from TestFlight and the App Store use another one, which is empty at first and needs the schema: deploy it in the [CloudKit Console](https://icloud.developer.apple.com) before the first TestFlight build.
+An app from Xcode uses the container's development environment. Apps from TestFlight and the App Store use the production environment, which is empty at first, and they never see each other's data. Before the first TestFlight build, it needs the schema:
+
+1. Sync once with the app from Xcode, with a photo larger than 200 KB in the library.
+2. Choose *Deploy Schema Changes* in the [CloudKit Console](https://icloud.developer.apple.com).
 
 `run.sh` ignores the team, so its test libraries never get to iCloud.
 
 ## Uploads and space
 
-An iPhone or iPad goes on with an upload after you leave the app: for some seconds to send your last change, after an import or *Sync Now* until it's done, and at times while it charges and you don't use it. The system shows the upload after an import and lets you stop it. It can end any of these early; then the upload goes on later where it stopped. If you swipe the app away in the app switcher, it uploads nothing until you open it again. A Mac uploads while the app is running, also without a window, and doesn't go to sleep by itself meanwhile.
+An iPhone or iPad goes on with an upload after you leave the app: for some seconds to send your last change, after an import until it's done, and at times while it charges and you don't use it. The system shows the upload after an import and lets you stop it. It can end any of these early; then the upload goes on later where it stopped. If you swipe the app away in the app switcher, it uploads nothing until you open it again. A Mac uploads while the app is running, also without a window, and doesn't go to sleep by itself meanwhile.
 
-Thumbnails are on every device. Whether all originals are too is a switch in *Sync and Devices*, which is on for a Mac at first. While it's off, the button below it deletes the originals here that are in iCloud. When less than 5 GB are free, the app does that by itself, for the oldest photos first, and after the originals the larger previews. An original comes back when you zoom into the photo, edit, share or export it, or play a video. If you turn the switch off on all your devices, the only copy of an original may be the one in iCloud.
+Thumbnails are on every device. Whether all originals are too is a switch in *Settings > Sync*, which shows while sync is on. A Mac keeps them all at first. While it's off, the button below it deletes the originals here that are in iCloud. When less than 5 GB are free, the app does that by itself, for the oldest photos first, and after the originals the larger previews. An original comes back when you zoom into the photo, edit, share or export it, or play a video. If you turn the switch off on all your devices, the only copy of an original may be the one in iCloud.
 
 ## Work on it
 
@@ -102,7 +108,7 @@ With a team, the app and its widgets share the app group `group.com.j23n.localga
 
 A photo's details list who is on it. Type a name there to add someone, whether or not their face shows. *Name Faces* in the photo's menu shows the marked faces: click one to name it, change the name or say who it isn't. To mark another, drag a box around it or click it. Then the person's picture in *People* shows that face.
 
-The app can find faces itself. It asks once, in *People*, and a switch in *Sync and Devices* changes the answer. Then it looks at each photo once, on the device that imports it or while the app is open, and puts faces that look alike together. *People* asks who they are. From then on it names that person on other photos too: such a name has a question mark in *Name Faces* and lighter text in the details. A person's page has a button to check them all. A no stays, and the app doesn't name that face the same way again.
+The app can find faces itself. It asks once, in *People*, and a switch in *Settings* changes the answer. Then it looks at each photo once, on the device that imports it or while the app is open, and puts faces that look alike together. *People* asks who they are. From then on it names that person on other photos too: such a name has a question mark in *Name Faces* and lighter text in the details. A person's page has a button to check them all. A no stays, and the app doesn't name that face the same way again.
 
 To fix wrong photos on a person's page, choose *Fix Wrong Photos* in its menu, pick them and choose *Not Lena*, or whoever it is. That takes the name off, or puts somebody else's in its place. *Choose Picture* in the same menu sets the photo that stands for the person. Both are also in the menu of each photo there: hold it, or right-click on the Mac.
 
@@ -112,7 +118,7 @@ Everything happens on your devices, with two small models in `../Kit/Sources/Gal
 
 The app finds tags such as *Animals › Dog* or *Nature › Beach* with the image classifier that's part of the system, so nothing leaves the device for them. The device that imports a photo looks at it once, and the tags sync. Photos that nobody has looked at get their tags while the app is open. In a photo's details, found tags are lighter than your own. Remove one, and it doesn't come back.
 
-`Kit/Sources/GalleryLibrary/TagNames.swift` lists the classifier's labels that become tags, and what they're called. After a change there, raise `Tags.version`, and the app looks at every photo again. A switch in *Sync and Devices* turns finding off for the whole library and hides what it found.
+`Kit/Sources/GalleryLibrary/TagNames.swift` lists the classifier's labels that become tags, and what they're called. After a change there, raise `Tags.version`, and the app looks at every photo again. A switch in *Settings* turns finding off for the whole library and hides what it found.
 
 ## Place names
 
@@ -133,7 +139,7 @@ Each device works them out from the same library. So every device shows the same
 
 - **A few photos:** *Select*, then the export button. *Share* hands them to another app, *Export to a Folder* copies them.
 - **An album or a folder of albums:** *Export* in its menu.
-- **The whole library:** *Export Everything* in *Sync and Devices*, or in the Mac's *File* menu.
+- **The whole library:** *Export Everything* in *Settings*, or in the Mac's *File* menu.
 
 Originals come out as they went in, with their Live Photo video and RAW file. An edited photo gets a second file, such as `IMG_1 edited.jpg`. The tags, people, caption, date and place are in an `.xmp` file next to each photo, which most photo apps read; a favorite has five stars there. *Export Everything* sorts the photos into folders by year and month and writes a text file for each album with the paths of its photos. It leaves out Recently Deleted, and nothing it writes is encrypted. No file in the folder is ever replaced.
 

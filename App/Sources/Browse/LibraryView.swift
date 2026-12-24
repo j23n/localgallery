@@ -1,6 +1,7 @@
 import GalleryMemories
 import GalleryModel
 import SwiftUI
+import SyncKitUI
 
 /// Where a link inside the library leads.
 enum Route: Hashable {
@@ -14,6 +15,7 @@ enum Route: Hashable {
     case grid(PhotoSource)
     case reviews
     case review(String)
+    case settings
     case sync
 }
 
@@ -88,11 +90,12 @@ struct LibraryView: View {
         .modifier(RenameAlert())
         .modifier(QuestionAlert())
         .modifier(FacesQuestion())
+        .modifier(SettingsSheet())
     }
 
     private var collectionsTab: some TabContent<Section> {
         Tab("Collections", systemImage: "rectangle.stack", value: Section.collections) {
-            Screens(followsLinks: true) { CollectionsView() }
+            Screens(followsLinks: true, hasSharedParts: true) { CollectionsView() }
         }
     }
 
@@ -179,24 +182,22 @@ struct Screens<Content: View>: View {
     @Environment(LibraryModel.self) private var library
     /// Whether this section shows what a widget links to.
     var followsLinks = false
+    /// Whether SyncKit's screens are on the first one. They bring their own
+    /// colors: the app's text color would make their buttons hard to read.
+    var hasSharedParts = false
     @ViewBuilder var content: Content
     @State private var path = Launch.route.map { [$0] } ?? []
 
     var body: some View {
         NavigationStack(path: $path) {
-            content.navigationDestination(for: Route.self) { route in
+            Group {
+                if hasSharedParts { content } else { content.foregroundStyle(Design.ink) }
+            }
+            .navigationDestination(for: Route.self) { route in
                 switch route {
-                case .photo(let id, let source): PhotoView(first: id, source: source).id(id)
-                case .album(let id): AlbumView(id: id)
-                case .albums: AlbumsView(folder: nil)
-                case .person(let id): SourceView(source: .person(id))
-                case .people: PeopleView()
-                case .memory(let id): MemoryView(id: id)
-                case .memories: MemoriesView()
-                case .grid(let source): SourceView(source: source)
-                case .reviews: ReviewsView()
-                case .review(let id): ReviewView(id: id)
-                case .sync: SyncView()
+                case .settings: SettingsView()
+                case .sync: SyncPage()
+                default: screen(for: route).foregroundStyle(Design.ink)
                 }
             }
         }
@@ -206,10 +207,27 @@ struct Screens<Content: View>: View {
             app.link = nil
         }
     }
+
+    @ViewBuilder private func screen(for route: Route) -> some View {
+        switch route {
+        case .photo(let id, let source): PhotoView(first: id, source: source).id(id)
+        case .album(let id): AlbumView(id: id)
+        case .albums: AlbumsView(folder: nil)
+        case .person(let id): SourceView(source: .person(id))
+        case .people: PeopleView()
+        case .memory(let id): MemoryView(id: id)
+        case .memories: MemoriesView()
+        case .grid(let source): SourceView(source: source)
+        case .reviews: ReviewsView()
+        case .review(let id): ReviewView(id: id)
+        case .settings, .sync: EmptyView()
+        }
+    }
 }
 
 /// At the bottom of the sidebar: when it last synced, and how much there is.
 private struct SidebarSync: View {
+    @Environment(AppModel.self) private var app
     @Environment(LibraryModel.self) private var library
 
     var body: some View {
@@ -220,13 +238,16 @@ private struct SidebarSync: View {
         #endif
     }
 
+    /// Nil in a build that can't sync, also when the library did before.
+    private var syncing: SyncModel? { app.canSync ? app.syncing : nil }
+
     private var texts: some View {
         TimelineView(.everyMinute) { _ in
             // The sidebar would show only the icon of a label.
             HStack(spacing: 10) {
-                Image(systemName: Words.symbol(library.state.sync)).foregroundStyle(Design.accentText)
+                Image(systemName: Words.symbol(library.state.sync, syncing)).foregroundStyle(Design.accentText)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(Words.sync(library.state.sync))
+                    Text(Words.sync(library.state.sync, syncing))
                     Text("\(Words.photos(library.index.grid.count)), \(Words.bytes(library.state.sync.libraryBytes))")
                 }
             }

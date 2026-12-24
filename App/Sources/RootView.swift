@@ -1,6 +1,7 @@
 import GalleryModel
 import GalleryWidgets
 import SwiftUI
+import SyncKitUI
 import UniformTypeIdentifiers
 
 /// Whatever fits the library's state: the first launch, or the library.
@@ -19,7 +20,9 @@ struct RootView: View {
                 ProgressView("Opening your library")
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             case .firstLaunch:
-                WelcomeView()
+                if let syncing = app.syncing {
+                    SyncWelcomeView(model: syncing, icon: Image("Icon")) { Task { await app.begin() } }
+                }
             case .open(let library):
                 LibraryView()
                     .environment(library)
@@ -39,17 +42,15 @@ struct RootView: View {
                         Task { await library.importFiles(urls) }
                     }
                     .dropDestination(for: URL.self) { urls, _ in
+                        guard app.canAdd else { return false }
                         Task { await library.importFiles(urls) }
                         return true
                     }
-            case .failed(let reason):
-                ContentUnavailableView {
-                    Label("Your library didn’t open", systemImage: "exclamationmark.triangle")
-                } description: {
-                    Text(reason)
-                } actions: {
-                    Button("Try Again") { Task { await app.open() } }
-                        .buttonStyle(MainButtonStyle())
+            case .failed(let error):
+                SyncOpeningFailureView(app: Libraries.info, error: error) {
+                    Task { await app.open() }
+                } startAgain: {
+                    Task { await app.startAgain() }
                 }
             }
         }
@@ -64,15 +65,17 @@ struct RootView: View {
         #if os(iOS)
             .statusBarHidden(app.isOnBlack)
         #endif
-        .foregroundStyle(Design.ink)
         .task { await app.start() }
         .onOpenURL { url in app.link = WidgetLink(url) }
         // A click on a widget goes to a window that's open.
         .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
-        .onChange(of: scenePhase) {
-            if scenePhase == .active { Task { await app.sync() } }
+        .onChange(of: scenePhase, initial: true) {
             #if os(iOS)
+                // A look at Notification Center doesn't stop a sync.
+                app.setActive(scenePhase != .background)
                 if scenePhase == .background { BackgroundSync.leave() }
+            #else
+                if scenePhase == .active { Task { await app.sync() } }
             #endif
         }
     }

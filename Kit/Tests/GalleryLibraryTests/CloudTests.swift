@@ -50,22 +50,22 @@ private actor CloudFolder: CloudStore {
         var configuration = world.configuration("Mac")
         let cloud = CloudFolder(world.folder.appendingPathComponent("store"))
         configuration.store = cloud
-        let opener = SyncedLibraryOpener(configuration)
-        return (try await opener.startEmpty(savedCode: opener.newRecoveryCode()) as! SyncedLibrary, cloud)
+        return (try await world.start(configuration), cloud)
     }
 
-    @Test(arguments: [SyncStatus.Question.dataDeleted, .otherAccount]) func asksBeforeItGoesOn(question: SyncStatus.Question) async throws {
+    @Test(arguments: [true, false]) func waitsUntilThePersonSaysHowToGoOn(isDeleted: Bool) async throws {
         let world = try World(), (mac, cloud) = try await start(world)
         try await mac.sync()
         #expect(await cloud.subscriptions == 1)
-        #expect(await mac.state().sync.question == nil)
-        await cloud.refuse(question == .dataDeleted ? CloudDataCleared() : CloudAccountChanged())
-        for _ in 0..<2 {
-            await #expect(throws: LibraryError.self) { try await mac.sync() }
-            #expect(await mac.state().sync.question == question)
+        await cloud.refuse(isDeleted ? CloudDataCleared() : CloudAccountChanged())
+        // The shared screens tell the person by the error.
+        if isDeleted {
+            await #expect(throws: CloudDataCleared.self) { try await mac.sync() }
+        } else {
+            await #expect(throws: CloudAccountChanged.self) { try await mac.sync() }
         }
-        try await mac.startAgain()
-        #expect(await mac.state().sync.question == nil)
+        try await LibrarySync(mac).startAgain()
+        try await mac.sync()
         #expect(await mac.state().sync.phase == .idle)
         #expect(await cloud.subscriptions == 2)
     }
@@ -95,7 +95,7 @@ private actor CloudFolder: CloudStore {
         let world = try World(), (mac, cloud) = try await start(world)
         await cloud.fill(true)
         _ = try await mac.add(world.file("a.jpg", "photo a"))
-        await #expect(throws: LibraryError.self) { try await mac.sync() }
+        await #expect(throws: ObjectStoreError.self) { try await mac.sync() }
         try await mac.syncDocuments()
         #expect(await mac.state().sync.phase == .failed("The other devices can’t be reached: Your iCloud storage is full"))
         await cloud.fill(false)

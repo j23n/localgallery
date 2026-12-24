@@ -26,9 +26,9 @@ extension SyncedLibrary {
         case .notReady: "This device is still catching up with your other devices. Try again in a moment."
         case .thisDevice: "A device can’t remove itself. Remove it on another one."
         case .removed: "This device was removed from the library on another device."
-        case .wrongCode: LibraryError.wrongCode.localizedDescription
-        case .codeExpired: LibraryError.expired.localizedDescription
-        case .incomplete: LibraryError.incomplete.localizedDescription
+        case .wrongCode: "That recovery code doesn’t open this library."
+        case .codeExpired: "That code has expired. Get a new one on your other device."
+        case .incomplete: "Not everything that your devices wrote has arrived in iCloud yet. Try again later."
         case .keyringIncomplete: "The list of your devices in iCloud isn’t complete. Open LocalGallery on a device that has your library, and it puts the list right."
         case .notOnEverySide: "One of the devices can’t stay, because your devices don’t agree about it. Add it again afterwards."
         case .needsNewerApp: "Another device uses a newer version of LocalGallery. Update this one."
@@ -43,12 +43,5 @@ extension SyncedLibrary {
         case .notUploadedYet: "The other device is still uploading this photo."
         case .notDownloaded: LibraryError.notReachable.localizedDescription
         }
-    }
-
-    /// Runs what the person asked for, and throws only what can be shown.
-    func withSentences<T>(_ body: () async throws -> T) async throws -> T {
-        do { return try await body() } catch is CancellationError { throw CancellationError() } catch let error as LibraryError {
-            throw error
-        } catch SyncError.wrongCode { throw LibraryError.wrongCode } catch { throw LibraryError.failed(Self.sentence(error)) }
     }
 }

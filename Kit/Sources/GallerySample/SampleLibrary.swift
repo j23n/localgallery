@@ -1,8 +1,8 @@
 import Foundation
 import GalleryModel
 
-/// A library in memory. It behaves like the real one, but nothing is stored
-/// and there is no other device.
+/// A library in memory. It behaves like the real one, but nothing is stored.
+/// ``SampleSync`` has its sync.
 public actor SampleLibrary: Library {
     private var state: LibraryState
     private var pictures: [EntityID: Picture]
@@ -29,12 +29,9 @@ public actor SampleLibrary: Library {
 
     /// - Parameter filled: With the drawn photos, or empty.
     /// - Parameter findsFaces: Adds faces that wait for a name.
-    public init(
-        filled: Bool, notices: [SyncNotice] = [], findsFaces: Bool = false, render: @escaping PictureRenderer
-    ) {
+    public init(filled: Bool, findsFaces: Bool = false, render: @escaping PictureRenderer) {
         var content = filled ? SampleContent.drawn() : .empty()
         if findsFaces { content.addFaces() }
-        content.state.sync.notices = notices
         self.init(content: content, render: render)
     }
 
@@ -326,10 +323,7 @@ public actor SampleLibrary: Library {
         publish()
     }
 
-    private var here: Author {
-        let device = state.devices.first { $0.isThisDevice }
-        return Author(device: device?.name ?? "This device", deviceKind: device?.kind ?? .mac, date: Date())
-    }
+    private var here: Author { Author(device: SampleSync.name, deviceKind: SampleSync.kind, date: Date()) }
 
     private func edit(_ ids: [EntityID], _ change: (inout Photo) -> Void) throws {
         let wanted = Set(ids)
@@ -442,16 +436,10 @@ public actor SampleLibrary: Library {
         state.reviews.removeAll { $0.id == id }
     }
 
-    // MARK: Devices
+    // MARK: This device's space
 
-    public func sync() async throws {
-        state.sync.phase = .syncing
-        publish()
-        try await Task.sleep(for: .seconds(1))
-        state.sync.phase = .idle
-        state.sync.lastSync = Date()
-        publish()
-    }
+    /// There are no files to send.
+    public func transfer() async throws {}
 
     public func setKeepsOriginals(_ keeps: Bool) async throws {
         state.sync.storage.keepsOriginals = keeps
@@ -470,93 +458,5 @@ public actor SampleLibrary: Library {
         state.sync.storage.freeable = 0
         publish()
         return freed
-    }
-
-    public func pairingCode() async throws -> PairingCode {
-        PairingCode(text: "SAMPLE-CODE", expires: Date().addingTimeInterval(600))
-    }
-
-    public func joinRequest() async throws -> JoinRequest {
-        try await Task.sleep(for: .seconds(4))
-        return JoinRequest(id: UUID().uuidString, device: "New iPhone", deviceKind: .phone, number: SampleOpener.number)
-    }
-
-    public func approve(_ request: JoinRequest) async throws {
-        state.devices.append(Device(id: request.id, name: request.device, kind: request.deviceKind, lastSeen: Date()))
-        publish()
-    }
-
-    public func decline(_ request: JoinRequest) async {}
-
-    public func removeDevice(_ id: String) async throws {
-        state.devices.removeAll { $0.id == id && !$0.isThisDevice }
-        settle { if case .held(id, _) = $0 { true } else { false } }
-    }
-
-    public func trustDevice(_ id: String) async throws {
-        settle { if case .held(id, _) = $0 { true } else { false } }
-    }
-
-    public func keepThisList() async throws { settle { $0 == .disputed } }
-
-    public func settleDevices(code: String, list: DeviceList.ID?, acceptingLosses: Bool) async throws {
-        try await checkRecoveryCode(code)
-        settle { $0 == .disputed }
-    }
-
-    public func dismiss(_ notice: SyncNotice) async throws { settle { $0 == notice } }
-
-    private func settle(_ isSettled: (SyncNotice) -> Bool) {
-        state.sync.notices.removeAll(where: isSettled)
-        publish()
-    }
-
-    public func checkRecoveryCode(_ code: String) async throws {
-        guard !code.isEmpty else { throw LibraryError.wrongCode }
-    }
-
-    public func changeRecoveryCode(from current: String, to new: String) async throws {}
-}
-
-/// Gives out sample libraries. Joining gives the filled one.
-public struct SampleOpener: LibraryOpener {
-    static let number = "482 913"
-    private let startsFilled: Bool
-    private let notices: [SyncNotice]
-    private let findsFaces: Bool
-    private let render: PictureRenderer
-
-    /// - Parameters:
-    ///   - startsFilled: Skips the first launch and opens the filled library.
-    ///   - notices: What sync has to say to the person.
-    ///   - findsFaces: Has faces that wait for a name.
-    public init(
-        startsFilled: Bool, notices: [SyncNotice] = [], findsFaces: Bool = false, render: @escaping PictureRenderer
-    ) {
-        self.findsFaces = findsFaces
-        self.notices = notices
-        self.startsFilled = startsFilled
-        self.render = render
-    }
-
-    public func open() async throws -> (any Library)? {
-        startsFilled ? SampleLibrary(filled: true, notices: notices, findsFaces: findsFaces, render: render) : nil
-    }
-
-    public func newRecoveryCode() async -> String { "SAMPLE-ONLY-NOT-A-REAL-CODE" }
-
-    public func startEmpty(savedCode: String) async throws -> any Library {
-        SampleLibrary(filled: false, render: render)
-    }
-
-    public func requestToJoin(code: String) async throws -> String {
-        guard !code.isEmpty else { throw LibraryError.wrongCode }
-        return Self.number
-    }
-
-    public func confirmJoin() async throws -> any Library { SampleLibrary(filled: true, render: render) }
-    public func recover(code: String, list: DeviceList.ID?, acceptingLosses: Bool) async throws -> any Library {
-        guard !code.isEmpty else { throw LibraryError.wrongCode }
-        return SampleLibrary(filled: true, render: render)
     }
 }

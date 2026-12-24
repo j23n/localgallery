@@ -2,6 +2,7 @@ import Foundation
 import GalleryModel
 @testable import GalleryLibrary
 import SyncKit
+import SyncKitUI
 import Testing
 
 /// Secrets in memory, as the Keychain holds them in the app.
@@ -58,33 +59,54 @@ final class World {
             renderer: { base, steps, side in Data("\(String(decoding: base, as: UTF8.self)) \(try steps.encoded()) \(side)".utf8) })
         // The Secure Enclave can stop answering when many tests ask it at once.
         result.usesEnclave = false
-        // The loop syncs once at the start and then waits.
-        result.syncInterval = .seconds(3600)
-        result.pollInterval = .milliseconds(10)
         result.now = { [clock] in clock.now }
         result.freeSpace = { _ in nil }
         return result
     }
 
-    func first(_ name: String = "Mac") async throws -> SyncedLibrary {
-        let opener = SyncedLibraryOpener(configuration(name))
-        #expect(try await opener.open() == nil)
-        return try await opener.startEmpty(savedCode: opener.newRecoveryCode()) as! SyncedLibrary
+    /// A library that syncs.
+    func first(_ name: String = "Mac", code: RecoveryCode = RecoveryCode()) async throws -> SyncedLibrary {
+        try await start(configuration(name), code: code)
+    }
+
+    func start(_ configuration: LibraryConfiguration, code: RecoveryCode = RecoveryCode()) async throws -> SyncedLibrary {
+        let library = try await SyncedLibraryOpener(configuration).open()
+        try await LibrarySync(library).start(savedCode: code, besidesOthers: false)
+        return library
+    }
+
+    func open(_ name: String, _ kind: Device.Kind = .phone) async throws -> SyncedLibrary {
+        try await SyncedLibraryOpener(configuration(name, kind)).open()
     }
 
     func join(_ name: String, _ kind: Device.Kind = .phone, to other: SyncedLibrary) async throws -> SyncedLibrary {
-        try await join(SyncedLibraryOpener(configuration(name, kind)), name, to: other)
+        try await join(configuration(name, kind), to: other)
     }
 
-    func join(_ opener: SyncedLibraryOpener, _ name: String, to other: SyncedLibrary) async throws -> SyncedLibrary {
-        let code = try await other.pairingCode()
-        async let request = other.joinRequest()
-        let number = try await opener.requestToJoin(code: code.text)
-        #expect(try await request.number == number)
-        #expect(try await request.device == name)
-        async let library = opener.confirmJoin()
-        try await other.approve(request)
-        return try await library as! SyncedLibrary
+    func join(_ configuration: LibraryConfiguration, to other: SyncedLibrary) async throws -> SyncedLibrary {
+        try await join(SyncedLibraryOpener(configuration).open(), to: other)
+    }
+
+    /// Adds a device to another one's library, as the shared screens do.
+    /// - Parameter keeping: whether what it has goes along.
+    @discardableResult
+    func join(_ library: SyncedLibrary, to other: SyncedLibrary, keeping: Bool = true) async throws -> SyncedLibrary {
+        let new = LibrarySync(library), old = LibrarySync(other), code = PairingCode(app: await old.appID), offeredAt = await other.configuration.now()
+        if await new.phase == .on { try await new.fetchEverything() }
+        try await new.requestToJoin(with: code, keepingEdits: keeping)
+        #expect(try await old.joinRequest(for: code, offeredAt: offeredAt) == nil)
+        let step = try await new.continueJoining(with: code)
+        let request = try #require(try await old.joinRequest(for: code, offeredAt: offeredAt))
+        #expect(step == .confirm(request.confirmation))
+        try await old.approve(request, for: code, offeredAt: offeredAt)
+        try await other.sync()
+        try await new.confirmJoining(with: code)
+        for _ in 0..<5 { if try await new.continueJoining(with: code) == .joined { break } }
+        try await new.reload()
+        // It can edit once it has read what the library had when it came.
+        for _ in 0..<5 where await new.phase != .on { _ = try await library.syncDocuments() }
+        #expect(await new.phase == .on)
+        return library
     }
 
     private var store: URL { folder.appendingPathComponent("store") }
@@ -125,7 +147,11 @@ final class World {
 
 extension SyncedLibrary {
     func id(of name: String) async throws -> String { try #require(await engine.devices().first { $0.name == name }).id }
-    func notices() async -> [SyncNotice] { await state().sync.notices }
+    /// Syncs, and waits for the files.
+    func sync() async throws {
+        try await syncDocuments()
+        try await transferFiles()
+    }
     func state() async -> LibraryState { broadcast.current ?? LibraryState() }
     func add(_ urls: URL...) async throws -> ImportProgress {
         var last = ImportProgress(done: 0, total: 0)

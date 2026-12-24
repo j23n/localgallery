@@ -3,24 +3,27 @@ import Crypto
 import Foundation
 import GalleryModel
 import SyncKit
+import SyncKitUI
 
 /// The library on SyncKit. Its documents are the truth; the state for the
 /// screens is worked out from them and kept in memory.
 public actor SyncedLibrary: Library {
-    let engine: SyncEngine
+    public nonisolated let engine: SyncEngine
     let configuration: LibraryConfiguration
     var catalog = Catalog()
     var status = SyncStatus()
     /// Names of the devices that made changes, by ID.
     private var names: [String: (name: String, kind: Device.Kind)] = [:]
-    private var quiet: Set<String> = []
 
     nonisolated let broadcast = Broadcast()
+    /// Says that something changed here, so that it's time to sync.
+    public nonisolated let edits: AsyncStream<Void>
+    private nonisolated let edited: AsyncStream<Void>.Continuation
     private nonisolated let temporary: URL
 
     private var loop: Task<Void, Never>?
     private var sleeper: Task<Void, any Error>?
-    /// Set when something changed since the last sync began.
+    /// Set when something changed since the loop last looked.
     private var isAwake = false
     /// What went wrong last, with the sync and with the files.
     private var syncFailure: String?
@@ -42,30 +45,49 @@ public actor SyncedLibrary: Library {
     var waiting: Set<BlobReference>?
     /// When a file was last read, so that nothing deletes it meanwhile.
     var readAt: [BlobReference: Date] = [:]
-    /// The code that this device shows, and when it began to.
-    var offer: (code: SyncKit.PairingCode, at: Date)?
-    var requests: [String: SyncKit.JoinRequest] = [:]
+    /// What this device fetches now, by photo. Nil when there's nothing much.
+    var fetching: SyncProgress?
+    /// Whether every file has to stay here, because the library that has the
+    /// others is about to be left.
+    var holdsEverything = false
     var notes: DeviceNotes
-    /// Another vault in the same store, which the last sync found.
-    var otherVault: String?
 
     init(engine: SyncEngine, configuration: LibraryConfiguration) async throws {
         self.engine = engine
         self.configuration = configuration
         notes = DeviceNotes(of: configuration.folder)
+        (edits, edited) = AsyncStream.makeStream(bufferingPolicy: .bufferingNewest(1))
         temporary = FileManager.default.temporaryDirectory.appendingPathComponent("LocalGallery-" + UUID().uuidString)
+        status.lastSync = await engine.lastSynced
+        status.phase = await engine.phase == .off ? .off : .idle
         try await load()
+    }
+
+    // MARK: The first launch
+
+    /// Whether the first launch comes first: there's nothing here, and the
+    /// person hasn't begun.
+    public func isNew() async -> Bool {
+        let isEmpty = catalog.photos.isEmpty && catalog.albums.isEmpty && catalog.people.isEmpty
+        return await engine.phase == .off && isEmpty && notes.hasBegun != true
+    }
+
+    /// The person is done with the first launch.
+    public func begin() {
+        notes.hasBegun = true
+        notes.save()
     }
 
     // MARK: State
 
     public nonisolated func updates() -> AsyncStream<LibraryState> { broadcast.stream() }
 
-    /// Reads every document. What other devices changed before is in there.
+    /// Reads every document. What other devices changed before is in there, and
+    /// what isn't here anymore goes.
     func load() async throws {
         let report = try await engine.unhandledChanges()
         let known = (Array(catalog.photos.keys) + catalog.albums.keys + catalog.people.keys + catalog.prints.keys).compactMap { DocumentID($0) }
-        for id in try await Set(engine.entities()).union(known) { try await read(id) }
+        for id in try await Set(engine.entities()).union(known + [Layout.main].compactMap(\.self)) { try await read(id) }
         try await handled(report)
         await publish()
     }
@@ -79,7 +101,7 @@ public actor SyncedLibrary: Library {
     }
 
     private func read(_ id: DocumentID) async throws {
-        let key = id.description
+        let key = id.description, before = catalog.photos[key]?.blobs ?? [:]
         switch id.kind {
         case Layout.photo:
             var entry = try await engine.read(id) { PhotoEntry(id, $0) } ?? nil
@@ -102,6 +124,10 @@ public actor SyncedLibrary: Library {
         default: break
         }
         lookForFiles(of: key)
+        // A file that is new and already here was made here, so it has to go up.
+        if waiting != nil, let entry = catalog.photos[key] {
+            for name in entry.here { if let blob = entry.blobs[name], !before.values.contains(blob) { waiting?.insert(blob) } }
+        }
     }
 
     /// Notes which files of a photo are on this device. To ask the disk about
@@ -125,13 +151,8 @@ public actor SyncedLibrary: Library {
     }
 
     func publish() async {
-        var devices: [Device] = []
-        for device in await engine.devices() {
-            devices.append(Self.device(device, isQuiet: quiet.contains(device.id)))
-        }
         await learnNames()
         var state = catalog.state(author: author)
-        state.devices = devices
         status.libraryBytes = catalog.photos.values.reduce(0) { $0 + $1.photo.originalBytes }
         measure()
         state.sync = status
@@ -168,10 +189,6 @@ public actor SyncedLibrary: Library {
     private func author(_ writer: Writer) -> Author {
         let known = writer.device.flatMap { names[$0] }
         return Author(device: known?.name ?? "Another device", deviceKind: known?.kind ?? .mac, date: writer.date)
-    }
-
-    static func device(_ device: SyncDevice, isQuiet: Bool = false) -> Device {
-        Device(id: device.id, name: device.name, kind: kind(device.kind), isThisDevice: device.isThisDevice, lastSeen: device.lastSynced, isQuiet: isQuiet)
     }
 
     static func kind(_ text: String) -> Device.Kind { text == "iphone" ? .phone : text == "ipad" ? .pad : .mac }
@@ -225,7 +242,7 @@ public actor SyncedLibrary: Library {
         while true {
             let before = syncs
             do { return try await fetch(reference, of: photo) } catch LibraryError.notReachable {
-                guard loop != nil else { throw LibraryError.notReachable }
+                guard loop != nil, configuration.hasStore, await engine.phase != .off else { throw LibraryError.notReachable }
             }
             // Every sync looks for what's missing.
             while syncs == before, !engine.isOnDevice(reference) { try await Task.sleep(for: .milliseconds(200)) }
@@ -264,45 +281,58 @@ public actor SyncedLibrary: Library {
 
     // MARK: Sync
 
-    /// Syncs again and again until ``close()``.
-    func startSyncing() {
+    /// Looks after the library until ``close()``: erases what was deleted long
+    /// ago, and finds what's on photos. Whoever has the library syncs it
+    /// (``LibrarySync``).
+    func startLoop() {
         guard loop == nil else { return }
-        loop = Task { [weak self, interval = configuration.syncInterval] in
+        loop = Task { [weak self] in
             while !Task.isCancelled {
-                try? await self?.syncDocuments()
-                await self?.startTransfers()
-                await self?.startLooking()
-                if let nap = await self?.nap(interval) { try? await nap.value } else if self == nil { return }
+                await self?.lookAfter()
+                if let nap = await self?.nap(.seconds(60)) { try? await nap.value } else if self == nil { return }
             }
         }
     }
 
-    /// Nil when there's no time to sleep: something changed during the last
-    /// sync, or the library closes.
+    private func lookAfter() async {
+        isAwake = false
+        // It can't change anything until it has read the library it joined.
+        guard await engine.phase != .catchingUp else { return }
+        try? await tidy()
+        startLooking()
+    }
+
+    /// Erases what nobody needs anymore.
+    private func tidy() async throws {
+        guard await engine.phase != .catchingUp else { return }
+        try await eraseOld()
+        try await dropOldPrints()
+    }
+
+    /// Nil when there's no time to sleep: something changed meanwhile, or the
+    /// library closes.
     private func nap(_ interval: Duration) -> Task<Void, any Error>? {
-        guard !isAwake, !Task.isCancelled else {
-            isAwake = false
-            return nil
-        }
+        guard !isAwake, !Task.isCancelled else { return nil }
         let nap = Task { try await Task.sleep(for: interval) }
         sleeper = nap
         return nap
     }
 
-    /// Has the loop sync now, after a change here.
+    /// Has the loop look now, and says that it's time to sync, after a change
+    /// here.
     func wake() {
         isAwake = true
         sleeper?.cancel()
+        edited.yield()
     }
 
-    /// Stops syncing and lets go of the folder.
+    /// Stops everything and lets go of the folder.
     public func close() async {
         await stop()
         await engine.close()
     }
 
-    /// Stops syncing. Another library goes on with the engine.
-    func stop() async {
+    private func stop() async {
         loop?.cancel()
         sleeper?.cancel()
         await loop?.value
@@ -311,46 +341,47 @@ public actor SyncedLibrary: Library {
         await downloads.stop()
         await looking.stop()
         await sorting.stop()
+        edited.finish()
         try? FileManager.default.removeItem(at: temporary)
-    }
-
-    /// Syncs, then waits until the files have gone up and come down.
-    public func sync() async throws {
-        try await syncDocuments()
-        startTransfers()
-        for transfers in [uploads, downloads] { await transfers.finish() }
-        if let failure = transferFailures.first { throw LibraryError.failed(failure) }
     }
 
     /// Sends and reads changes. Files go apart from this, because they can take
     /// hours.
-    func syncDocuments() async throws {
-        isAwake = false
+    @discardableResult
+    func syncDocuments() async throws -> SyncReport {
         defer { syncs += 1 }
         do {
             if status.phase == .off { status.phase = .syncing }
             let report = try await engine.sync()
-            try await take(report)
-            try await eraseOld()
-            try await dropOldPrints()
+            try await apply(report)
+            try await tidy()
             await subscribe()
-            await note(report)
             syncFailure = nil
-            status.question = nil
             status.lastSync = await engine.lastSynced
             await noteUploads()
             await showPhase()
+            return report
         } catch is CancellationError {
             throw CancellationError()
         } catch {
             // Part of it may be done.
-            if let report = try? await engine.unhandledChanges() { try? await take(report) }
+            if let report = try? await engine.unhandledChanges() { try? await apply(report) }
             syncFailure = Self.sentence(error)
-            status.question = Self.question(error)
-            if case SyncError.removed = error { status.notices = [.removed] }
             await showPhase()
-            throw LibraryError.failed(Self.sentence(error))
+            throw error
         }
+    }
+
+    public func transfer() async throws {
+        do { try await transferFiles() } catch is CancellationError { throw CancellationError() } catch { throw LibraryError.failed(Self.sentence(error)) }
+    }
+
+    /// Waits until the files have gone up and come down.
+    func transferFiles() async throws {
+        guard await engine.phase == .on else { return }
+        startTransfers()
+        for transfers in [uploads, downloads] { await transfers.finish() }
+        if let failure = transferFailures.first { throw failure }
     }
 
     /// Without pushes, sync only comes later. So a failure is no news.
@@ -360,27 +391,22 @@ public actor SyncedLibrary: Library {
     }
 
     func showPhase() async {
-        status.phase = (syncFailure ?? transferFailures.first).map { .failed($0) } ?? .idle
+        let failure = syncFailure ?? transferFailures.first.map(Self.sentence)
+        status.phase = await engine.phase == .off ? .off : failure.map { .failed($0) } ?? .idle
         await publish()
     }
 
-    public func startAgain() async throws {
+    /// Goes on after `CloudDataCleared` or `CloudAccountChanged`.
+    func startAgain() async throws {
         guard let store = configuration.store as? any CloudStore else { return }
-        do { try await store.startAgain() } catch { throw LibraryError.failed(Self.sentence(error)) }
+        try await store.startAgain()
+        // Pushes belong to the data that was deleted, or to the old account.
         isSubscribed = false
-        try await sync()
+        await subscribe()
     }
 
-    private static func question(_ error: any Error) -> SyncStatus.Question? {
-        switch error {
-        case is CloudDataCleared: .dataDeleted
-        case is CloudAccountChanged: .otherAccount
-        default: nil
-        }
-    }
-
-    private func take(_ report: SyncReport) async throws {
-        quiet = report.quietDevices
+    /// Reads again what a report says changed, and notes that it did.
+    func apply(_ report: SyncReport) async throws {
         guard !report.changed.isEmpty else { return }
         try await refresh(report.changed)
         try await handled(report)
@@ -399,59 +425,6 @@ public actor SyncedLibrary: Library {
         let all = photos + prints(of: photos.map(\.description))
         try await engine.edit([], deleting: all)
         try await refresh(all)
-    }
-
-    // MARK: Devices
-
-    public func pairingCode() async throws -> GalleryModel.PairingCode {
-        if let offer { try? await engine.cancelOffer(offer.code) }
-        let code = SyncKit.PairingCode(app: Layout.app.id), now = configuration.now()
-        offer = (code, now)
-        requests = [:]
-        return GalleryModel.PairingCode(text: code.text, expires: now.addingTimeInterval(SyncKit.PairingCode.lifetime))
-    }
-
-    public func joinRequest() async throws -> GalleryModel.JoinRequest {
-        while let offer {
-            do {
-                if let request = try await engine.joinRequest(for: offer.code, offeredAt: offer.at) {
-                    let id = UUID().uuidString
-                    requests[id] = request
-                    return GalleryModel.JoinRequest(id: id, device: request.name, deviceKind: Self.kind(request.kind), number: request.confirmation)
-                }
-            } catch SyncError.codeExpired { throw LibraryError.expired } catch is CancellationError { throw CancellationError() } catch {
-                throw LibraryError.failed(Self.sentence(error))
-            }
-            try await Task.sleep(for: configuration.pollInterval)
-        }
-        throw LibraryError.expired
-    }
-
-    public func approve(_ request: GalleryModel.JoinRequest) async throws {
-        guard let known = requests[request.id], let offer else { throw LibraryError.expired }
-        do { try await engine.approve(known, for: offer.code, offeredAt: offer.at) } catch SyncError.codeExpired { throw LibraryError.expired } catch {
-            throw LibraryError.failed(Self.sentence(error))
-        }
-        requests = [:]
-        self.offer = nil
-        await publish()
-        wake()
-    }
-
-    public func decline(_ request: GalleryModel.JoinRequest) async {
-        if let offer { try? await engine.cancelOffer(offer.code) }
-        offer = nil
-        requests = [:]
-    }
-
-    public func removeDevice(_ id: String) async throws {
-        do {
-            let report = try await engine.remove(id)
-            try await take(report)
-            await note(report)
-        } catch { throw LibraryError.failed(Self.sentence(error)) }
-        await publish()
-        wake()
     }
 }
 

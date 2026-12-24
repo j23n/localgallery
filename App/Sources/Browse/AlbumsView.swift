@@ -44,7 +44,7 @@ struct AlbumsView: View {
                 }
             }
         }
-        .syncButton(isShown: folder == nil)
+        .settingsButton(isShown: folder == nil)
     }
 
     private func row(_ album: Album) -> some View {

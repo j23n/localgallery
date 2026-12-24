@@ -54,7 +54,6 @@ import Testing
     private func shared(_ library: SyncedLibrary) async -> LibraryState {
         var state = await library.state()
         for index in state.photos.indices { state.photos[index].onDevice = [] }
-        state.devices = []
         state.sync = SyncStatus()
         state.tagging.waiting = 0
         state.faceFinding.waiting = 0

@@ -12,7 +12,6 @@ public struct LibraryState: Hashable, Sendable {
     public var reviews: [Review]
     /// What was merged without asking in the last days, newest first.
     public var merged: [MergeNote]
-    public var devices: [Device]
     public var sync: SyncStatus
     public var tagging: Tagging
     public var faceFinding: FaceFinding
@@ -21,7 +20,7 @@ public struct LibraryState: Hashable, Sendable {
 
     public init(
         photos: [Photo] = [], albums: [Album] = [], people: [Person] = [], hiddenMemories: Set<String> = [],
-        reviews: [Review] = [], merged: [MergeNote] = [], devices: [Device] = [], sync: SyncStatus = SyncStatus(),
+        reviews: [Review] = [], merged: [MergeNote] = [], sync: SyncStatus = SyncStatus(),
         tagging: Tagging = Tagging(), faceFinding: FaceFinding = FaceFinding(), faceGroups: [FaceGroup] = []
     ) {
         self.photos = photos
@@ -30,7 +29,6 @@ public struct LibraryState: Hashable, Sendable {
         self.hiddenMemories = hiddenMemories
         self.reviews = reviews
         self.merged = merged
-        self.devices = devices
         self.sync = sync
         self.tagging = tagging
         self.faceFinding = faceFinding
@@ -104,27 +102,9 @@ public struct Person: Identifiable, Hashable, Sendable {
     public static func newID() -> EntityID { "person:\(UUID().uuidString.lowercased())" }
 }
 
-public struct Device: Identifiable, Hashable, Sendable {
+/// What the library knows of the devices that have it. SyncKit has the rest.
+public enum Device {
     public enum Kind: String, Hashable, Sendable { case mac, phone, pad }
-
-    public let id: String
-    public var name: String
-    public var kind: Kind
-    public var isThisDevice: Bool
-    public var lastSeen: Date?
-    /// Away for so long that it holds up erasing deleted photos.
-    public var isQuiet: Bool
-
-    public init(
-        id: String, name: String, kind: Kind, isThisDevice: Bool = false, lastSeen: Date? = nil, isQuiet: Bool = false
-    ) {
-        self.id = id
-        self.name = name
-        self.kind = kind
-        self.isThisDevice = isThisDevice
-        self.lastSeen = lastSeen
-        self.isQuiet = isQuiet
-    }
 }
 
 public struct SyncStatus: Hashable, Sendable {
@@ -137,18 +117,7 @@ public struct SyncStatus: Hashable, Sendable {
         case failed(String)
     }
 
-    /// Sync has stopped until the person says what to do.
-    public enum Question: Hashable, Sendable {
-        /// The app's data in iCloud was deleted, in iCloud's settings.
-        case dataDeleted
-        /// Another iCloud account is signed in.
-        case otherAccount
-    }
-
     public var phase: Phase
-    public var question: Question?
-    /// What the person has to know or decide, the most pressing first.
-    public var notices: [SyncNotice] = []
     public var lastSync: Date?
     /// Files that still have to go out.
     public var upload: Transfer?
@@ -167,51 +136,6 @@ public struct SyncStatus: Hashable, Sendable {
         self.upload = upload
         self.libraryBytes = libraryBytes
         self.localBytes = localBytes
-    }
-}
-
-extension SyncStatus {
-    /// Whether this device sends nothing until the person did something.
-    public var isPaused: Bool { question != nil || notices.contains(where: \.stopsSync) }
-    public var needsPerson: Bool { question != nil || !notices.isEmpty }
-}
-
-/// Something about sync that only the person can settle, or has to know.
-public enum SyncNotice: Hashable, Sendable {
-    /// This device was removed on another one.
-    case removed
-    /// The library's list of devices doesn't have this one, although nobody
-    /// removed it.
-    case leftOut
-    /// A device that was removed is in the list again: `Library.removeDevice(_:)`
-    /// or `Library.trustDevice(_:)`.
-    case held(id: String, name: String)
-    /// Devices don't agree on who is in the library:
-    /// `Library.settleDevices(code:list:acceptingLosses:)` or
-    /// `Library.keepThisList()`.
-    case disputed
-    /// For more than a day, this device has waited for something that this one
-    /// wrote. Removing it ends the wait.
-    case waiting(id: String, name: String)
-    /// Another device wrote something that only a newer version can read.
-    case needsNewerApp
-    /// Another library was started in the same place.
-    /// - Parameter joinsIt: whether this device should join that one, or the
-    ///   other way around.
-    case otherLibrary(joinsIt: Bool)
-    case recoveryCodeChanged
-    /// Albums, people and photos, by name, that hold more than can be synced.
-    case tooLarge([String])
-    /// For more than a day, there has been something that can't be read.
-    case unreadable
-    /// For days, not everything that these devices wrote has arrived.
-    case behind([String])
-
-    public var stopsSync: Bool {
-        switch self {
-        case .removed, .leftOut, .held, .waiting: true
-        case .disputed, .needsNewerApp, .otherLibrary, .recoveryCodeChanged, .tooLarge, .unreadable, .behind: false
-        }
     }
 }
 

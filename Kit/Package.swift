@@ -8,7 +8,7 @@ import PackageDescription
 let synckit: Package.Dependency = if let path = ProcessInfo.processInfo.environment["SYNCKIT_PATH"] {
     .package(name: "synckit", path: path)
 } else {
-    .package(url: "https://github.com/j23n/synckit.git", revision: "04494dac7281b1d5b22905a7eb9eae231235ac95")
+    .package(url: "https://github.com/j23n/synckit.git", revision: "a2805801f7d4e8b91406e2389040cc407607207f")
 }
 
 let package = Package(
@@ -44,6 +44,8 @@ let package = Package(
             dependencies: [
                 "GalleryModel",
                 .product(name: "SyncKit", package: "synckit"),
+                // The shared screens. Here is what they need from the library.
+                .product(name: "SyncKitUI", package: "synckit"),
                 .product(name: "Automerge", package: "automerge-swift"),
                 .product(name: "Crypto", package: "swift-crypto"),
             ]
@@ -57,9 +59,9 @@ let package = Package(
         .target(name: "GalleryWidgets", dependencies: ["GalleryModel", .product(name: "Crypto", package: "swift-crypto")]),
         .testTarget(name: "GalleryWidgetsTests", dependencies: ["GalleryModel", "GalleryWidgets"]),
         // A library in memory with drawn photos, to try the screens without a
-        // real one.
-        .target(name: "GallerySample", dependencies: ["GalleryModel"], resources: [.copy("Pictures")]),
+        // real one. Its sync ends in a temporary folder.
+        .target(name: "GallerySample", dependencies: ["GalleryModel", .product(name: "SyncKit", package: "synckit"), .product(name: "SyncKitUI", package: "synckit")], resources: [.copy("Pictures")]),
         .testTarget(name: "GalleryModelTests", dependencies: ["GalleryModel"]),
-        .testTarget(name: "GallerySampleTests", dependencies: ["GalleryModel", "GallerySample"]),
+        .testTarget(name: "GallerySampleTests", dependencies: ["GalleryModel", "GallerySample", .product(name: "SyncKitUI", package: "synckit")]),
     ]
 )

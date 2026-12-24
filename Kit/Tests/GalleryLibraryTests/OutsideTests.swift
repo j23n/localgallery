@@ -124,8 +124,6 @@ extension SyncedLibrary {
         try await mac.bring(outside)
         #expect(await mac.imported(from: outside.contents).count == 2)
         _ = outside.takeCopied()
-        // Nothing syncs in between.
-        await mac.stop()
         try await mac.syncDocuments()
         #expect(try await !mac.engine.hasUnsentEdits())
         let progress = try await mac.bring(outside)
@@ -245,8 +243,7 @@ extension SyncedLibrary {
         let world = try World()
         var configuration = world.configuration("Mac")
         configuration.tagger = TextTagger()
-        let opener = SyncedLibraryOpener(configuration)
-        let library = try await opener.startEmpty(savedCode: opener.newRecoveryCode()) as! SyncedLibrary
+        let library = try await world.start(configuration)
         outside.put("1", [.original: "photo dog beach"]) { $0.tags = ["Animals/Dog"] }
         try await library.bring(outside)
         let photo = try await library.photo("IMG_1.HEIC")
@@ -263,8 +260,7 @@ extension SyncedLibrary {
         let world = try World(), finder = TextFinder()
         var configuration = world.configuration("Mac")
         configuration.faceFinder = finder
-        let opener = SyncedLibraryOpener(configuration)
-        let library = try await opener.startEmpty(savedCode: opener.newRecoveryCode()) as! SyncedLibrary
+        let library = try await world.start(configuration)
         try await library.perform(.setFindsFaces(true))
         outside.put("1", [.original: "photo ada:1 tom:1"])
         try await library.bring(outside)
@@ -379,7 +375,7 @@ extension SyncedLibrary {
         let free = Room()
         configuration.freeSpace = { _ in free.bytes }
         configuration.reservedSpace = 1000
-        let opener = SyncedLibraryOpener(configuration), mac = try await opener.startEmpty(savedCode: opener.newRecoveryCode()) as! SyncedLibrary
+        let mac = try await world.start(configuration)
         for number in 10..<30 { outside.put("\(number)", [.original: "photo \(number)"]) }
         outside.onCopy = { _ in free.bytes -= 1000 }
         free.bytes = 8000
@@ -407,7 +403,7 @@ extension SyncedLibrary {
         try await mac.bring(outside)
         let id = try await mac.photo("IMG_1.HEIC").id, blob = try #require(await mac.catalog.photos[id]?.blobs["original"])
         let folder = world.folder.appendingPathComponent("Mac/blobs")
-        let engine = await mac.engine
+        let engine = mac.engine
         #expect(engine.isOnDevice(blob))
         for name in try FileManager.default.contentsOfDirectory(atPath: folder.path) {
             let file = folder.appendingPathComponent(name)

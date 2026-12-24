@@ -5,7 +5,8 @@ import SyncKit
 /// Keeps this device's keys in a readable file next to its library, so what's
 /// in there isn't protected from others who use the Mac. Only for trying the
 /// app out: a build without a team would have to ask for the Keychain's
-/// password again after every change. The real app uses `KeychainSecrets`.
+/// password again after every change. The real app uses SyncKit's
+/// `KeychainSecretStore`.
 struct TestSecrets: SecretStore {
     let folder: URL
 
@@ -58,24 +59,36 @@ struct TestStore: ObjectStore {
     func isStored(_ name: String) async throws -> Bool { try await reach().isStored(name) }
 }
 
+/// Stands for iCloud in a build that can't use it.
+struct NoStore: ObjectStore {
+    private var refusal: ObjectStoreError { .unavailable("This copy of LocalGallery can’t use iCloud") }
+    func list(_ prefix: String) async throws -> [String] { throw refusal }
+    func get(_ name: String) async throws -> Data { throw refusal }
+    func create(_ name: String, _ data: Data) async throws { throw refusal }
+    func delete(_ name: String) async throws { throw refusal }
+    func isStored(_ name: String) async throws -> Bool { throw refusal }
+}
+
 extension LibraryConfiguration {
-    /// A library for trying the app out without iCloud. The devices meet in a
-    /// folder.
+    /// A library in a build without iCloud. It doesn't sync, or for trying that
+    /// out, the devices meet in a folder.
     ///
     /// - Parameters:
     ///   - profile: names this device's own copy, so that two copies of the app
     ///     on one Mac are two devices.
     ///   - home: where the copies go, one folder for each profile.
-    ///   - store: the folder where the devices meet.
-    public static func test(profile: String, home: URL, store: URL, connection: TestConnection = TestConnection(), deviceName: String,
+    ///   - store: the folder where the devices meet, or nil for no sync.
+    public static func test(profile: String, home: URL, store: URL?, connection: TestConnection = TestConnection(), deviceName: String,
                             deviceKind: Device.Kind, reader: any MediaReader, renderer: @escaping PictureRenderer,
                             tagger: (any PhotoTagger)? = nil, faceFinder: (any FaceFinder)? = nil) -> LibraryConfiguration {
         let folder = home.appendingPathComponent(profile.replacingOccurrences(of: "/", with: "-"))
+        let place: any ObjectStore = store.map { TestStore(base: FolderObjectStore(folder: $0), connection: connection) } ?? NoStore()
         var result = LibraryConfiguration(
-            folder: folder.appendingPathComponent("Library"), store: TestStore(base: FolderObjectStore(folder: store), connection: connection),
+            folder: folder.appendingPathComponent("Library"), store: place,
             secrets: TestSecrets(folder: folder.appendingPathComponent("Keys")), deviceName: deviceName, deviceKind: deviceKind,
             reader: reader, renderer: renderer, tagger: tagger, faceFinder: faceFinder)
         result.usesEnclave = false
+        result.hasStore = store != nil
         return result
     }
 }

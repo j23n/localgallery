@@ -7,27 +7,29 @@ import SwiftUI
 struct AddPhotosMenu: View {
     @Environment(AppModel.self) private var app
     @Environment(LibraryModel.self) private var library
+    var title = "Add Photos"
     @State private var isPicking = false
     @State private var picked: [PhotosPickerItem] = []
 
     var body: some View {
         Group {
             #if os(iOS)
-                Menu("Add Photos", systemImage: "plus") {
+                Menu(title, systemImage: "plus") {
                     Button("From Photos…", systemImage: "photo.on.rectangle") { isPicking = true }
                     Button("From Files…", systemImage: "folder") { app.isImporting = true }
                 }
             #else
                 if Libraries.canImportPhotos {
-                    Menu("Add Photos", systemImage: "plus") {
+                    Menu(title, systemImage: "plus") {
                         ImportPhotosButton()
                         Button("Import Files…", systemImage: "folder") { app.isImporting = true }
                     }
                 } else {
-                    Button("Import Files…", systemImage: "plus") { app.isImporting = true }
+                    Button(title, systemImage: "plus") { app.isImporting = true }
                 }
             #endif
         }
+        .disabled(!app.canAdd)
         .photosPicker(isPresented: $isPicking, selection: $picked, preferredItemEncoding: .current)
         .onChange(of: picked) {
             guard !picked.isEmpty else { return }

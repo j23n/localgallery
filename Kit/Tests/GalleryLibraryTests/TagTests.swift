@@ -24,21 +24,20 @@ final class TextTagger: PhotoTagger, @unchecked Sendable {
 
     private static let dog = "Animals/Dog", cat = "Animals/Cat", beach = "Nature/Beach"
 
-    private func opener(_ name: String, _ kind: Device.Kind, _ tagger: TextTagger?) -> SyncedLibraryOpener {
+    private func device(_ name: String, _ kind: Device.Kind, _ tagger: TextTagger?) -> LibraryConfiguration {
         var configuration = world.configuration(name, kind)
         configuration.tagger = tagger
-        return SyncedLibraryOpener(configuration)
+        return configuration
     }
 
     private func first(_ tagger: TextTagger?) async throws -> SyncedLibrary {
-        let opener = opener("Mac", .mac, tagger)
-        return try await opener.startEmpty(savedCode: opener.newRecoveryCode()) as! SyncedLibrary
+        try await world.start(device("Mac", .mac, tagger))
     }
 
     @Test func aNewPhotoGetsTagsOnce() async throws {
         let tagger = TextTagger(), phoneTagger = TextTagger()
         let mac = try await first(tagger)
-        let phone = try await world.join(opener("Phone", .phone, phoneTagger), "Phone", to: mac)
+        let phone = try await world.join(device("Phone", .phone, phoneTagger), to: mac)
         let id = try #require(try await mac.add(world.file("a.jpg", "photo dog structure beach")).added.first)
         await mac.looking.finish()
         let photo = try #require(await mac.state().photos.first)
@@ -71,7 +70,7 @@ final class TextTagger: PhotoTagger, @unchecked Sendable {
         #expect(await mac.state().photos.allSatisfy { $0.tags.isEmpty })
         #expect(await mac.state().tagging.waiting == 0)
         let tagger = TextTagger()
-        let phone = try await world.join(opener("Phone", .phone, tagger), "Phone", to: mac)
+        let phone = try await world.join(device("Phone", .phone, tagger), to: mac)
         try await world.settle(mac, phone)
         await phone.startLooking()
         await phone.looking.finish()
@@ -93,7 +92,7 @@ final class TextTagger: PhotoTagger, @unchecked Sendable {
         let kept = try #require(try await mac.add(world.file("a.jpg", "photo dog cat")).added.first)
         let gone = try #require(try await mac.add(world.file("b.jpg", "photo dog")).added.first)
         try await mac.perform(.addTag([kept], Self.dog))
-        let phone = try await world.join(opener("Phone", .phone, TextTagger()), "Phone", to: mac)
+        let phone = try await world.join(device("Phone", .phone, TextTagger()), to: mac)
         try await world.settle(mac, phone)
         try await world.atOnce {
             try await mac.perform(.removeTag([kept], Self.dog))

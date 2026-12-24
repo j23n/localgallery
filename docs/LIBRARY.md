@@ -1,0 +1,53 @@
+# What the library puts into SyncKit
+
+The library is a [SyncKit](https://github.com/j23n/synckit) vault with the app ID `com.j23n.localgallery`. SyncKit encrypts and merges everything in it. `Kit/Sources/GalleryLibrary/Documents.swift` and `Entries.swift` read and write what this page describes.
+
+## Entities
+
+| Kind | One for each | Its name |
+| --- | --- | --- |
+| `photo` | Photo or video | Made from the SHA-256 of the original, so the same file imported on two devices is one photo |
+| `album` | Album or folder | Random. One from another app has a name made from its ID there |
+| `person` | Person with a name | Random |
+| `prints` | Look at one photo's faces | Random, so it can be erased for good |
+| `library` | The whole library | `library:main` |
+
+**A photo** has its file's name, type, size and hash, when it was added, and what the person can change: `taken`, `place`, `caption`, `favorite`, `hidden`, `edit` (the version that shows), and the maps `tags`, `faces`, `people` and `edits`. An entry in `edits` never changes. It has the edit's steps, or says that there's a finished picture, and what the edit started from. `trashed` says that the photo is in Recently Deleted, and `restored` that it was taken out again.
+
+**An album** has a `name`, a `kind`, a `parent` folder, an `order` among its neighbors, a `cover`, and the map `photos` from each photo's ID to its place in the album.
+
+**A person** has a `name`, a `cover`, and whether they're `hidden` or `featured`. `merged` names the person that this one became part of.
+
+**Prints** hold numbers that say what the faces on one photo look like. They're erased with the photo, and all of them when finding people is turned off.
+
+**The library** has the people that the person keeps apart (`apart`), the hidden memories, and whether the app finds tags and faces (`findsTags`, `faceRound`).
+
+The maps come from a `Genesis` for each kind, so two devices that make the same document start from the same maps.
+
+## Files
+
+They're blobs of the photo:
+
+| Blob | What it is | Where it is |
+| --- | --- | --- |
+| `original`, `raw`, `live` | The original, its RAW file and its Live Photo video | In iCloud, and on devices that keep all originals |
+| `thumb`, `preview` | Two smaller pictures of the original | On every device |
+| `thumb.<edit>`, `preview.<edit>` | The same for an edited version | On every device |
+| `render.<edit>`, `live.<edit>` | A finished picture from another app, and its video | Like an original |
+
+A device deletes a file to make room only when SyncKit says that the store has all of it.
+
+## When two devices changed the same thing
+
+Most changes go together: tags, faces, album photos and different fields all merge. *To Review* asks about the rest. It works the questions out from the documents, so every device asks the same ones, and the answer is a change that settles them everywhere.
+
+| What happened | What shows until then | What it asks |
+| --- | --- | --- |
+| Two edits of one photo | One of them, the same on all devices | Which one, both as two photos, or both together where their steps allow it |
+| Two dates, places or captions | One of them | Which one |
+| Two names for one person | One of them | Which one |
+| Two people with one name | Both | Whether they're the same person |
+| A photo or an album deleted on one device and changed on another | It's back | Whether to keep it |
+| A photo erased on one device and restored on another | It's back | Whether to keep it |
+
+The shared sync screens can list what came back after a deletion. This app leaves that to *To Review*, because there one answer counts for all devices.

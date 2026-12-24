@@ -48,7 +48,10 @@ struct PictureView: View {
     private func load() async {
         failed = false
         do {
-            loaded = (key, try await library.pictures.bitmap(key))
+            let bitmap = try await library.pictures.bitmap(key)
+            // Decoding doesn't stop halfway, so it can end after the view is gone.
+            guard !Task.isCancelled else { return }
+            loaded = (key, bitmap)
         } catch is CancellationError {
         } catch {
             failed = !Task.isCancelled

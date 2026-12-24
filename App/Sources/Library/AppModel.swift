@@ -17,6 +17,8 @@ final class AppModel {
     private(set) var phase = Phase.opening
     /// Runs sync for the open library, and is what the shared screens show.
     private(set) var syncing: SyncModel?
+    /// Whether there's a place to sync with. A build without a team has none.
+    private(set) var canSync = false
     /// Shows the file picker.
     var isImporting = false
     /// Opens the import from Apple Photos as soon as there's a library.
@@ -69,6 +71,7 @@ final class AppModel {
             self.opened = opened
             let model = SyncModel(app: Libraries.info, service: opened.sync, defaults: Libraries.answers(for: source))
             syncing = model
+            canSync = await opened.sync.hasStore
             following?.cancel()
             following = Task {
                 await model.start()

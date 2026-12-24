@@ -38,9 +38,8 @@ enum Words {
     }
 
     @MainActor static func symbol(_ sync: SyncStatus, _ model: SyncModel?) -> String {
-        guard let model else { return "checkmark" }
-        if model.badge > 0 { return "exclamationmark.icloud" }
-        guard model.isOn else { return "icloud.slash" }
+        if let model, model.badge > 0 { return "exclamationmark.icloud" }
+        guard let model, model.isOn else { return "icloud.slash" }
         if case .failed = sync.phase { return "exclamationmark.triangle" }
         return model.isGettingLibrary ? "arrow.triangle.2.circlepath" : "checkmark"
     }

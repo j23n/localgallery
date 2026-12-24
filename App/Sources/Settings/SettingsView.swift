@@ -119,7 +119,7 @@ struct SettingsView: View {
 
     private func state(of syncing: SyncModel) -> String {
         if syncing.badge > 0 { return "Needs you" }
-        return syncing.isOn ? "On" : "Off"
+        return syncing.isOn && app.canSync ? "On" : "Off"
     }
 
     private static var version: String {

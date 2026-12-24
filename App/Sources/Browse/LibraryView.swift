@@ -1,6 +1,7 @@
 import GalleryMemories
 import GalleryModel
 import SwiftUI
+import SyncKitUI
 
 /// Where a link inside the library leads.
 enum Route: Hashable {
@@ -223,13 +224,16 @@ private struct SidebarSync: View {
         #endif
     }
 
+    /// Nil in a build that can't sync, also when the library did before.
+    private var syncing: SyncModel? { app.canSync ? app.syncing : nil }
+
     private var texts: some View {
         TimelineView(.everyMinute) { _ in
             // The sidebar would show only the icon of a label.
             HStack(spacing: 10) {
-                Image(systemName: Words.symbol(library.state.sync, app.syncing)).foregroundStyle(Design.accentText)
+                Image(systemName: Words.symbol(library.state.sync, syncing)).foregroundStyle(Design.accentText)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(Words.sync(library.state.sync, app.syncing))
+                    Text(Words.sync(library.state.sync, syncing))
                     Text("\(Words.photos(library.index.grid.count)), \(Words.bytes(library.state.sync.libraryBytes))")
                 }
             }

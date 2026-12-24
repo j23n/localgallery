@@ -282,6 +282,9 @@ struct SampleContent: Sendable {
                 date: friday.date),
             Review(
                 id: "review-jonas", question: .samePerson("person:jonas", "person:jonas-2"), date: thursday.date),
+            Review(
+                id: "review-walks", question: .deletedAlbum("album:walks", by: thursday, change: friday),
+                date: friday.date),
         ]
         state.merged = [
             MergeNote(

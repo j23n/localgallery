@@ -86,7 +86,10 @@ public actor SyncedLibrary: Library {
             if entry?.mayHaveBeenErased == true, let erasure = try await engine.revival(of: id) { entry?.noteErasure(erasure) }
             if entry?.people != catalog.photos[key]?.people || (entry?.photo.trashed == nil) != (catalog.photos[key]?.photo.trashed == nil) { isUnsorted = true }
             catalog.photos[key] = entry
-        case Layout.album: catalog.albums[key] = try await engine.read(id) { AlbumEntry(id, $0) } ?? nil
+        case Layout.album:
+            var entry = try await engine.read(id) { AlbumEntry(id, $0) } ?? nil
+            if entry != nil, let revival = try await engine.revival(of: id) { entry?.noteDeletion(revival) }
+            catalog.albums[key] = entry
         case Layout.prints:
             catalog.prints[key] = try await engine.read(id) { FacePrints($0) } ?? nil
             isUnsorted = true
@@ -145,6 +148,10 @@ public actor SyncedLibrary: Library {
         for entry in catalog.photos.values {
             entry.editors.values.forEach(note)
             entry.contests.values.forEach { $0.writers.values.forEach(note) }
+            note(entry.comeback?.by)
+            note(entry.comeback?.change)
+        }
+        for entry in catalog.albums.values {
             note(entry.comeback?.by)
             note(entry.comeback?.change)
         }

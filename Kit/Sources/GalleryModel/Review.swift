@@ -14,6 +14,9 @@ public struct Review: Identifiable, Hashable, Sendable {
         /// Deleted on one device and changed on another, or erased on one and
         /// restored on another. The photo is back until then.
         case deleted(photo: EntityID, by: Author, change: Author, changed: [ChangedField])
+        /// An album or folder that was deleted on one device and changed on
+        /// another. It's back until then.
+        case deletedAlbum(EntityID, by: Author, change: Author)
         case personName(person: EntityID, options: [ReviewOption<String>])
         /// Two people with one name, added on different devices.
         case samePerson(EntityID, EntityID)
@@ -76,6 +79,9 @@ public enum ReviewAnswer: Hashable, Sendable {
     case useDetails(taken: String?, place: String?, caption: String?)
     case keepPhoto
     case deletePhoto
+    case keepAlbum
+    /// Deletes only the album or folder that the question is about.
+    case deleteAlbum
     /// The ID of the chosen option.
     case useName(String)
     case mergePeople

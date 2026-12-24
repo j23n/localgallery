@@ -149,6 +149,11 @@ struct Catalog: Sendable {
                                      date: max(comeback.by.date, comeback.change.date)))
             }
         }
+        for (id, entry) in albums {
+            guard let comeback = entry.comeback else { continue }
+            result.append(Review(id: "album/" + id, question: .deletedAlbum(id, by: author(comeback.by), change: author(comeback.change)),
+                                 date: max(comeback.by.date, comeback.change.date)))
+        }
         for entry in living {
             let names = options(entry.contest, author) { $0 }
             if !names.isEmpty { result.append(Review(id: "name/" + entry.person.id, question: .personName(person: entry.person.id, options: names), date: entry.contest?.date ?? .distantPast)) }

@@ -151,6 +151,17 @@ struct PhotoEntry: Sendable {
 
 struct AlbumEntry: Sendable {
     var album: Album
+    /// Set when it was deleted by someone who didn't know of another change.
+    var comeback: Comeback?
+    /// The deletions after which the person kept it.
+    private var kept: Set<String>
+
+    struct Comeback: Hashable, Sendable {
+        var by: Writer
+        var change: Writer
+        /// What `kept` says once the person keeps it.
+        var deletion: String
+    }
 
     init?(_ id: DocumentID, _ document: Document) {
         guard let name = document.string("name") else { return nil }
@@ -161,6 +172,14 @@ struct AlbumEntry: Sendable {
         places.sort { $0 < $1 }
         album = Album(id: id.description, name: name, kind: document.string("kind").flatMap { Album.Kind(rawValue: $0) } ?? .album,
                       parent: document.string("parent"), order: document.string("order") ?? "", cover: document.string("cover"), photos: places.map(\.photo))
+        kept = Set(document.strings("kept"))
+    }
+
+    mutating func noteDeletion(_ revival: Revival) {
+        let deletion = StoredRestore.erasure(revival)
+        guard !kept.contains(deletion) else { return }
+        comeback = Comeback(by: Writer(device: revival.deletedOn, date: revival.deletedAt),
+                            change: Writer(device: revival.editedOn, date: revival.editedAt), deletion: deletion)
     }
 }
 

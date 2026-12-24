@@ -119,12 +119,12 @@ struct DeletedReview: View {
                 VStack(alignment: .leading, spacing: 14) {
                     ReviewPicture(photo: photo)
                     VStack(alignment: .leading, spacing: 14) {
-                        event("trash", isRestored ? "Erased for good" : "Deleted", by)
+                        ReviewEvent("trash", isRestored ? "Erased for good" : "Deleted", by)
                         Divider()
                         if isRestored {
-                            event("arrow.uturn.backward", "Restored", change)
+                            ReviewEvent("arrow.uturn.backward", "Restored", change)
                         } else {
-                            event("slider.horizontal.3", "\(what) changed", change)
+                            ReviewEvent("slider.horizontal.3", "\(what) changed", change)
                         }
                     }
                     .padding(14)
@@ -142,16 +142,6 @@ struct DeletedReview: View {
             ReviewButtons(
                 main: "Keep the Photo", mainAction: { answer(.keepPhoto) },
                 second: "Delete Again", secondAction: { answer(.deletePhoto) }, secondColor: Design.destructive)
-        }
-    }
-
-    private func event(_ symbol: String, _ title: String, _ author: Author) -> some View {
-        HStack(spacing: 14) {
-            Image(systemName: symbol).foregroundStyle(Design.accentText).frame(width: 24)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.body.weight(.medium))
-                Text(Words.author(author)).font(.caption).foregroundStyle(Design.ink2)
-            }
         }
     }
 
@@ -173,6 +163,73 @@ struct DeletedReview: View {
             }
         }
         return names.isEmpty ? "Something" : Words.capitalized(names.formatted(.list(type: .and)))
+    }
+}
+
+/// An album or folder that was deleted on one device and changed on another.
+struct DeletedAlbumReview: View {
+    let album: Album
+    let by: Author
+    let change: Author
+    let answer: (ReviewAnswer) -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    AlbumRow(album: album).padding(14).card()
+                    VStack(alignment: .leading, spacing: 14) {
+                        ReviewEvent("trash", "Deleted", by)
+                        Divider()
+                        ReviewEvent("slider.horizontal.3", "Changed", change)
+                    }
+                    .padding(14)
+                    .card()
+                    Text(
+                        "The other device didn’t know that you deleted it, so it’s back for now. \(whatStays)"
+                    )
+                    .font(.subheadline)
+                    .foregroundStyle(Design.ink2)
+                }
+                .frame(maxWidth: 620)
+                .padding(16)
+                .frame(maxWidth: .infinity)
+            }
+            ReviewButtons(
+                main: isFolder ? "Keep the Folder" : "Keep the Album", mainAction: { answer(.keepAlbum) },
+                second: "Delete Again", secondAction: { answer(.deleteAlbum) }, secondColor: Design.destructive)
+        }
+    }
+
+    private var isFolder: Bool { album.kind == .folder }
+
+    private var whatStays: String {
+        isFolder
+            ? "If you delete it again, the albums in it stay and move to the top level."
+            : "If you delete it again, its photos stay in the library."
+    }
+}
+
+/// What someone did on one of the devices, and when.
+private struct ReviewEvent: View {
+    let symbol: String
+    let title: String
+    let author: Author
+
+    init(_ symbol: String, _ title: String, _ author: Author) {
+        self.symbol = symbol
+        self.title = title
+        self.author = author
+    }
+
+    var body: some View {
+        HStack(spacing: 14) {
+            Image(systemName: symbol).foregroundStyle(Design.accentText).frame(width: 24)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.body.weight(.medium))
+                Text(Words.author(author)).font(.caption).foregroundStyle(Design.ink2)
+            }
+        }
     }
 }
 

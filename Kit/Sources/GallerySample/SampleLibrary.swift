@@ -266,7 +266,10 @@ public actor SampleLibrary: Library {
                 throw LibraryError.failed("A folder can’t go inside itself.")
             }
             try editAlbum(id) { $0.parent = parent }
-        case .deleteAlbum(let id): state.albums.removeAll { state.isAlbum($0.id, inside: id) }
+        case .deleteAlbum(let id):
+            let gone = Set(state.albums.map(\.id).filter { state.isAlbum($0, inside: id) })
+            state.albums.removeAll { gone.contains($0.id) }
+            state.reviews.removeAll { $0.album.map(gone.contains) ?? false }
         case .addToAlbum(let id, let photos):
             try editAlbum(id) { album in album.photos += photos.filter { !album.photos.contains($0) } }
         case .removeFromAlbum(let id, let photos): try editAlbum(id) { $0.photos.removeAll(where: photos.contains) }
@@ -426,6 +429,12 @@ public actor SampleLibrary: Library {
         case (.personName(let person, let options), .useName(let name)):
             guard let option = options.first(where: { $0.id == name }) else { throw LibraryError.notFound }
             try editPerson(person) { $0.name = option.value }
+        case (.deletedAlbum, .keepAlbum): break
+        case (.deletedAlbum(let album, _, _), .deleteAlbum):
+            state.albums.removeAll { $0.id == album }
+            for index in state.albums.indices where state.albums[index].parent == album {
+                state.albums[index].parent = nil
+            }
         case (.samePerson(let one, let other), .mergePeople): merge(other, into: one)
         case (.samePerson, .keepPeopleApart): break
         default: throw LibraryError.failed("That doesn’t answer this question.")

@@ -326,6 +326,14 @@ extension SyncedLibrary {
             try await edit([photo]) { document in for (key, value) in chosen { if let value { try document.put(key, value) } } }
         case (.deleted(let photo, _, _, _), .keepPhoto): try await restore([photo])
         case (.deleted(let photo, _, _, _), .deletePhoto): try await trash([photo])
+        case (.deletedAlbum(let id, _, _), .keepAlbum):
+            guard let deletion = catalog.albums[id]?.comeback?.deletion else { throw LibraryError.notFound }
+            try await album(id) { try $0.put("kept", deletion) }
+        case (.deletedAlbum(let id, _, _), .deleteAlbum):
+            // What's in a folder may be new, so it moves to the top level.
+            let document = try documentID(id)
+            try await engine.edit([], deleting: [document])
+            try await refresh([document])
         case (.personName(let id, let options), .useName(let name)) where options.contains { $0.id == name }:
             try await person(id) { try $0.put("name", name) }
         case (.samePerson(let a, let b), .mergePeople): try await merge(max(a, b), into: min(a, b))

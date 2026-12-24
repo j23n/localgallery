@@ -118,7 +118,7 @@ struct AlbumCard: View {
     }
 }
 
-private struct AlbumPicture: View {
+struct AlbumPicture: View {
     @Environment(LibraryModel.self) private var library
     let album: Album
 

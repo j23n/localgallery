@@ -13,8 +13,7 @@ import Foundation
 /// - `-who YES`: the first faces without a name, to say who it is.
 /// - `-select YES`: an album with its first photos picked.
 /// - `-search lake`: the search for a text.
-/// - `-code YES`: a new recovery code, in the sync settings.
-/// - `-end YES`: the end of the sync settings.
+/// - `-end YES`: the end of the settings.
 /// - `-import look`: the import from Apple Photos, at a step by its name in
 ///   `PhotosImport.Step`.
 @MainActor
@@ -37,7 +36,13 @@ enum Launch {
         if id.hasPrefix("person:") { return .person(id) }
         if id.hasPrefix("review-") { return .review(id) }
         if ["on/", "days/", "album/"].contains(where: id.hasPrefix) { return .memory(id) }
-        return id == "reviews" ? .reviews : id == "sync" ? .sync : id == "memories" ? .memories : nil
+        return switch id {
+        case "reviews": .reviews
+        case "sync": .sync
+        case "settings": .settings
+        case "memories": .memories
+        default: nil
+        }
     }
 
     static var edits: Bool { isOn("edit") }
@@ -52,7 +57,6 @@ enum Launch {
         return text("today").flatMap { try? Date($0, strategy: format) }?.addingTimeInterval(12 * 3600)
     }
     static var search: String { text("search") ?? "" }
-    static var changesCode: Bool { isOn("code") }
     static var showsEnd: Bool { isOn("end") }
 
     static var importStep: PhotosImport.Step? { text("import").flatMap { PhotosImport.Step(rawValue: $0) } }

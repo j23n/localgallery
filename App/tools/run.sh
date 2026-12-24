@@ -14,6 +14,8 @@ cd "$(dirname "$0")/.."
 
 id="com.j23n.localgallery.next"
 products="$PWD/build/DerivedData/Build/Products"
+# Where the devices meet instead of in iCloud.
+store="/Users/Shared/LocalGallery Test"
 
 build() {
     if ! command -v xcodegen >/dev/null 2>&1; then
@@ -60,7 +62,7 @@ mac)
     [[ $# -gt 0 ]] && shift
     build "platform=macOS"
     # -n opens another copy when one runs already.
-    open -n "$products/Debug/LocalGallery.app" --args -profile "$profile" "$@"
+    open -n "$products/Debug/LocalGallery.app" --args -profile "$profile" -store "$store" "$@"
     ;;
 iphone | ipad)
     kind="iPhone"
@@ -74,14 +76,14 @@ iphone | ipad)
     xcrun simctl bootstatus "$device" -b >/dev/null
     show_simulators
     xcrun simctl install "$device" "$products/Debug-iphonesimulator/LocalGallery.app"
-    xcrun simctl launch --terminate-running-process "$device" "$id" "$@"
+    xcrun simctl launch --terminate-running-process "$device" "$id" -store "$store" "$@"
     ;;
 reset)
     if pgrep -x LocalGallery >/dev/null; then
         echo "Quit LocalGallery first, on the Mac and in the simulator." >&2
         exit 1
     fi
-    rm -rf "/Users/Shared/LocalGallery Test" "$HOME/Library/Application Support/LocalGallery Test"
+    rm -rf "$store" "$HOME/Library/Application Support/LocalGallery Test"
     for kind in iPhone iPad; do
         device="$(pick_simulator "$kind")"
         [[ -n "$device" ]] && xcrun simctl uninstall "$device" "$id" 2>/dev/null || true

@@ -1,6 +1,7 @@
 #if os(macOS)
     import GalleryModel
     import SwiftUI
+    import SyncKitUI
 
     /// Brings an Apple Photos library over, step by step.
     struct ImportWindow: View {
@@ -39,7 +40,7 @@
                 Button("Import from Apple Photos…", systemImage: "photo.on.rectangle.angled") {
                     openWindow(id: ImportWindow.id)
                 }
-                .disabled(app.library == nil)
+                .disabled(!app.canAdd)
             }
         }
     }
@@ -214,6 +215,7 @@
     // MARK: 1. Look first
 
     private struct LookStep: View {
+        @Environment(AppModel.self) private var app
         let model: PhotosImport
 
         var body: some View {
@@ -283,7 +285,7 @@
                         + "are left, and goes on when you make room.",
                     isWarning: true)
             }
-            if Libraries.usesCloud {
+            if Libraries.usesCloud, app.syncing?.isOn == true {
                 let bytes = contents.photos.reduce(Int64(0)) { $0 + $1.bytes }
                 Fact(
                     "icloud", "iCloud holds a second copy",
@@ -587,6 +589,7 @@
                     "minus.circle", "\(Words.photos(check.gone)) are no longer in Apple Photos",
                     "They stay in LocalGallery.")
             }
+            if let syncing = app.syncing, !syncing.isOn { alone(syncing) }
             if let upload = app.library?.state.sync.upload {
                 Fact(
                     "icloud.and.arrow.up", "\(Words.bytes(upload.total - upload.done)) still have to go up",
@@ -597,6 +600,17 @@
                 text: "Originals, finished edits and .xmp files that open without LocalGallery."
             ) {
                 Button("Export…") { app.library?.toExport = .everything }.buttonStyle(SecondButtonStyle())
+            }
+        }
+
+        /// Without sync, the new library has no second copy.
+        @ViewBuilder private func alone(_ syncing: SyncModel) -> some View {
+            SyncOfferView(model: syncing)
+            if !syncing.offersSync {
+                Fact(
+                    "icloud.slash", "Only on this Mac",
+                    "Backups of this Mac don’t hold LocalGallery’s library. Until you turn on sync, a plain copy on a "
+                        + "drive is the only other one.")
             }
         }
     }

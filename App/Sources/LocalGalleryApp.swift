@@ -5,7 +5,7 @@ import SwiftUI
 @main
 struct LocalGalleryApp: App {
     /// The delegate needs it before there's a window.
-    static let model = AppModel(opener: Libraries.opener())
+    static let model = AppModel(source: Libraries.source())
 
     #if os(macOS)
         @NSApplicationDelegateAdaptor private var delegate: AppDelegate
@@ -29,7 +29,7 @@ struct LocalGalleryApp: App {
             CommandGroup(after: .importExport) {
                 Button("Import Files…") { app.isImporting = true }
                     .keyboardShortcut("i", modifiers: [.command, .shift])
-                    .disabled(app.library == nil)
+                    .disabled(!app.canAdd)
                 #if os(macOS)
                     ImportPhotosButton().environment(app)
                 #endif
@@ -37,9 +37,9 @@ struct LocalGalleryApp: App {
                     .disabled(app.library?.exporting != nil || app.library?.index.state.photos.isEmpty != false)
             }
             CommandGroup(after: .toolbar) {
-                Button("Sync Now") { app.library?.sync() }
+                Button("Sync Now") { Task { await app.sync() } }
                     .keyboardShortcut("r")
-                    .disabled(app.library == nil)
+                    .disabled(app.library == nil || app.syncing?.isOn != true)
             }
         }
 
@@ -66,7 +66,7 @@ struct LocalGalleryApp: App {
             .commandsRemoved()
 
             Settings {
-                SyncSettings()
+                SettingsWindow()
                     .environment(app)
                     .tint(Design.accentText)
                     .preferredColorScheme(.light)

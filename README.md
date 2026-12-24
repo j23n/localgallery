@@ -16,7 +16,7 @@ xcodegen
 open LocalGallery.xcodeproj
 ```
 
-Then choose *My Mac* or an iPhone or iPad in Xcode, and run the app. The first build takes a few minutes. Choose *Try sample photos* on the first screen to look around.
+Then choose *My Mac* or an iPhone or iPad in Xcode, and run the app. The first build takes a few minutes. To look around with drawn sample photos instead of your own, run `App/tools/run.sh mac main -library sample`.
 
 To sync through iCloud, the app needs your Apple developer team. [App/README.md](App/README.md) says how to name it once for your Mac. It also explains how to try sync without iCloud and get your files out, and lists what's missing.
 

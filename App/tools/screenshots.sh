@@ -36,9 +36,9 @@ screens=(
     "details-people|-library sample -open photo:p2 -details YES"
     "select|-library sample -open album:eibsee -select YES"
     "search|-library sample -show search -search Germany"
-    "sync-end|-library sample -open sync -end YES"
     "sync-notices|-library sample-notices -open sync"
-    "recovery-code|-library sample -open sync -code YES"
+    "settings|-library sample -open settings"
+    "settings-end|-library sample -open settings -end YES"
 )
 
 simulator() {

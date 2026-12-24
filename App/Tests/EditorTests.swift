@@ -8,8 +8,7 @@ import Testing
 
 /// The sample library, ready to look at.
 @MainActor func openSample() async throws -> LibraryModel {
-    let opened = try await SampleOpener(startsFilled: true, render: Renderer.jpeg).open()
-    let library = LibraryModel(try #require(opened))
+    let library = LibraryModel(SampleLibrary(filled: true, render: Renderer.jpeg))
     let following = Task { await library.follow() }
     while !library.isLoaded { try await Task.sleep(for: .milliseconds(5)) }
     following.cancel()

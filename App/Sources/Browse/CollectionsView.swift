@@ -1,15 +1,18 @@
 import GalleryModel
 import SwiftUI
+import SyncKitUI
 
 /// The start page: what needs an answer, memories, people, albums, and the rest.
 struct CollectionsView: View {
+    @Environment(AppModel.self) private var app
     @Environment(LibraryModel.self) private var library
 
     var body: some View {
         ScrollView {
+            if let syncing = app.syncing { SyncCards(model: syncing) }
             VStack(alignment: .leading, spacing: 28) {
                 if !library.state.reviews.isEmpty { reviews }
-                if library.isLoaded, library.state.photos.isEmpty { EmptyLibrary().padding(.top, 40) }
+                if library.isLoaded, library.state.photos.isEmpty, app.canAdd { EmptyLibrary().padding(.top, 40) }
                 if !library.memories.today.isEmpty {
                     row("Memories", link: .memories) {
                         ForEach(library.memories.today) { memory in
@@ -57,7 +60,7 @@ struct CollectionsView: View {
         }
         .background(Design.background)
         .navigationTitle("Collections")
-        .syncButton()
+        .settingsButton()
         .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: DispatchQueue.main)) { _ in
             library.memories.pickToday()
         }
@@ -134,6 +137,20 @@ struct CollectionsView: View {
             .frame(minHeight: 48)
             .contentShape(.rect)
         }
+    }
+}
+
+/// The shared cards about sync: how much of the library has arrived, and the
+/// offer to turn it on. They take no room when there's nothing to say.
+private struct SyncCards: View {
+    let model: SyncModel
+
+    var body: some View {
+        VStack(spacing: 0) {
+            SyncProgressView(model: model).padding(.top, 12)
+            SyncOfferView(model: model).padding(.top, model.offersSync ? 12 : 0)
+        }
+        .padding(.horizontal, 16)
     }
 }
 

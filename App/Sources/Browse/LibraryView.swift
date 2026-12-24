@@ -14,6 +14,7 @@ enum Route: Hashable {
     case grid(PhotoSource)
     case reviews
     case review(String)
+    case settings
     case sync
 }
 
@@ -196,7 +197,8 @@ struct Screens<Content: View>: View {
                 case .grid(let source): SourceView(source: source)
                 case .reviews: ReviewsView()
                 case .review(let id): ReviewView(id: id)
-                case .sync: SyncView()
+                case .settings: SettingsView()
+                case .sync: SyncPage()
                 }
             }
         }
@@ -210,6 +212,7 @@ struct Screens<Content: View>: View {
 
 /// At the bottom of the sidebar: when it last synced, and how much there is.
 private struct SidebarSync: View {
+    @Environment(AppModel.self) private var app
     @Environment(LibraryModel.self) private var library
 
     var body: some View {
@@ -224,9 +227,9 @@ private struct SidebarSync: View {
         TimelineView(.everyMinute) { _ in
             // The sidebar would show only the icon of a label.
             HStack(spacing: 10) {
-                Image(systemName: Words.symbol(library.state.sync)).foregroundStyle(Design.accentText)
+                Image(systemName: Words.symbol(library.state.sync, app.syncing)).foregroundStyle(Design.accentText)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(Words.sync(library.state.sync))
+                    Text(Words.sync(library.state.sync, app.syncing))
                     Text("\(Words.photos(library.index.grid.count)), \(Words.bytes(library.state.sync.libraryBytes))")
                 }
             }

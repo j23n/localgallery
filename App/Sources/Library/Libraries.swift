@@ -3,6 +3,7 @@ import GalleryFaces
 import GalleryLibrary
 import GalleryModel
 import GallerySample
+import SyncKitUI
 
 #if os(iOS)
     import UIKit
@@ -17,7 +18,8 @@ import GallerySample
 ///   without a name.
 /// - `-profile <name>` keeps a library of its own under that name, so a second
 ///   copy of the app on one Mac is a second device.
-/// - `-store <folder>` is where the devices meet instead of in iCloud.
+/// - `-store <folder>` is where the devices meet instead of in iCloud. Without
+///   it, a build without a team doesn't sync.
 @MainActor
 enum Libraries {
     static var profile: String { UserDefaults.standard.string(forKey: "profile") ?? "main" }
@@ -25,19 +27,33 @@ enum Libraries {
     /// Takes this device offline, to try out conflicts. The samples don't use it.
     static let connection = TestConnection()
 
-    static func opener() -> any LibraryOpener {
+    /// What the shared sync screens say about the app.
+    static let info = SyncAppInfo(
+        name: "LocalGallery", tagline: "Your photos, on your own devices", content: "photos", isPlural: true)
+
+    static func source() -> LibrarySource {
         switch UserDefaults.standard.string(forKey: "library") {
-        case "sample": sample()
-        case "sample-notices":
-            SampleOpener(
-                startsFilled: true,
-                notices: [
-                    .held(id: "old", name: "Old iPhone"), .disputed, .recoveryCodeChanged, .tooLarge(["Lake Eibsee"]),
-                ], render: Renderer.jpeg)
-        case "sample-faces": SampleOpener(startsFilled: true, findsFaces: true, render: Renderer.jpeg)
-        case "sample-new": SampleOpener(startsFilled: false, render: Renderer.jpeg)
-        default: SyncedLibraryOpener(cloud ?? test)
+        case "sample": .sample(.filled)
+        case "sample-notices": .sample(.notices)
+        case "sample-faces": .sample(.faces)
+        case "sample-new": .sample(.new)
+        default: .synced(SyncedLibraryOpener(cloud ?? test))
         }
+    }
+
+    /// Where the sync screens keep what the person answered. Each profile is a
+    /// device of its own, and a sample starts anew.
+    static func answers(for source: LibrarySource) -> UserDefaults {
+        let name: String
+        switch source {
+        case .synced:
+            if profile == "main" { return .standard }
+            name = "com.j23n.localgallery.profile." + profile
+        case .sample:
+            name = "com.j23n.localgallery.sample"
+            UserDefaults.standard.removePersistentDomain(forName: name)
+        }
+        return UserDefaults(suiteName: name) ?? .standard
     }
 
     /// Whether there's a Photos library that this app can read.
@@ -59,8 +75,9 @@ enum Libraries {
 
     /// Where the widgets get their photos from. They show the main library, or
     /// in a build without a team the sample photos too.
-    static func widgets(for opener: any LibraryOpener) -> WidgetPlace? {
-        guard profile == "main", opener is SyncedLibraryOpener || WidgetPlace.isTest else { return nil }
+    static func widgets(for source: LibrarySource) -> WidgetPlace? {
+        guard profile == "main" else { return nil }
+        if case .sample = source, !WidgetPlace.isTest { return nil }
         return .current
     }
 
@@ -73,6 +90,9 @@ enum Libraries {
         let name = Bundle.main.object(forInfoDictionaryKey: "LocalGalleryCloudContainer") as? String
         return name.flatMap { $0.isEmpty ? nil : $0 }
     }
+
+    /// Whether the devices meet in a folder, to try sync out.
+    static var usesFolder: Bool { store != nil }
 
     private static var store: URL? {
         UserDefaults.standard.string(forKey: "store").map { URL(filePath: $0, directoryHint: .isDirectory) }
@@ -87,22 +107,14 @@ enum Libraries {
             tagger: SystemTagger(), faceFinder: ModelFaceFinder())
     }
 
-    /// For the button on the first launch.
-    static func sample() -> any LibraryOpener { SampleOpener(startsFilled: true, render: Renderer.jpeg) }
-
-    /// Without iCloud, the devices meet in a folder on the Mac. The app in the
-    /// simulator can use it too.
+    /// A build that can't use iCloud. Its devices meet in the folder that it's
+    /// told to use, which the app in the simulator can reach too.
     private static var test: LibraryConfiguration {
-        let home = URL.applicationSupportDirectory.appending(path: "LocalGallery Test", directoryHint: .isDirectory)
-        #if os(macOS) || targetEnvironment(simulator)
-            let shared = URL(filePath: "/Users/Shared/LocalGallery Test", directoryHint: .isDirectory)
-        #else
-            // Nobody else sees this one, so an iPhone is on its own.
-            let shared = home.appending(path: "Store", directoryHint: .isDirectory)
-        #endif
-        return .test(
-            profile: profile, home: home, store: store ?? shared, connection: connection, deviceName: deviceName,
-            deviceKind: deviceKind, reader: SystemMediaReader(), renderer: Renderer.jpeg, tagger: SystemTagger(),
+        .test(
+            profile: profile,
+            home: .applicationSupportDirectory.appending(path: "LocalGallery Test", directoryHint: .isDirectory),
+            store: store, connection: connection, deviceName: deviceName, deviceKind: deviceKind,
+            reader: SystemMediaReader(), renderer: Renderer.jpeg, tagger: SystemTagger(),
             faceFinder: ModelFaceFinder())
     }
 

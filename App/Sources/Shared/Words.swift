@@ -1,6 +1,7 @@
 import Foundation
 import GalleryModel
 import GalleryPlaces
+import SyncKitUI
 
 /// Texts that several screens share.
 enum Words {
@@ -28,23 +29,20 @@ enum Words {
         return "\(old.year == new.year ? start.replacing(" \(old.year)", with: "") : start) to \(month(new))"
     }
 
-    static func sync(_ sync: SyncStatus) -> String {
-        if sync.isPaused { return "Sync is waiting for you" }
-        return switch sync.phase {
-        case .off: "Only on this device"
-        case .syncing: "Syncing"
-        case .failed: "Not synced"
-        case .idle: sync.lastSync.map { "Synced \($0.formatted(.relative(presentation: .named)))" } ?? "Up to date"
-        }
+    @MainActor static func sync(_ sync: SyncStatus, _ model: SyncModel?) -> String {
+        guard let model, model.isOn else { return "Only on this device" }
+        if model.isPaused { return "Sync is waiting for you" }
+        if case .failed = sync.phase { return "Not synced" }
+        if model.isGettingLibrary { return "Getting your library" }
+        return sync.lastSync.map { "Synced \($0.formatted(.relative(presentation: .named)))" } ?? "Up to date"
     }
 
-    static func symbol(_ sync: SyncStatus) -> String {
-        if sync.needsPerson { return "exclamationmark.icloud" }
-        return switch sync.phase {
-        case .off, .idle: "checkmark"
-        case .syncing: "arrow.triangle.2.circlepath"
-        case .failed: "exclamationmark.triangle"
-        }
+    @MainActor static func symbol(_ sync: SyncStatus, _ model: SyncModel?) -> String {
+        guard let model else { return "checkmark" }
+        if model.badge > 0 { return "exclamationmark.icloud" }
+        guard model.isOn else { return "icloud.slash" }
+        if case .failed = sync.phase { return "exclamationmark.triangle" }
+        return model.isGettingLibrary ? "arrow.triangle.2.circlepath" : "checkmark"
     }
 
     /// The date and time on the clock where the photo was taken.

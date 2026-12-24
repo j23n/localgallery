@@ -74,6 +74,8 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_FILE: App/Signing/Info.plist
         INFOPLIST_KEY_CFBundleDisplayName: LocalGallery
+        INFOPLIST_KEY_NSCameraUsageDescription: LocalGallery scans the code that your other device shows, to add this one to your library.
+        INFOPLIST_KEY_NSFaceIDUsageDescription: LocalGallery makes sure that it’s you before it changes your devices or your recovery code.
         INFOPLIST_KEY_NSPhotoLibraryUsageDescription: LocalGallery copies your photos into its own library. It changes nothing in Photos.
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.photography
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES

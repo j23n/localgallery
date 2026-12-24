@@ -14,7 +14,7 @@ struct PhotosView: View {
             source: .all, selection: $selection
         ) {}
         .overlay {
-            if library.isLoaded, library.index.grid.isEmpty { EmptyLibrary() }
+            if library.isLoaded, library.index.grid.isEmpty, app.canAdd { EmptyLibrary() }
         }
         .navigationTitle("Photos")
         .navigationSubtitle(Words.months(library.index.months.filter { !$0.photos.isEmpty }))
@@ -25,7 +25,7 @@ struct PhotosView: View {
         }
         .selecting($selection, in: .all, isEmpty: library.index.grid.isEmpty)
         // A wide window has it in Collections, and Select needs the room.
-        .syncButton(isShown: width == .compact)
+        .settingsButton(isShown: width == .compact)
     }
 }
 
@@ -137,16 +137,18 @@ struct SearchView: View {
 
 /// What an empty library offers.
 struct EmptyLibrary: View {
-    @Environment(AppModel.self) private var app
-
     var body: some View {
         ContentUnavailableView {
             Label("No photos yet", systemImage: "photo.on.rectangle")
         } description: {
-            Text("Add photos from a folder or drop them here.")
+            Text("Import copies photos and videos into LocalGallery. Your files stay where they are.")
         } actions: {
-            Button("Import Files…") { app.isImporting = true }
+            AddPhotosMenu(title: "Import Photos…")
+                .labelStyle(.titleOnly)
+                .menuStyle(.button)
+                .menuIndicator(.hidden)
                 .buttonStyle(MainButtonStyle())
+                .fixedSize()
         }
     }
 }

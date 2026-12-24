@@ -227,21 +227,7 @@ final class LibraryModel {
     /// The same without waiting, for buttons.
     func send(_ change: LibraryChange) { Task { await perform(change) } }
 
-    func sync() {
-        #if os(iOS)
-            BackgroundSync.goOn(self)
-        #endif
-        Task {
-            do { try await library.sync() } catch { failure = error.localizedDescription }
-        }
-    }
-
-    /// Puts the library into iCloud again, after a `SyncStatus.Question`.
-    func startAgain() async {
-        do { try await library.startAgain() } catch { failure = error.localizedDescription }
-    }
-
-    /// Does something about a `SyncNotice`.
+    /// Does something that isn't a change to the library, for switches.
     func settle(_ work: @escaping @Sendable (any Library) async throws -> Void) {
         Task {
             do { try await work(library) } catch { failure = error.localizedDescription }

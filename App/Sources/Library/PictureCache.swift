@@ -58,8 +58,8 @@ final class PictureCache {
     private let thumbs = NSCache<Key, Entry>()
     private let previews = NSCache<Key, Entry>()
 
-    /// The bytes of the pictures in each. What has been on the screen takes
-    /// about three times as much, because the system keeps copies of its own.
+    /// The bytes of the pictures in each. On top of that, macOS keeps copies of
+    /// about the last 30 pictures shown, whatever the limit here is.
     #if os(macOS)
         private static let limit = 120_000_000
     #else

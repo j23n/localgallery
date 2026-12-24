@@ -228,7 +228,7 @@ extension SyncedLibrary {
             $0.isHidden = true
         }
         let progress = try await mac.bring(outside)
-        #expect(progress.updated == 2 && progress.kept == ["IMG_2.HEIC"])
+        #expect(progress.updated == 2 && progress.matched == 0 && progress.kept == ["IMG_2.HEIC"])
         let first = try await mac.photo("IMG_1.HEIC"), second = try await mac.photo("IMG_2.HEIC")
         #expect(first.caption == "" && first.tags == ["Both", "Mine", "New"] && first.isFavorite && first.place?.longitude == 2)
         #expect(first.taken == CaptureDate(date: later, offset: 7200))
@@ -313,11 +313,12 @@ extension SyncedLibrary {
         outside.put("3", [.original: "photo one", .edited: "photo one, warm", .recipe: "warm"]) { $0.edited = Date(timeIntervalSince1970: 1_790_500_000) }
         outside.albums = [OutsideAlbum(id: "a", name: "A", photos: ["2/L0/001"]), OutsideAlbum(id: "b", name: "B", photos: ["3/L0/001", "1/L0/001"])]
         let progress = try await mac.bring(outside)
-        #expect(progress.added + progress.updated == 3 && progress.failed.isEmpty)
+        #expect(progress.added == 2 && progress.matched == 1 && progress.updated == 0 && progress.failed.isEmpty)
         let state = await mac.state(), plain = try #require(state.photos.first { $0.shownEdit == nil }), edited = try #require(state.photos.first { $0.shownEdit != nil })
         #expect(state.photos.count == 2 && plain.tags == ["A", "B"])
         #expect(state.albums.map(\.photos) == [[plain.id], [edited.id, plain.id]])
-        #expect(try await mac.bring(outside).updated == 0)
+        let again = try await mac.bring(outside)
+        #expect(again.updated == 0 && again.matched == 0)
         #expect(try await mac.compare(outside).isComplete)
     }
 
@@ -330,7 +331,7 @@ extension SyncedLibrary {
             $0.edited = Date(timeIntervalSince1970: 1_790_500_000)
         }
         let progress = try await mac.bring(outside)
-        #expect(progress.updated == 1 && progress.kept == ["IMG_1.HEIC"])
+        #expect(progress.matched == 1 && progress.updated == 0 && progress.kept == ["IMG_1.HEIC"])
         let state = await mac.state(), photo = try #require(state.photos.first)
         #expect(state.photos.count == 1 && photo.id == id && photo.caption == "Mine" && photo.isFavorite && photo.shownEdit != nil)
     }

@@ -83,6 +83,8 @@ actor OutsideImport {
         /// `trouble` says what didn't come along.
         case added(String, trouble: String?)
         case updated(String, isKept: Bool, trouble: String?)
+        /// Its original was here already.
+        case matched(String, isKept: Bool, trouble: String?)
         case same(String)
         case deleted
         case failed(String, isOffline: Bool)
@@ -103,7 +105,7 @@ actor OutsideImport {
                     offline = isOffline ? offline + 1 : 0
                     guard isLast else {
                         again.append(photo)
-                        if offline == 20 { throw LibraryError.failed("Photos can’t download originals from iCloud right now. Go on when this Mac is online again. What’s copied so far is safe.") }
+                        if offline == 20 { throw LibraryError.failed("Photos can’t download originals from iCloud right now. Resume the import when this Mac is online again. What’s copied so far is safe.") }
                         next()
                         continue
                     }
@@ -132,6 +134,10 @@ actor OutsideImport {
             (id, trouble) = (new, text)
         case .updated(let old, let isKept, let text):
             progress.updated += 1
+            if isKept { progress.kept.append(photo.name) }
+            (id, trouble) = (old, text)
+        case .matched(let old, let isKept, let text):
+            progress.matched += 1
             if isKept { progress.kept.append(photo.name) }
             (id, trouble) = (old, text)
         case .same(let old): (id, trouble) = (old, nil)
@@ -207,7 +213,7 @@ actor OutsideImport {
         case .known(let id):
             let finished = try await finish(edit, of: photo, place)
             let isKept = try await library.merge(photo, finished.edit, into: id)
-            return .updated(id.description, isKept: isKept, trouble: finished.trouble)
+            return .matched(id.description, isKept: isKept, trouble: finished.trouble)
         case .new(let id):
             let finished = try await finish(edit, of: photo, place)
             let raw = try await fetch(.raw, of: photo, place)

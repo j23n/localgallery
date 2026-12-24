@@ -152,11 +152,15 @@ public struct OutsideProgress: Hashable, Sendable {
     public var date: Date?
     /// Photos that are new here.
     public var added: Int
-    /// Photos that were here and got what changed in the other app.
+    /// Photos that an earlier import brought and that changed in the other app
+    /// since.
     public var updated: Int
+    /// Photos whose original was here already: from a file or another
+    /// Mac, or because the other app has it more than once.
+    public var matched: Int
     /// Photos that were deleted here, so they stay away.
     public var deleted: Int
-    /// Photos with something that changed in both apps. What it is here stays.
+    /// Photos with something that's different in both apps. What it is here stays.
     public var kept: [String]
     public var failed: [ImportProgress.Failure]
 
@@ -168,6 +172,7 @@ public struct OutsideProgress: Hashable, Sendable {
         self.date = date
         added = 0
         updated = 0
+        matched = 0
         deleted = 0
         kept = []
         failed = []

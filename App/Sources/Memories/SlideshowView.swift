@@ -108,6 +108,7 @@ private struct Player: View {
             // Stays under the next one while that fades in.
             if let previous = slides.previous, photos.indices.contains(previous) {
                 SlidePicture(photo: photos[previous])
+                    .accessibilityHidden(true)
             }
             if photos.indices.contains(slides.index) {
                 SlidePicture(photo: photos[slides.index])

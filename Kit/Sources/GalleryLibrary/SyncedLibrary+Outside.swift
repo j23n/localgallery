@@ -98,7 +98,7 @@ extension SyncedLibrary {
     func checkRoom(for bytes: Int64) throws {
         guard let free = configuration.freeSpace(configuration.folder), free < bytes * 2 + reserve else { return }
         let text = ByteCountFormatter.string(fromByteCount: free, countStyle: .file)
-        throw LibraryError.failed("This Mac is almost full, with \(text) left. Make some room, then go on. What’s copied so far is safe.")
+        throw LibraryError.failed("This Mac is almost full, with \(text) left. Make some room, then resume the import. What’s copied so far is safe.")
     }
 }
 

@@ -275,14 +275,14 @@
             if !model.known.isEmpty {
                 Fact(
                     "checkmark.circle", "\(model.known.count.formatted()) are in LocalGallery already",
-                    "The import goes on with the others, and brings what changed.")
+                    "The import brings the others, and what you changed in Apple Photos since.")
             }
             if model.room.isTight, let free = model.room.free {
                 Fact(
                     "externaldrive.badge.exclamationmark", "This Mac can’t hold both libraries",
                     "The copy needs up to \(Words.bytes(model.room.needed)), and \(Words.bytes(free)) are free. "
                         + "The newest photos come first. The import stops while \(Words.bytes(model.room.reserve)) "
-                        + "are left, and goes on when you make room.",
+                        + "are left, and resumes when you make room.",
                     isWarning: true)
             }
             if Libraries.usesCloud, app.syncing?.isOn == true {
@@ -429,14 +429,14 @@
                 if model.isRunning {
                     Fact(
                         "arrow.clockwise", "You can stop at any time",
-                        "It goes on where it was, also after you quit LocalGallery or restart the Mac. "
-                            + "Originals that are only in iCloud take longer.")
+                        "The import resumes where it left off, even if you quit LocalGallery or restart the Mac. "
+                            + "Originals from Apple Photos that are only in iCloud take longer to import.")
                 }
             } buttons: {
                 if model.isRunning {
                     Button("Pause") { model.pause() }.buttonStyle(SecondButtonStyle())
                 } else if !model.isCopied {
-                    Button("Go On") { model.copy(album: model.copied) }
+                    Button("Resume") { model.copy(album: model.copied) }
                         .buttonStyle(MainButtonStyle())
                         .keyboardShortcut(.defaultAction)
                 } else if model.copied != nil {
@@ -460,7 +460,7 @@
         }
 
         private var text: String {
-            if model.isRunning { return "Newest photos first. You can use LocalGallery meanwhile." }
+            if model.isRunning { return "You can start using LocalGallery during the import." }
             guard model.isCopied else { return "What’s copied so far is in your library." }
             return album == nil
                 ? "Now compare it with Apple Photos." : "Look at it in LocalGallery, then copy the rest."
@@ -492,23 +492,33 @@
 
         var body: some View {
             if progress.updated > 0 {
-                Fact("arrow.triangle.2.circlepath", "\(Words.photos(progress.updated)) got what’s new in Apple Photos")
+                Fact(
+                    "arrow.triangle.2.circlepath", "\(Words.photos(progress.updated)) updated",
+                    "They were imported before, and you changed something about them in Apple Photos since, such as a "
+                        + "caption or an edit. LocalGallery has the changes now.")
+            }
+            if progress.matched > 0 {
+                Fact(
+                    "square.on.square", "\(Words.photos(progress.matched)) already in LocalGallery",
+                    "Apple Photos has the same picture more than once, or you added it before from a file or another "
+                        + "Mac. LocalGallery keeps one.")
             }
             if !progress.kept.isEmpty {
                 ListedFact(
-                    symbol: "hand.raised", title: "\(Words.photos(progress.kept.count)) changed in both apps",
-                    text: "What you have in LocalGallery stays.", lines: progress.kept)
+                    symbol: "hand.raised", title: "\(Words.photos(progress.kept.count)) with different details",
+                    text: "Something about them, such as the caption or the edit, isn’t the same in both apps. "
+                        + "What you have in LocalGallery stays.", lines: progress.kept)
             }
             if progress.deleted > 0 {
                 Fact(
-                    "trash", "\(Words.photos(progress.deleted)) stayed away",
+                    "trash", "\(Words.photos(progress.deleted)) left out",
                     "You deleted them in LocalGallery.")
             }
             if !progress.failed.isEmpty {
                 ListedFact(
                     symbol: "exclamationmark.triangle",
-                    title: "\(Words.photos(progress.failed.count)) didn’t copy completely",
-                    text: "The next run tries them again.",
+                    title: "\(Words.photos(progress.failed.count)) not copied completely",
+                    text: "The next import tries again.",
                     lines: progress.failed.map { "\($0.name): \($0.reason)" }, isWarning: true)
             }
         }
@@ -564,13 +574,13 @@
                 "Every file on this Mac could be read back.")
             if !check.missing.isEmpty {
                 ListedFact(
-                    symbol: "questionmark.circle", title: "\(Words.photos(check.missing.count)) aren’t here",
-                    text: "Catch Up tries them again. Photos you erased in LocalGallery count too.",
+                    symbol: "questionmark.circle", title: "\(Words.photos(check.missing.count)) missing",
+                    text: "Catch Up tries again. Photos you erased in LocalGallery count too.",
                     lines: check.missing, isWarning: true)
             }
             if !check.damaged.isEmpty {
                 ListedFact(
-                    symbol: "exclamationmark.triangle", title: "\(Words.photos(check.damaged.count)) aren’t complete",
+                    symbol: "exclamationmark.triangle", title: "\(Words.photos(check.damaged.count)) incomplete",
                     text: "A file is missing, or it can’t be read back as it was copied.", lines: check.damaged,
                     isWarning: true)
             }
@@ -582,12 +592,12 @@
                     text: "Catch Up brings them over.", lines: check.differentAlbums, isWarning: true)
             }
             if check.deleted > 0 {
-                Fact("trash", "\(Words.photos(check.deleted)) are in Recently Deleted in LocalGallery")
+                Fact("trash", "\(Words.photos(check.deleted)) in Recently Deleted in LocalGallery")
             }
             if check.gone > 0 {
                 Fact(
-                    "minus.circle", "\(Words.photos(check.gone)) are no longer in Apple Photos",
-                    "They stay in LocalGallery.")
+                    "minus.circle", "\(Words.photos(check.gone)) no longer in Apple Photos",
+                    "What you imported stays in LocalGallery.")
             }
             if let syncing = app.syncing, !syncing.isOn { alone(syncing) }
             if let upload = app.library?.state.sync.upload {

@@ -30,6 +30,17 @@ private func state(of library: SampleLibrary) async throws -> LibraryState {
     #expect(state.albums.allSatisfy { photos.isSuperset(of: $0.photos) })
     #expect(state.photos.allSatisfy { people.isSuperset(of: $0.people) })
     #expect(state.reviews.compactMap(\.photo).allSatisfy(photos.contains))
+    #expect(state.reviews.compactMap(\.album).allSatisfy(Set(state.albums.map(\.id)).contains))
+}
+
+@Test func anAlbumThatCameBackIsKeptOrDeleted() async throws {
+    for (answer, isThere) in [(ReviewAnswer.keepAlbum, true), (.deleteAlbum, false)] {
+        let library = filled()
+        try await library.perform(.answer(reviewID: "review-walks", answer))
+        let after = try await state(of: library)
+        #expect(after.albums.contains { $0.id == "album:walks" } == isThere)
+        #expect(after.photos.count == 28 && after.reviews.allSatisfy { $0.album == nil })
+    }
 }
 
 @Test func anAnswerShowsTheChosenEditAndClearsTheQuestion() async throws {

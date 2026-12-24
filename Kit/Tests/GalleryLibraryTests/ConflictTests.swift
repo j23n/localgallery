@@ -210,6 +210,67 @@ import Testing
         #expect(await phone.state().reviews.isEmpty)
     }
 
+    @Test func deletedAndChangedAlbum() async throws {
+        for keeps in [true, false] {
+            let (world, mac, phone, id) = try await pair()
+            let album = Album.newID()
+            try await mac.perform(.makeAlbum(id: album, name: "Lake", kind: .album, parent: nil))
+            try await world.settle(mac, phone)
+            #expect(await phone.state().albums.map(\.name) == ["Lake"])
+            try await mac.perform(.deleteAlbum(album))
+            world.clock.advance(60)
+            try await phone.perform(.addToAlbum(album, [id]))
+            try await world.settle(mac, phone)
+            let review = try #require(await mac.state().reviews.first)
+            #expect(await phone.state().reviews == [review])
+            guard case .deletedAlbum(album, let by, let change) = review.question else { throw LibraryError.notFound }
+            #expect(by.device == "Mac" && change.device == "Phone" && change.date > by.date)
+            #expect(await mac.state().albums.map(\.photos) == [[id]])
+            try await phone.perform(.answer(reviewID: review.id, keeps ? .keepAlbum : .deleteAlbum))
+            try await world.settle(phone, mac)
+            for device in [mac, phone] {
+                #expect(await device.state().reviews.isEmpty)
+                #expect(await device.state().albums.map(\.id) == (keeps ? [album] : []))
+                #expect(await device.state().photos.map(\.id) == [id])
+            }
+            guard keeps else { continue }
+            // A change after that is no reason to ask again, but a second
+            // deletion that didn't know of one is.
+            try await phone.perform(.renameAlbum(album, "Lakes"))
+            try await world.settle(phone, mac)
+            #expect(await mac.state().reviews.isEmpty)
+            world.clock.advance(60)
+            try await phone.perform(.deleteAlbum(album))
+            try await mac.perform(.renameAlbum(album, "Sea"))
+            try await world.settle(phone, mac)
+            guard case .deletedAlbum(album, let second, _) = try #require(await mac.state().reviews.first).question else { throw LibraryError.notFound }
+            #expect(second.device == "Phone" && second.date > by.date)
+        }
+    }
+
+    /// What someone put into a folder doesn't go with it.
+    @Test func deletedAndChangedFolder() async throws {
+        let (world, mac, phone, id) = try await pair()
+        let folder = Album.newID(), old = Album.newID(), new = Album.newID()
+        try await mac.perform(.makeAlbum(id: folder, name: "Trips", kind: .folder, parent: nil))
+        try await mac.perform(.makeAlbum(id: old, name: "Sea", kind: .album, parent: folder))
+        try await world.settle(mac, phone)
+        try await mac.perform(.deleteAlbum(folder))
+        try await phone.perform(.renameAlbum(folder, "Journeys"))
+        try await phone.perform(.makeAlbum(id: new, name: "Lake", kind: .album, parent: folder))
+        try await phone.perform(.addToAlbum(new, [id]))
+        try await world.settle(mac, phone)
+        #expect(await mac.state().albums.map(\.name).sorted() == ["Journeys", "Lake"])
+        let review = try #require(await mac.state().reviews.first)
+        try await mac.perform(.answer(reviewID: review.id, .deleteAlbum))
+        try await world.settle(mac, phone)
+        for device in [mac, phone] {
+            let state = await device.state()
+            #expect(state.reviews.isEmpty && state.albums.map(\.id) == [new])
+            #expect(state.albums.first?.parent == nil && state.albums.first?.photos == [id])
+        }
+    }
+
     @Test func tagsAndFavoritesDontAsk() async throws {
         let (world, mac, phone, id) = try await pair()
         try await mac.perform(.addTag([id], "Dog"))

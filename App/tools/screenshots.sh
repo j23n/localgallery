@@ -24,6 +24,7 @@ screens=(
     "review-edits|-library sample -open review-lake"
     "review-details|-library sample -open review-sail"
     "review-deleted|-library sample -open review-balloons"
+    "review-album|-library sample -open review-walks"
     "review-people|-library sample -open review-jonas"
     "sync|-library sample -open sync"
     "details|-library sample -open photo:lake -details YES"

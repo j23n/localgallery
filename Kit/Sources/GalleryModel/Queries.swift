@@ -61,8 +61,13 @@ extension Review {
     public var photo: EntityID? {
         switch question {
         case .edits(let photo, _, _), .details(let photo, _), .deleted(let photo, _, _, _): photo
-        case .personName, .samePerson: nil
+        case .deletedAlbum, .personName, .samePerson: nil
         }
+    }
+
+    /// The album or folder it's about, if it's about one.
+    public var album: EntityID? {
+        if case .deletedAlbum(let album, _, _) = question { album } else { nil }
     }
 }
 

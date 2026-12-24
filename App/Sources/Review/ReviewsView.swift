@@ -122,7 +122,11 @@ private struct ReviewRow: View {
             Color.clear
                 .frame(width: 44, height: 44)
                 .overlay {
-                    if let photo = picture { PictureView(key: PictureKey(photo, size: .thumb)) }
+                    if let album = review.album.flatMap({ library.index.albums[$0] }) {
+                        AlbumPicture(album: album)
+                    } else if let photo = picture {
+                        PictureView(key: PictureKey(photo, size: .thumb))
+                    }
                 }
                 .clipShape(.rect(cornerRadius: 8))
             VStack(alignment: .leading, spacing: 2) {
@@ -189,6 +193,9 @@ extension Review {
             }
         case .deleted(_, _, _, [.restored]): "Erased and restored"
         case .deleted: "Deleted, then changed"
+        case .deletedAlbum(let album, _, _):
+            library.index.albums[album]?.kind == .folder
+                ? "Folder deleted, then changed" : "Album deleted, then changed"
         case .personName: "Two names for a person"
         case .samePerson(let one, _): "Two people called \(library.index.people[one]?.name ?? "the same")"
         }
@@ -202,7 +209,7 @@ extension Review {
             case .details(_, let options):
                 options.taken.map(\.author.device) + options.place.map(\.author.device)
                     + options.caption.map(\.author.device)
-            case .deleted(_, let by, let change, _): [by.device, change.device]
+            case .deleted(_, let by, let change, _), .deletedAlbum(_, let by, let change): [by.device, change.device]
             case .personName(_, let options): options.map(\.author.device)
             case .samePerson: []
             }
@@ -258,6 +265,10 @@ struct ReviewView: View {
         case .deleted(let photo, let by, let change, let changed):
             if let photo = library.index.photos[photo] {
                 DeletedReview(photo: photo, by: by, change: change, changed: changed, answer: answer)
+            }
+        case .deletedAlbum(let album, let by, let change):
+            if let album = library.index.albums[album] {
+                DeletedAlbumReview(album: album, by: by, change: change, answer: answer)
             }
         case .personName(let person, let options):
             if let person = library.index.people[person] {

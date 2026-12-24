@@ -146,8 +146,16 @@ struct Portrait: View {
 
 struct PersonMenu: View {
     let person: Person
+    /// Lets the person pick photos.
+    let select: () -> Void
 
-    var body: some View { Menu("Person", systemImage: "ellipsis") { PersonActions(person: person) } }
+    var body: some View {
+        Menu("Person", systemImage: "ellipsis") {
+            PersonActions(person: person)
+            Divider()
+            Button("Fix Wrong Photos…", systemImage: "person.crop.circle.badge.xmark", action: select)
+        }
+    }
 }
 
 private struct PersonActions: View {
@@ -159,6 +167,7 @@ private struct PersonActions: View {
             library.send(.setPersonFeatured(person.id, !person.isFeatured))
         }
         Button("Rename…", systemImage: "pencil") { library.renaming = .person(person) }
+        Button("Choose Picture…", systemImage: "person.crop.square") { library.choosingPicture = person }
         Menu("Merge Into", systemImage: "person.2") {
             ForEach(library.visiblePeople.filter { $0.id != person.id }) { other in
                 Button(other.name) {

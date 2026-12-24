@@ -170,7 +170,7 @@ struct FacesSheet: View {
             }
             VStack(alignment: .leading, spacing: 12) {
                 PersonField(
-                    prompt: "Name", isOpen: true, takesKeyboard: false, starts: { show(Self.field, scroll) }, pick: name
+                    prompt: "Name", isOpen: true, takesKeyboard: false, starts: { scroll.show(Self.field) }, pick: name
                 )
                 .textFieldStyle(.roundedBorder)
             }
@@ -194,15 +194,6 @@ struct FacesSheet: View {
     }
 
     private static let field = "name"
-
-    /// Moves the name up once the keyboard is there, which would cover the
-    /// people below it.
-    private func show(_ part: String, _ scroll: ScrollViewProxy) {
-        Task {
-            try? await Task.sleep(for: .milliseconds(400))
-            withAnimation { scroll.scrollTo(part, anchor: .top) }
-        }
-    }
 
     private var isOne: Bool { question.faces.count == 1 }
 

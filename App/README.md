@@ -104,6 +104,8 @@ A photo's details list who is on it. Type a name there to add someone, whether o
 
 The app can find faces itself. It asks once, in *People*, and a switch in *Sync and Devices* changes the answer. Then it looks at each photo once, on the device that imports it or while the app is open, and puts faces that look alike together. *People* asks who they are. From then on it names that person on other photos too: such a name has a question mark in *Name Faces* and lighter text in the details. A person's page has a button to check them all. A no stays, and the app doesn't name that face the same way again.
 
+To fix wrong photos on a person's page, choose *Fix Wrong Photos* in its menu, pick them and choose *Not Lena*, or whoever it is. That takes the name off, or puts somebody else's in its place. *Choose Picture* in the same menu sets the photo that stands for the person. Both are also in the menu of each photo there: hold it, or right-click on the Mac.
+
 Everything happens on your devices, with two small models in `../Kit/Sources/GalleryFaces`. What a face looks like is kept as 128 numbers, which sync encrypted. When you turn finding off or erase a photo, its numbers are deleted on all devices. The names that the app gives aren't stored; each device works them out. `Kit/Sources/GalleryLibrary/FaceSorter.swift` has the limits for when two faces count as one person.
 
 ## Tags

@@ -46,6 +46,10 @@ final class LibraryModel {
     var making: NewAlbum?
     /// Faces to name or check, while the person does it.
     var asking: FaceQuestion?
+    /// Photos to take a person off.
+    var wrongPhotos: WrongPhotos?
+    /// Someone to choose a picture for.
+    var choosingPicture: Person?
     /// A change that can't be taken back, until the person says yes or no.
     var question: Question?
 

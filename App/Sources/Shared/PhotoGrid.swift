@@ -16,6 +16,7 @@ struct PhotoGrid<Header: View>: View {
     @Binding var selection: Set<EntityID>?
     @ViewBuilder var header: Header
 
+    @Environment(LibraryModel.self) private var library
     @AppStorage("gridCell") private var cell: Double = PhotoCell.standard
     @State private var cellAtStart: Double?
 
@@ -79,8 +80,13 @@ struct PhotoGrid<Header: View>: View {
             .buttonStyle(.plain)
             .accessibilityAddTraits(isPicked ? .isSelected : [])
         } else {
-            NavigationLink(value: Route.photo(photo.id, source)) { GridCell(photo: photo) }
+            let link = NavigationLink(value: Route.photo(photo.id, source)) { GridCell(photo: photo) }
                 .buttonStyle(.plain)
+            if case .person(let id) = source, let person = library.index.people[id] {
+                link.contextMenu { PersonPhotoActions(person: person, photo: photo) }
+            } else {
+                link
+            }
         }
     }
 }

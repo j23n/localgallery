@@ -34,6 +34,17 @@ final class TextFinder: FaceFinder, @unchecked Sendable {
     }
 }
 
+/// Finds nothing until it's released.
+final class HeldFinder: FaceFinder {
+    private let held = AsyncStream<Void>.makeStream()
+    func release() { held.continuation.finish() }
+
+    func faces(in picture: Data) async throws -> [FoundFace] {
+        for await _ in held.stream {}
+        return []
+    }
+}
+
 @Suite struct FaceFindingTests {
     private let world: World
     init() throws { world = try World() }

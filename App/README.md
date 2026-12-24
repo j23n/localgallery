@@ -116,7 +116,7 @@ Everything happens on your devices, with two small models in `../Kit/Sources/Gal
 
 ## Tags
 
-The app finds tags such as *Animals › Dog* or *Nature › Beach* with the image classifier that's part of the system, so nothing leaves the device for them. The device that imports a photo looks at it once, and the tags sync. Photos that nobody has looked at get their tags while the app is open. In a photo's details, found tags are lighter than your own. Remove one, and it doesn't come back.
+The app finds tags such as *Animals › Dog* or *Nature › Beach* with the image classifier that's part of the system, so nothing leaves the device for them. The device that imports a photo looks at it once, and the tags sync. Photos that nobody has looked at get their tags while the app is open. The settings show how many are left, for tags and for faces. In a photo's details, found tags are lighter than your own. Remove one, and it doesn't come back.
 
 `Kit/Sources/GalleryLibrary/TagNames.swift` lists the classifier's labels that become tags, and what they're called. After a change there, raise `Tags.version`, and the app looks at every photo again. A switch in *Settings* turns finding off for the whole library and hides what it found.
 

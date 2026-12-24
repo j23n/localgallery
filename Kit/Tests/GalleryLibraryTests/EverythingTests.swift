@@ -26,6 +26,7 @@ import Testing
         case .makeAlbum: "makeAlbum"
         case .renameAlbum: "renameAlbum"
         case .moveAlbum: "moveAlbum"
+        case .removeFolder: "removeFolder"
         case .deleteAlbum: "deleteAlbum"
         case .addToAlbum: "addToAlbum"
         case .removeFromAlbum: "removeFromAlbum"
@@ -104,7 +105,7 @@ import Testing
         try await change(.makeAlbum(id: Self.trips, name: "Trips", kind: .folder, parent: nil))
         try await change(.makeAlbum(id: Self.rome, name: "Rome", kind: .album, parent: nil))
         try await change(.renameAlbum(Self.rome, "Roma"))
-        try await change(.moveAlbum(Self.rome, parent: Self.trips))
+        try await change(.moveAlbum(Self.rome, to: AlbumSpot(parent: Self.trips)))
         try await change(.addToAlbum(Self.rome, [b, a]))
         try await change(.setAlbumCover(Self.rome, a))
         try await change(.removeFromAlbum(Self.rome, [b]))
@@ -132,6 +133,11 @@ import Testing
         try await change(.setFindsFaces(true))
         try await change(.trash([b]))
         try await change(.restore([b]))
+        let cities = Album.newID()
+        try await change(.makeAlbum(id: cities, name: "Cities", kind: .folder, parent: Self.trips))
+        try await change(.moveAlbum(Self.rome, to: AlbumSpot(parent: cities)))
+        try await change(.removeFolder(cities))
+        #expect(await phone.state().albumTree().map { $0.children.map(\.id) } == [[Self.rome]])
         try await change(.deleteAlbum(Self.trips))
 
         // A new device has all of it, and what's erased is gone there too.
@@ -143,6 +149,6 @@ import Testing
         try await world.settle(mac, phone, pad)
         #expect(await pad.state().photos.map(\.id) == [a])
         #expect(await shared(pad) == shared(mac))
-        #expect(done.count == 36)
+        #expect(done.count == 37)
     }
 }

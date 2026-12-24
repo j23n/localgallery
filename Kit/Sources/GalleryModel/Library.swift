@@ -104,7 +104,10 @@ public enum LibraryChange: Hashable, Sendable {
     /// Makes an album or a folder. The person's app picks the ID, such as `album:<UUID>`.
     case makeAlbum(id: EntityID, name: String, kind: Album.Kind, parent: EntityID?)
     case renameAlbum(EntityID, String)
-    case moveAlbum(EntityID, parent: EntityID?)
+    /// Moves an album or a folder, also among its neighbors.
+    case moveAlbum(EntityID, to: AlbumSpot)
+    /// Deletes a folder. What's in it takes its place.
+    case removeFolder(EntityID)
     /// Deletes an album or a folder with what's in it. The photos stay.
     case deleteAlbum(EntityID)
     case addToAlbum(EntityID, [EntityID])

@@ -110,8 +110,19 @@ private func state(of library: SampleLibrary) async throws -> LibraryState {
 @Test func aFolderCannotGoIntoItself() async throws {
     let library = filled()
     await #expect(throws: LibraryError.self) {
-        try await library.perform(.moveAlbum("album:trips", parent: "album:trips"))
+        try await library.perform(.moveAlbum("album:trips", to: AlbumSpot(parent: "album:trips")))
     }
+}
+
+@Test func removingAFolderKeepsItsAlbums() async throws {
+    let library = filled()
+    try await library.perform(.removeFolder("album:trips"))
+    #expect(
+        try await state(of: library).albums(in: nil).map(\.id) == [
+            "album:eibsee", "album:coast", "album:family", "album:walks",
+        ])
+    try await library.perform(.moveAlbum("album:walks", to: AlbumSpot(parent: "album:family", before: "album:slides")))
+    #expect(try await state(of: library).albums(in: "album:family").map(\.id) == ["album:walks", "album:slides"])
 }
 
 @Test func theSampleHasSyncToLookAt() async throws {

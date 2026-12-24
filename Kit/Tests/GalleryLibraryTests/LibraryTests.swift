@@ -93,7 +93,7 @@ import Testing
         }
         try await mac.perform(.trash([a]))
         #expect(await mac.state().albums.first { $0.name == "Rome" }?.photos == [b])
-        await #expect(throws: LibraryError.self) { try await mac.perform(.moveAlbum("album:11111111-1111-4111-8111-111111111111", parent: "album:11111111-1111-4111-8111-111111111111")) }
+        await #expect(throws: LibraryError.self) { try await mac.perform(.moveAlbum("album:11111111-1111-4111-8111-111111111111", to: AlbumSpot(parent: "album:11111111-1111-4111-8111-111111111111"))) }
         try await mac.perform(.deleteAlbum("album:11111111-1111-4111-8111-111111111111"))
         #expect(await mac.state().albums.isEmpty)
         #expect(await mac.state().photos.count == 2)
@@ -109,13 +109,46 @@ import Testing
         }
     }
 
+    /// The names in the tree, with what's in a folder in brackets.
+    private func names(_ nodes: [AlbumNode]) -> String {
+        nodes.map { $0.album.kind == .folder ? "\($0.album.name)(\(names($0.children)))" : $0.album.name }.joined(separator: " ")
+    }
+
+    @Test func movesAlbumsAndRemovesFolders() async throws {
+        let world = try World(), mac = try await world.first(), phone = try await world.join("Phone", to: mac)
+        var ids: [String: String] = [:]
+        for (name, kind, parent) in [("Trips", Album.Kind.folder, nil), ("2025", .folder, "Trips"), ("Rome", .album, "2025"), ("Oslo", .album, "2025"), ("Cats", .album, nil)] {
+            let id = Album.newID()
+            ids[name] = id
+            world.clock.advance(1)
+            try await mac.perform(.makeAlbum(id: id, name: name, kind: kind, parent: parent.flatMap { ids[$0] }))
+        }
+        #expect(names(await mac.state().albumTree()) == "Trips(2025(Rome Oslo)) Cats")
+        try await world.settle(mac, phone)
+
+        // Each device moves another one, and both moves count.
+        try await mac.perform(.moveAlbum(#require(ids["Oslo"]), to: AlbumSpot(parent: ids["2025"], before: ids["Rome"])))
+        try await phone.perform(.moveAlbum(#require(ids["Cats"]), to: AlbumSpot(before: ids["Trips"])))
+        try await world.settle(mac, phone)
+        for device in [mac, phone] { #expect(names(await device.state().albumTree()) == "Cats Trips(2025(Oslo Rome))") }
+
+        // An album that the phone puts into the folder meanwhile isn't lost.
+        try await mac.perform(.removeFolder(#require(ids["2025"])))
+        #expect(names(await mac.state().albumTree()) == "Cats Trips(Oslo Rome)")
+        try await phone.perform(.moveAlbum(#require(ids["Cats"]), to: AlbumSpot(parent: ids["2025"])))
+        try await world.settle(mac, phone)
+        for device in [mac, phone] { #expect(names(await device.state().albumTree()) == "Trips(Oslo Rome) Cats") }
+        await #expect(throws: LibraryError.self) { try await mac.perform(.removeFolder(#require(ids["Rome"]))) }
+        await #expect(throws: LibraryError.self) { try await mac.perform(.moveAlbum(#require(ids["Rome"]), to: AlbumSpot(parent: ids["Cats"]))) }
+    }
+
     @Test func foldersMovedIntoEachOtherStayReachable() async throws {
         let world = try World(), mac = try await world.first(), phone = try await world.join("Phone", to: mac)
         let a = "album:11111111-1111-4111-8111-111111111111", b = "album:22222222-2222-4222-8222-222222222222"
         for id in [a, b] { try await mac.perform(.makeAlbum(id: id, name: id, kind: .folder, parent: nil)) }
         try await world.settle(mac, phone)
-        try await mac.perform(.moveAlbum(a, parent: b))
-        try await phone.perform(.moveAlbum(b, parent: a))
+        try await mac.perform(.moveAlbum(a, to: AlbumSpot(parent: b)))
+        try await phone.perform(.moveAlbum(b, to: AlbumSpot(parent: a)))
         try await world.settle(mac, phone)
         for device in [mac, phone] {
             let state = await device.state()

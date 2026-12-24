@@ -193,6 +193,16 @@ public actor SampleLibrary: Library {
         state.sync.localBytes += Int64(data.count)
     }
 
+    private func move(_ ids: [EntityID], to spot: AlbumSpot) throws {
+        let orders = Album.orders(placing: ids, before: spot.before, among: state.albums(in: spot.parent))
+        for (id, order) in orders {
+            try editAlbum(id) {
+                $0.order = order
+                if ids.contains(id) { $0.parent = spot.parent }
+            }
+        }
+    }
+
     /// Adds the albums that aren't there yet, with the photos that are.
     func take(_ albums: [OutsideAlbum]) {
         func id(_ album: String) -> EntityID { "album:outside-\(album.replacingOccurrences(of: ":", with: "-"))" }
@@ -258,11 +268,18 @@ public actor SampleLibrary: Library {
             let last = state.albums.map(\.order).max() ?? ""
             state.albums.append(Album(id: id, name: name, kind: kind, parent: parent, order: last + "n"))
         case .renameAlbum(let id, let name): try editAlbum(id) { $0.name = name }
-        case .moveAlbum(let id, let parent):
-            guard parent.map({ !state.isAlbum($0, inside: id) }) ?? true else {
+        case .moveAlbum(let id, let spot):
+            guard spot.parent.map({ !state.isAlbum($0, inside: id) }) ?? true else {
                 throw LibraryError.failed("A folder can’t go inside itself.")
             }
-            try editAlbum(id) { $0.parent = parent }
+            try move([id], to: spot)
+        case .removeFolder(let id):
+            guard let folder = state.albums.first(where: { $0.id == id && $0.kind == .folder }) else {
+                throw LibraryError.notFound
+            }
+            try move(state.albums(in: id).map(\.id), to: AlbumSpot(parent: folder.parent, before: id))
+            state.albums.removeAll { $0.id == id }
+            state.reviews.removeAll { $0.album == id }
         case .deleteAlbum(let id):
             let gone = Set(state.albums.map(\.id).filter { state.isAlbum($0, inside: id) })
             state.albums.removeAll { gone.contains($0.id) }

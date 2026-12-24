@@ -162,8 +162,9 @@ struct SampleContent: Sendable {
             Album(
                 id: "album:eibsee", name: "Eibsee", parent: "album:trips", order: "a", cover: "photo:lakepink",
                 photos: photos("lake", "lakepink", "meadow", "mist", "p1")),
+            Album(id: "album:coast", name: "By the sea", kind: .folder, parent: "album:trips", order: "b"),
             Album(
-                id: "album:north-sea", name: "North Sea", parent: "album:trips", order: "b", cover: "photo:lighthouse",
+                id: "album:north-sea", name: "North Sea", parent: "album:coast", order: "a", cover: "photo:lighthouse",
                 photos: photos("lighthouse", "aerial", "sunset", "p6", "p2", "moon")),
             Album(id: "album:family", name: "Family", kind: .folder, order: "b"),
             Album(

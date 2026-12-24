@@ -38,7 +38,7 @@ Needs a Mac with macOS 27, and Xcode 27 to build it. Choose *Import from Apple P
 
 1. **Look first** counts what's there and says what comes over. Nothing is copied yet.
 2. **Try one album** copies one album. Look at it in LocalGallery before you go on.
-3. **Copy** brings everything, the newest photos first: originals with their RAW files and Live Photo videos, finished edits, dates, places, captions, keywords, ratings, favorites, hidden photos, bursts, albums and folders. You can pause or quit at any time, and it goes on where it was.
+3. **Copy** brings everything, the newest photos first: originals with their RAW files and Live Photo videos, finished edits, dates, places, captions, keywords, ratings, favorites, hidden photos, bursts, albums and folders. You can pause or quit at any time, and it resumes where it left off.
 4. **Check** reads every file back and compares the albums. *Catch Up* brings what's new or changed in Photos since.
 
 Good to know:

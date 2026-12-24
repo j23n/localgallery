@@ -104,6 +104,16 @@ The system keeps the finished pictures of the widgets itself, and the name of wh
 
 With a team, the app and its widgets share the app group `group.com.j23n.localgallery.next` and a Keychain group. Xcode registers them the first time.
 
+## Albums and folders
+
+An album holds photos, and a folder holds albums and other folders. On the Mac and iPad, the sidebar shows them as a tree:
+
+- **Move:** drag an album or a folder between two others, or onto a folder to put it inside. Hold it over a closed folder, and the folder opens. *Move To* in the menu does the same, also on an iPhone.
+- **Rename:** choose *Rename* in the menu. Right-click for it on the Mac, or hold the album on an iPhone or iPad.
+- **Remove a folder:** choose *Remove Folder, Keep Albums*, and what's in it moves to where the folder was. *Delete Folder and Albums* deletes the albums too. The photos stay in the library either way.
+
+Which folders are open is up to each device. Another import from Apple Photos leaves the names and places that you changed here.
+
 ## People
 
 A photo's details list who is on it. Type a name there to add someone, whether or not their face shows. *Name Faces* in the photo's menu shows the marked faces: click one to name it, change the name or say who it isn't. To mark another, drag a box around it or click it. Then the person's picture in *People* shows that face.

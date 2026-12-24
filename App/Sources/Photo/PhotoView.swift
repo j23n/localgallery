@@ -76,11 +76,11 @@ struct PhotoView: View {
         }
         #if os(macOS)
             .scrollTargetBehavior(PageSnapping())
-            // Or the photos next to it show through the sidebar.
-            .clipped()
         #else
             .scrollTargetBehavior(.paging)
         #endif
+        // Or the photos next to it show through the sidebar.
+        .mask { Rectangle().ignoresSafeArea(edges: Design.darkEdges) }
         .scrollPosition(id: $current)
         .scrollIndicators(.never)
         .scrollDisabled(isZoomed || isMarking)

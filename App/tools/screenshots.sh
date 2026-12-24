@@ -19,6 +19,7 @@ screens=(
     "photos|-library sample -show photos"
     "photo|-library sample -open photo:lake"
     "editor|-library sample -open photo:lake -edit YES"
+    "albums|-library sample -show albums -openFolders album:trips,album:coast"
     "album|-library sample -open album:eibsee"
     "reviews|-library sample -show reviews -open reviews"
     "review-edits|-library sample -open review-lake"

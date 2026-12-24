@@ -234,3 +234,14 @@ import Testing
         #expect(try FileManager.default.contentsOfDirectory(atPath: home.path).count > before)
     }
 }
+
+/// The maps that every device starts a document with. When one of these
+/// changes, devices with the old and the new app don't merge anymore.
+@Test func theFirstMapsStayTheSame() throws {
+    let hashes = try ["photo", "album", "library", "person", "prints"].map { try Layout.genesis($0)?.hash() }
+    #expect(hashes == [
+        "409e717f07a5bde94c75a32b89a0892a09a960089e3b1c7b2d4ffb794f6c6460",
+        "0deeaf14dc8de645e5e66a35ac6812b2ed7f99d5cd2a5e88a96f8d232b298a5b",
+        "c68151d4f97bc242fdf74cad61d63990e48847b4a7ced0c7a9b52246bdd76a7c", nil, nil,
+    ])
+}

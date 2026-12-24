@@ -33,5 +33,6 @@ To sync through iCloud, the app needs your Apple developer team. [App/README.md]
 ## More
 
 - [Contributing](CONTRIBUTING.md)
+- [What the library puts into SyncKit](docs/LIBRARY.md)
 - [How AI is used here](docs/AI_DISCLAIMER.md)
 - License: [MPL-2.0](LICENSE)

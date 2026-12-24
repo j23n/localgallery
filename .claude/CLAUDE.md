@@ -1,5 +1,6 @@
 @../.apple-ci/claude/j23n.md
 @../.apple-ci/claude/apps.md
+@../.apple-ci/claude/synckit.md
 
 # LocalGallery
 

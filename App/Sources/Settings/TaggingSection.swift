@@ -15,9 +15,7 @@ struct TaggingSection: View {
                 } set: {
                     library.send(.setFindsTags($0))
                 })
-            if tagging.waiting > 0 {
-                LabeledContent("Still to look at", value: Words.photos(tagging.waiting))
-            }
+            if tagging.isOn { StillToLookAt(count: tagging.waiting) }
         } header: {
             Text("Tags")
         } footer: {
@@ -26,4 +24,12 @@ struct TaggingSection: View {
             )
         }
     }
+}
+
+/// How many photos the app hasn't looked at yet. It also shows when there are
+/// none, so that the person can tell that it's done.
+struct StillToLookAt: View {
+    let count: Int
+
+    var body: some View { LabeledContent("Still to look at", value: count == 0 ? "None" : Words.photos(count)) }
 }

@@ -15,9 +15,7 @@ struct FacesSection: View {
                 } set: {
                     library.send(.setFindsFaces($0))
                 })
-            if finding.waiting > 0 {
-                LabeledContent("Still to look at", value: Words.photos(finding.waiting))
-            }
+            if finding.isOn == true { StillToLookAt(count: finding.waiting) }
         } header: {
             Text("People")
         } footer: {

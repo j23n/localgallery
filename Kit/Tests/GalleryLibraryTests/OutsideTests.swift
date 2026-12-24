@@ -272,6 +272,23 @@ extension SyncedLibrary {
         #expect(await library.waitingForLook().faces == 0)
     }
 
+    /// Tags come with the import. Faces wait when the person asks for them later.
+    @Test func countsWhatWaitsForTagsAndFacesApart() async throws {
+        let world = try World(), finder = HeldFinder()
+        var configuration = world.configuration("Mac")
+        configuration.tagger = TextTagger()
+        configuration.faceFinder = finder
+        let library = try await world.start(configuration)
+        for name in ["1", "2"] { outside.put(name, [.original: "photo dog ada:\(name)"]) }
+        try await library.bring(outside)
+        try await library.perform(.setFindsFaces(true))
+        #expect(await library.state().tagging == Tagging(isOn: true, waiting: 0))
+        #expect(await library.state().faceFinding.waiting == 2)
+        finder.release()
+        await library.looking.finish()
+        #expect(await library.state().faceFinding.waiting == 0)
+    }
+
     @Test func editsThatComeChangeAndGo() async throws {
         outside.put("1", [.original: "photo one"])
         try await mac.bring(outside)

@@ -121,7 +121,7 @@ final class TextFinder: FaceFinder, @unchecked Sendable {
         await rest(mac)
         #expect(await names(mac) == ["ada:1.jpg": ["Ada"], "ada:2.jpg": ["Ada"]])
         // Taken off, the photo doesn't get the name again.
-        try await mac.perform(.removePerson(id, ada))
+        try await mac.perform(.removePerson([id], ada))
         await rest(mac)
         #expect(await names(mac)["ada:1.jpg"] == [])
     }

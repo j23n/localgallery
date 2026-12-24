@@ -328,6 +328,8 @@ private struct FacesQuestion: ViewModifier {
         @Bindable var library = library
         content
             .sheet(item: $library.asking) { FacesSheet(question: $0) }
+            .sheet(item: $library.wrongPhotos) { WrongPhotosSheet(wrong: $0) }
+            .sheet(item: $library.choosingPicture) { PersonPictureSheet(person: $0) }
             .onChange(of: library.isLoaded, initial: true) {
                 if Launch.asksWho, let group = library.state.faceGroups.first {
                     library.asking = FaceQuestion(kind: .who(likely: group.likely), faces: group.faces)

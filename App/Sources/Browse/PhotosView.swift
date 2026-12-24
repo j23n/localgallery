@@ -54,7 +54,7 @@ struct SourceView: View {
         .navigationTitle(title)
         .toolbar {
             if case .person(let id) = source, let person = library.index.people[id] {
-                ToolbarItem { PersonMenu(person: person) }
+                ToolbarItem { PersonMenu(person: person) { selection = [] } }
             }
             if source == .trashed, !photos.isEmpty {
                 ToolbarItem {

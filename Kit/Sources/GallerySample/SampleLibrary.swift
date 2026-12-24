@@ -274,13 +274,18 @@ public actor SampleLibrary: Library {
         case .addPerson(let ids, let choice):
             let person = try person(choice)
             try edit(ids) { if !$0.people.contains(person) { $0.people.append(person) } }
-        case .removePerson(let id, let person):
-            try edit([id]) { photo in
+        case .removePerson(let ids, let person, let choice):
+            let instead = try choice.map(self.person)
+            try edit(ids) { photo in
+                guard photo.people.contains(person) else { return }
                 photo.people.removeAll { $0 == person }
                 for index in photo.faces.indices where photo.faces[index].person == person {
-                    photo.faces[index].person = nil
+                    photo.faces[index].person = instead
+                    photo.faces[index].isGuess = false
                 }
+                if let instead, !photo.people.contains(instead) { photo.people.append(instead) }
             }
+            try editPerson(person) { if let cover = $0.cover, ids.contains(cover) { $0.cover = nil } }
         case .addFace(let id, let face, let area, let choice):
             let person = try person(choice)
             try edit([id]) {

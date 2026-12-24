@@ -41,7 +41,7 @@ import Testing
         #expect(await mac.state().people.map(\.name) == ["Ada"])
         try await mac.perform(.addPerson([id, other], .known(ada)))
         #expect(await mac.state().photos.map(\.people) == [[ada], [ada]])
-        try await mac.perform(.removePerson(id, ada))
+        try await mac.perform(.removePerson([id], ada))
         #expect(await mac.state().photos.first { $0.id == id }?.people == [])
         await #expect(throws: LibraryError.self) { try await mac.perform(.addPerson([id], .new(id: Person.newID(), name: " "))) }
         await #expect(throws: LibraryError.notFound) { try await mac.perform(.addPerson([id], .known("person:nobody"))) }
@@ -62,7 +62,7 @@ import Testing
         // Saying no can be taken back.
         try await mac.perform(.nameFace(id, face: "f1", .known(lena)))
         #expect(try await names(mac) == ["Lena"])
-        try await mac.perform(.removePerson(id, lena))
+        try await mac.perform(.removePerson([id], lena))
         #expect(try await photo(mac).faces.map(\.person) == [nil])
         try await mac.perform(.removeFace(id, face: "f1"))
         #expect(try await photo(mac).faces.isEmpty)
@@ -76,8 +76,28 @@ import Testing
         try await mac.perform(.mergePeople(into: addie, from: ada))
         #expect(try await photo(mac).faces.map(\.person) == [addie])
         #expect(try await names(mac) == ["Addie"])
-        try await mac.perform(.removePerson(id, addie))
+        try await mac.perform(.removePerson([id], addie))
         #expect(try await names(mac) == [])
+    }
+
+    @Test func somebodyElseWasOnThePhotos() async throws {
+        let (world, mac, a) = try await one(), ada = Person.newID(), lena = Person.newID()
+        let b = try #require(try await mac.add(world.file("b.jpg", "photo b")).added.first)
+        let c = try #require(try await mac.add(world.file("c.jpg", "photo c")).added.first)
+        try await mac.perform(.addFace(a, id: "f1", left, .new(id: ada, name: "Ada")))
+        try await mac.perform(.addPerson([b], .known(ada)))
+        // One with a face, one without, and one that she isn't on.
+        try await mac.perform(.removePerson([a, b, c], ada, instead: .new(id: lena, name: "Lena")))
+        func people() async -> [String: [String]] {
+            Dictionary(uniqueKeysWithValues: await mac.state().photos.map { ($0.id, $0.people) })
+        }
+        #expect(await people() == [a: [lena], b: [lena], c: []])
+        #expect(await mac.state().photos.first { $0.id == a }?.faces == [Face(id: "f1", area: left, person: lena)])
+        // The same person changes nothing.
+        try await mac.perform(.removePerson([a], lena, instead: .known(lena)))
+        #expect(await people()[a] == [lena])
+        try await mac.perform(.removePerson([a, b, c], lena))
+        #expect(await people() == [a: [], b: [], c: []])
     }
 
     @Test func aCoverIsAPhotoOfThePerson() async throws {
@@ -89,7 +109,7 @@ import Testing
         #expect(await mac.state().people.first?.cover == nil)
         try await mac.perform(.restore([id]))
         #expect(await mac.state().people.first?.cover == id)
-        try await mac.perform(.removePerson(id, ada))
+        try await mac.perform(.removePerson([id], ada))
         #expect(await mac.state().people.first?.cover == nil)
     }
 
@@ -134,7 +154,7 @@ import Testing
         try await world.settle(mac, phone)
         #expect(try await photo(mac).faces.isEmpty)
         #expect(try await names(mac) == ["Lena"])
-        try await mac.perform(.removePerson(id, lena))
+        try await mac.perform(.removePerson([id], lena))
         #expect(try await names(mac) == [])
     }
 
@@ -144,7 +164,7 @@ import Testing
         let (world, mac, phone, id) = try await two(), ada = Person.newID(), lena = Person.newID()
         for (person, name) in [(ada, "Ada"), (lena, "Lena")] {
             try await mac.perform(.addPerson([id], .new(id: person, name: name)))
-            try await mac.perform(.removePerson(id, person))
+            try await mac.perform(.removePerson([id], person))
         }
         // Several faces, because Automerge picks one of two values by chance.
         let faces = ["f0", "f1", "f2", "f3"]

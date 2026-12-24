@@ -88,14 +88,26 @@ extension SyncedLibrary {
             guard !missing.isEmpty else { return }
             let text = try StoredPerson(person: person.id, by: Mark.me).text()
             try await run(person.steps + steps(missing) { try $0.put(person.id, in: "people", text) })
-        case .removePerson(let id, let who):
-            let people = try entry(id).people, same = same(as: who)
-            let root = catalog.root(who)
-            let faces = people.shown(root: known).filter { ($0.person ?? guess(id, $0.id)) == root }.compactMap { people.marks($0.id) }
-            try await edit([id]) { document in
-                for face in faces { try PhotoPeople.unname(face, root, in: document) }
-                try PhotoPeople.remove(same, in: document)
+        case .removePerson(let ids, let who, let choice):
+            let same = same(as: who), root = catalog.root(who), instead = try choice.map(person)
+            guard instead?.id != root else { return }
+            let text = try instead.map { try StoredPerson(person: $0.id, by: Mark.me).text() }
+            let changes = try ids.flatMap { id -> [Step] in
+                let people = try entry(id).people, all = people.all(root: known)
+                let faces = people.shown(root: known).filter { ($0.person ?? guess(id, $0.id)) == root }.compactMap { people.marks($0.id) }
+                guard !faces.isEmpty || all.contains(root) else { return [] }
+                let isThere = instead.map { all.contains($0.id) } ?? false
+                return try steps([id]) { document in
+                    for face in faces {
+                        try PhotoPeople.unname(face, root, in: document)
+                        if let instead { try PhotoPeople.name(face, instead.id, same: instead.same, in: document) }
+                    }
+                    try PhotoPeople.remove(same, in: document)
+                    if faces.isEmpty, !isThere, let instead { try document.put(instead.id, in: "people", text) }
+                }
             }
+            guard !changes.isEmpty else { return }
+            try await run((instead?.steps ?? []) + changes)
         case .addFace(let id, let face, let area, let choice):
             guard let area = area.inside else { throw LibraryError.failed("That’s outside the photo.") }
             let person = try person(choice), text = try StoredFace(area, by: Mark.me).text()

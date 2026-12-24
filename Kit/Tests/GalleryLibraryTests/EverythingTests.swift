@@ -111,7 +111,7 @@ import Testing
         try await change(.removeFromAlbum(Self.rome, [b]))
         let cleo = Person.newID(), face = Face.newID(), area = FaceArea(x: 0.2, y: 0.2, width: 0.3, height: 0.4)
         try await change(.addPerson([a, b], .new(id: cleo, name: "Cleo")))
-        try await change(.removePerson(a, cleo))
+        try await change(.removePerson([a], cleo))
         try await change(.addFace(b, id: face, area, .known(ada)))
         try await change(.setPersonCover(ada, b))
         try await change(.nameFace(b, face: face, .known(cleo)))

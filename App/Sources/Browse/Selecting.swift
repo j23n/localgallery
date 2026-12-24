@@ -26,7 +26,13 @@ private struct Selecting: ViewModifier {
                 }
             }
             .safeAreaInset(edge: .bottom) {
-                if selection != nil { bar }
+                if selection != nil {
+                    VStack(spacing: 8) {
+                        if case .person(let id) = source, let person = library.index.people[id] { notThem(person) }
+                        bar
+                    }
+                    .padding(.bottom, 8)
+                }
             }
             .sheet(isPresented: $isPickingAlbum) {
                 AlbumPicker { album in finish(.addToAlbum(album, ids)) }
@@ -74,7 +80,23 @@ private struct Selecting: ViewModifier {
         .padding(.horizontal, 18)
         .padding(.vertical, 12)
         .glassEffect()
-        .padding(.bottom, 8)
+    }
+
+    /// For photos that the person isn't on.
+    private func notThem(_ person: Person) -> some View {
+        Button("Not \(person.name)…", systemImage: "person.crop.circle.badge.xmark") {
+            library.wrongPhotos = WrongPhotos(
+                person: person, photos: ids.compactMap { library.index.photos[$0] }, isDone: { selection = nil })
+        }
+        .buttonStyle(.plain)
+        .lineLimit(1)
+        .foregroundStyle(Design.accentText)
+        .padding(.horizontal, 18)
+        .padding(.vertical, 12)
+        .contentShape(.capsule)
+        .glassEffect()
+        .padding(.horizontal, 16)
+        .disabled(ids.isEmpty)
     }
 
     private var export: some View {

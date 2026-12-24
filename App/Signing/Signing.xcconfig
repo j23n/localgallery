@@ -1,11 +1,15 @@
 // Without a team, the app is signed for this Mac only, and its devices meet in
 // a folder. With one, it syncs through iCloud. The team comes from
-// App/Signing.xcconfig, which isn't in Git and has one line:
+// Signing.xcconfig in the repository's folder, which isn't in Git. `xcodegen`
+// writes it from J23N_TEAM when it's missing. It has this line:
 //
 //     DEVELOPMENT_TEAM = <your team's ID>
+//
+// App/Signing.xcconfig counts too, if there's one. The other wins.
 
 DEVELOPMENT_TEAM =
 #include? "../Signing.xcconfig"
+#include? "../../Signing.xcconfig"
 
 // `signed` for any team, because only the empty one has a setting here.
 SIGNED_ = unsigned

@@ -3,6 +3,8 @@
 name: LocalGallery
 options:
   bundleIdPrefix: com.j23n.localgallery
+  # Your team from J23N_TEAM, when this clone has none yet.
+  preGenCommand: make --no-print-directory signing-default
   deploymentTarget:
     iOS: "26.0"
     macOS: "26.0"

@@ -6,26 +6,19 @@ A photo library for iPhone, iPad and Mac. It keeps your photos in the app, encry
 
 > **Early.** There's nothing to download yet, and the way the library is stored can still change. Only use copies of your photos.
 
-## Try it
+## Build it
 
-You need a Mac with macOS 26 and Xcode 26 or newer. In this folder:
-
-```sh
-App/tools/run.sh mac
-```
-
-`App/tools/run.sh iphone` and `App/tools/run.sh ipad` run it in a simulator instead. The first build takes a few minutes. Choose *Try sample photos* on the first screen to look around.
-
-[App/README.md](App/README.md) explains how to connect two devices, sync through iCloud and get your files out. It also lists what's missing.
-
-## Open it in Xcode
+You need a Mac with macOS 26, Xcode 26 or newer, and XcodeGen, which `brew install xcodegen` installs. Run this in your clone, the first time and after every change on GitHub:
 
 ```sh
+git pull
 xcodegen
 open LocalGallery.xcodeproj
 ```
 
-If you don't have XcodeGen, run `brew install xcodegen` first.
+Then choose *My Mac* or an iPhone or iPad in Xcode, and run the app. The first build takes a few minutes. Choose *Try sample photos* on the first screen to look around.
+
+To sync through iCloud, the app needs your Apple developer team. [App/README.md](App/README.md) says how to name it once for your Mac. It also explains how to try sync without iCloud and get your files out, and lists what's missing.
 
 ## What's here
 

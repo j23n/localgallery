@@ -15,7 +15,6 @@ TEST_APP_PLATFORMS := mac ios
 IOS_SIMULATOR = $(shell scripts/pick_ios_simulator.sh)
 # One compiler run for the whole target reports the errors of all files.
 TEST_APP_FLAGS := SWIFT_COMPILATION_MODE=wholemodule
-SIGNING_XCCONFIG := App/Signing.xcconfig
 # App/tools/run.sh and screenshots.sh find the app there.
 DERIVED_DATA := $(CURDIR)/App/build/DerivedData
 

@@ -35,7 +35,8 @@ private func place() -> WidgetPlace {
         // As wide as the medium widget of an iPhone.
         let cropped = try #require(WidgetPicture.cropped(data, toFill: CGSize(width: 364, height: 170)))
         let image = try #require(WidgetPicture.image(cropped))
-        #expect(abs(Double(image.width) / Double(image.height) - 364.0 / 170) < 0.05)
+        let shape = Double(image.width) / Double(image.height), widget = 364.0 / 170
+        #expect(abs(shape - widget) < 0.05)
         #expect(Double(image.width * image.height) <= WidgetCrop.mostPixels)
     }
 }

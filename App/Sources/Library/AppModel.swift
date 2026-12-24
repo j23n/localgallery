@@ -132,7 +132,7 @@ final class AppModel {
     }
 
     private func show(_ library: any Library) {
-        phase = .open(LibraryModel(library))
+        phase = .open(LibraryModel(library, addressBook: Libraries.addressBook(for: source)))
         #if os(macOS)
             uploading?.cancel()
             if let syncing { uploading = Task { await UploadActivity().follow(library, syncing) } }

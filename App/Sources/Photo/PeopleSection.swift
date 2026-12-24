@@ -55,7 +55,8 @@ struct CoverButton: View {
     }
 }
 
-/// A field for a name, with the people it may mean below it. Return takes the first of them.
+/// A field for a name, with the people it may mean below it: first those in
+/// the library, then others from the address book. Return takes the first.
 struct PersonField: View {
     @Environment(LibraryModel.self) private var library
     let prompt: String
@@ -77,7 +78,10 @@ struct PersonField: View {
             .autocorrectionDisabled()
             .focused($isTyping)
             .onSubmit(submit)
-            .onAppear { if isOpen, takesKeyboard { isTyping = true } }
+            .onAppear {
+                if isOpen, takesKeyboard { isTyping = true }
+                if isOpen, text.isEmpty { text = Launch.typed }
+            }
             .onChange(of: isTyping) { if isTyping { starts() } }
         ForEach(people) { person in
             Button {
@@ -95,6 +99,15 @@ struct PersonField: View {
             }
             .buttonStyle(.plain)
         }
+        ForEach(contacts) { contact in
+            ContactRow(contact: contact, note: "From Contacts") { choose(Self.new(contact)) }
+        }
+        if library.contacts.access == .notAsked, isOpen || !name.isEmpty {
+            Button("Suggest Names from Contacts…", systemImage: "person.crop.circle.badge.plus") {
+                Task { await library.contacts.ask() }
+            }
+            .buttonStyle(.borderless)
+        }
         if !name.isEmpty, !isKnown {
             Button("New Person “\(name)”", systemImage: "plus") { choose(.new(id: Person.newID(), name: name)) }
                 .buttonStyle(.borderless)
@@ -107,11 +120,26 @@ struct PersonField: View {
         name.isEmpty && !isOpen ? [] : Array(library.people(matching: name, without: without).prefix(4))
     }
 
-    private var isKnown: Bool { people.contains { $0.name.compare(name, options: .caseInsensitive) == .orderedSame } }
+    /// Without a text, they only fill up a short list.
+    private var contacts: [Contact] {
+        let room = name.isEmpty ? (isOpen ? 4 - people.count : 0) : 4
+        return room > 0 ? Array(library.newContacts(matching: name).prefix(room)) : []
+    }
+
+    private var isKnown: Bool {
+        people.contains { $0.isCalled(name) }
+            || contacts.contains { $0.name.compare(name, options: .caseInsensitive) == .orderedSame }
+    }
+
+    private static func new(_ contact: Contact) -> PersonChoice {
+        .new(id: Person.newID(), name: contact.name, contact: contact.link)
+    }
 
     private func submit() {
         guard !name.isEmpty else { return }
-        choose(people.first.map { .known($0.id) } ?? .new(id: Person.newID(), name: name))
+        choose(
+            people.first.map { PersonChoice.known($0.id) } ?? contacts.first.map(Self.new)
+                ?? .new(id: Person.newID(), name: name))
     }
 
     private func choose(_ choice: PersonChoice) {

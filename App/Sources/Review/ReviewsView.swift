@@ -36,7 +36,7 @@ struct ReviewsView: View {
                             Color.clear
                         }
                     }
-                    .frame(width: 290)
+                    .frame(width: 310)
                     Divider()
                     if let id = shown.wrappedValue {
                         ReviewView(id: id, isBesideList: true).id(id)

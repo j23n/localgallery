@@ -170,7 +170,7 @@ struct AlbumPicker: View {
             .inlineTitle()
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
             .alert("New Album", isPresented: $isNaming) {
-                TextField("Name", text: $name)
+                NameField(name: $name)
                 Button("Cancel", role: .cancel) {}
                 Button("Make Album") { make() }.disabled(title.isEmpty)
             }

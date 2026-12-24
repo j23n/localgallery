@@ -21,7 +21,7 @@ The script can do more:
 | --- | --- |
 | `App/tools/run.sh ipad` | Runs the app in an iPad simulator, as another device |
 | `App/tools/run.sh mac Second` | Runs it once more on this Mac, as another device |
-| `App/tools/run.sh reset` | Deletes the test libraries |
+| `App/tools/run.sh reset` | Deletes all of these libraries with every photo in them, after it asked |
 
 1. **Start a library.** On the Mac, choose *Get Started*. Then import some photos, or drag files or a folder into the window.
 2. **Turn on sync.** Choose *Turn On Sync* on the card in *Collections*, or in *LocalGallery > Settings > Sync*. The app shows a recovery code. Confirm that you saved it.

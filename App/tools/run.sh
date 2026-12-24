@@ -5,7 +5,8 @@
 #   run.sh mac Second       once more on this Mac, as a second device
 #   run.sh iphone           in an iPhone simulator, as another device
 #   run.sh ipad             in an iPad simulator, as another device
-#   run.sh reset            deletes these test libraries and what they shared
+#   run.sh reset            deletes these libraries, with every photo in them,
+#                           and what they shared
 #
 # Needs Xcode 26 or newer. More arguments go to the app, such as
 # `run.sh mac main -library sample`.
@@ -83,15 +84,24 @@ reset)
         echo "Quit LocalGallery first, on the Mac and in the simulator." >&2
         exit 1
     fi
-    rm -rf "$store" "$HOME/Library/Application Support/LocalGallery Test"
+    libraries="$HOME/Library/Application Support/LocalGallery Test"
+    if [[ -d "$libraries" ]]; then
+        echo "This deletes these libraries on this Mac, with every photo in them, and those in the simulators:"
+        for library in "$libraries"/*/; do
+            [[ -d "$library" ]] && echo "  $(basename "$library"), $(du -sh "$library" | cut -f1)"
+        done
+        read -r -p "Type delete to go on: " answer || true
+        [[ "${answer:-}" == delete ]] || { echo "Nothing was deleted."; exit 1; }
+    fi
+    rm -rf "$store" "$libraries"
     for kind in iPhone iPad; do
         device="$(pick_simulator "$kind")"
         [[ -n "$device" ]] && xcrun simctl uninstall "$device" "$id" 2>/dev/null || true
     done
-    echo "The test libraries are gone."
+    echo "The libraries are gone."
     ;;
 *)
-    sed -n '2,11p' tools/run.sh | cut -c3-
+    sed -n '2,12p' tools/run.sh | cut -c3-
     exit 2
     ;;
 esac

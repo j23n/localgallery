@@ -9,6 +9,7 @@ build/
 .build/
 
 # The owner's team
+/Signing.xcconfig
 App/Signing.xcconfig
 
 # Python

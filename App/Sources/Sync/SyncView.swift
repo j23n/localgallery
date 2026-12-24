@@ -145,6 +145,10 @@ struct SyncView: View {
         }
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
+        #if os(macOS)
+            // Or the headings show through the window's title.
+            .scrollEdgeEffectStyle(.hard, for: .top)
+        #endif
         .background(Design.background)
         .navigationTitle("Sync and Devices")
         .inlineTitle()

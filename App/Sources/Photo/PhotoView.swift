@@ -93,8 +93,9 @@ struct PhotoView: View {
         .onKeyPress(.rightArrow) { move(1, in: photos) }
         .toolbar {
             if isMarking {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { isMarking = false }.tint(Self.actionTint)
+                // As a confirmation, or with a tint, its text would be dark on black.
+                ToolbarItem(placement: .primaryAction) {
+                    Button { isMarking = false } label: { Text("Done").foregroundStyle(Self.actionTint) }
                 }
             } else if let photo {
                 actions(photo)

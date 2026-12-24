@@ -57,16 +57,19 @@ struct SourceView: View {
                 ToolbarItem { PersonMenu(person: person) }
             }
             if source == .trashed, !photos.isEmpty {
-                ToolbarItem { Button("Erase All", role: .destructive) { isErasing = true } }
+                ToolbarItem {
+                    Button("Erase All", role: .destructive) { isErasing = true }
+                        // On the button, or the iPad asks far away from it.
+                        .confirmationDialog(
+                            "Erase \(Words.photos(photos.count)) from all your devices?", isPresented: $isErasing,
+                            titleVisibility: .visible
+                        ) {
+                            Button("Erase", role: .destructive) { library.send(.erase(photos.map(\.id))) }
+                        } message: {
+                            Text("This can’t be undone.")
+                        }
+                }
             }
-        }
-        .confirmationDialog(
-            "Erase \(Words.photos(photos.count)) from all your devices?", isPresented: $isErasing,
-            titleVisibility: .visible
-        ) {
-            Button("Erase", role: .destructive) { library.send(.erase(photos.map(\.id))) }
-        } message: {
-            Text("This can’t be undone.")
         }
         .selecting($selection, in: source, isEmpty: photos.isEmpty)
         .onChange(of: photos.isEmpty, initial: true) {

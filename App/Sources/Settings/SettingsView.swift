@@ -17,6 +17,7 @@ import SyncKitUI
                     .environment(library)
                 } else {
                     ContentUnavailableView("Start your library first", systemImage: "photo.stack")
+                        .background(Design.background)
                 }
             }
             .frame(width: 520, height: 560)
@@ -161,7 +162,6 @@ extension View {
 private struct SettingsButton: ViewModifier {
     let isShown: Bool
     @Environment(AppModel.self) private var app
-    @State private var showsSettings = false
 
     func body(content: Content) -> some View {
         #if os(iOS)
@@ -171,18 +171,32 @@ private struct SettingsButton: ViewModifier {
                         ToolbarItem {
                             let needsPerson = app.syncing.map { $0.badge > 0 } ?? false
                             Button("Settings", systemImage: needsPerson ? "exclamationmark.icloud" : "gearshape") {
-                                showsSettings = true
+                                app.showsSettings = true
                             }
                         }
                     }
                 }
-                .sheet(isPresented: $showsSettings) {
-                    NavigationStack {
-                        SettingsView().toolbar {
-                            ToolbarItem(placement: .confirmationAction) { Button("Done") { showsSettings = false } }
-                        }
+        #else
+            content
+        #endif
+    }
+}
+
+/// The settings over the library. They're apart from the button, or they would
+/// take on the text color of its screen, and so would the shared sync screens.
+struct SettingsSheet: ViewModifier {
+    @Environment(AppModel.self) private var app
+
+    func body(content: Content) -> some View {
+        #if os(iOS)
+            @Bindable var app = app
+            content.sheet(isPresented: $app.showsSettings) {
+                NavigationStack {
+                    SettingsView().toolbar {
+                        ToolbarItem(placement: .confirmationAction) { Button("Done") { app.showsSettings = false } }
                     }
                 }
+            }
         #else
             content
         #endif

@@ -90,11 +90,12 @@ struct LibraryView: View {
         .modifier(RenameAlert())
         .modifier(QuestionAlert())
         .modifier(FacesQuestion())
+        .modifier(SettingsSheet())
     }
 
     private var collectionsTab: some TabContent<Section> {
         Tab("Collections", systemImage: "rectangle.stack", value: Section.collections) {
-            Screens(followsLinks: true) { CollectionsView() }
+            Screens(followsLinks: true, hasSharedParts: true) { CollectionsView() }
         }
     }
 
@@ -181,25 +182,22 @@ struct Screens<Content: View>: View {
     @Environment(LibraryModel.self) private var library
     /// Whether this section shows what a widget links to.
     var followsLinks = false
+    /// Whether SyncKit's screens are on the first one. They bring their own
+    /// colors: the app's text color would make their buttons hard to read.
+    var hasSharedParts = false
     @ViewBuilder var content: Content
     @State private var path = Launch.route.map { [$0] } ?? []
 
     var body: some View {
         NavigationStack(path: $path) {
-            content.navigationDestination(for: Route.self) { route in
+            Group {
+                if hasSharedParts { content } else { content.foregroundStyle(Design.ink) }
+            }
+            .navigationDestination(for: Route.self) { route in
                 switch route {
-                case .photo(let id, let source): PhotoView(first: id, source: source).id(id)
-                case .album(let id): AlbumView(id: id)
-                case .albums: AlbumsView(folder: nil)
-                case .person(let id): SourceView(source: .person(id))
-                case .people: PeopleView()
-                case .memory(let id): MemoryView(id: id)
-                case .memories: MemoriesView()
-                case .grid(let source): SourceView(source: source)
-                case .reviews: ReviewsView()
-                case .review(let id): ReviewView(id: id)
                 case .settings: SettingsView()
                 case .sync: SyncPage()
+                default: screen(for: route).foregroundStyle(Design.ink)
                 }
             }
         }
@@ -207,6 +205,22 @@ struct Screens<Content: View>: View {
             guard followsLinks, let link else { return }
             path = library.screens(for: link)
             app.link = nil
+        }
+    }
+
+    @ViewBuilder private func screen(for route: Route) -> some View {
+        switch route {
+        case .photo(let id, let source): PhotoView(first: id, source: source).id(id)
+        case .album(let id): AlbumView(id: id)
+        case .albums: AlbumsView(folder: nil)
+        case .person(let id): SourceView(source: .person(id))
+        case .people: PeopleView()
+        case .memory(let id): MemoryView(id: id)
+        case .memories: MemoriesView()
+        case .grid(let source): SourceView(source: source)
+        case .reviews: ReviewsView()
+        case .review(let id): ReviewView(id: id)
+        case .settings, .sync: EmptyView()
         }
     }
 }

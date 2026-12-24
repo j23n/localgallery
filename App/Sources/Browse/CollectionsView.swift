@@ -56,6 +56,7 @@ struct CollectionsView: View {
                 if !library.state.photos.isEmpty { more }
             }
             .buttonStyle(.plain)
+            .foregroundStyle(Design.ink)
             .padding(.vertical, 12)
         }
         .background(Design.background)

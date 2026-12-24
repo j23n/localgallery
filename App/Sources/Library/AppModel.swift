@@ -21,6 +21,9 @@ final class AppModel {
     private(set) var canSync = false
     /// Shows the file picker.
     var isImporting = false
+    #if os(iOS)
+        var showsSettings = false
+    #endif
     /// Opens the import from Apple Photos as soon as there's a library.
     var opensPhotosImport = Launch.importStep != nil
     /// The import into the open library, once its window was open.

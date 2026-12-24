@@ -69,6 +69,9 @@ struct Report: Codable {
         <script>
             const data = /*DATA*/null;
             const $ = id => document.getElementById(id);
+            function count(number, word) {
+                return `${number} ${word}${number === 1 ? "" : "s"}`;
+            }
             function faces(into, list) {
                 into.replaceChildren(...list.map(index => {
                     const image = new Image();
@@ -82,7 +85,7 @@ struct Report: Codable {
                 const way = data.ways[$("way").value], step = Number($("likeness").value), all = way.groups[step];
                 const groups = all.filter(group => group.length > 1), alone = all.filter(group => group.length === 1).flat();
                 $("value").textContent = way.likeness[step].toFixed(2);
-                $("summary").textContent = `${groups.length} groups, ${alone.length} faces alone`;
+                $("summary").textContent = `${count(groups.length, "group")}, ${count(alone.length, "face")} alone`;
                 $("groups").replaceChildren(...groups.map(group => {
                     const box = document.createElement("div"), title = document.createElement("p"), row = document.createElement("div");
                     box.className = "group"; row.className = "faces"; title.textContent = `${group.length} faces`;

@@ -17,6 +17,7 @@ import SyncKitUI
                     .environment(library)
                 } else {
                     ContentUnavailableView("Start your library first", systemImage: "photo.stack")
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .background(Design.background)
                 }
             }

@@ -18,10 +18,10 @@
 #   TEST_APP_FLAGS          more xcodebuild flags for them (-skip-testing:…, -only-testing:…)
 #   IOS_SIMULATOR           the simulator `make test-app` uses (default iPhone 17)
 #   SIGNING_OLD             files that held the owner's signing settings before Signing.xcconfig,
-#                           which `make project` warns about while they exist
+#                           which generating the project warns about while they exist
 #
 # It provides: project, build, build-ios, build-mac, test-app, swift-test, tools, signing,
-# archive, testflight, build-number and update-apple-ci (which also refreshes
+# signing-default (which project.yml's preGenCommand runs), archive, testflight, build-number and update-apple-ci (which also refreshes
 # .apple-ci/build-number.sh and the shared Claude instructions in .apple-ci/claude). The app's Makefile defines test, ci-linux and ci-macos (and its own targets).
 # None of these becomes the default goal: `make` alone runs the app's own first rule.
 
@@ -60,23 +60,23 @@ APPLE_CI_RAW ?= https://raw.githubusercontent.com/j23n/apple-ci/main
 
 # Signing (README.md, "Signing"): the owner's team lives in Signing.xcconfig at the repository's root,
 # which git ignores and every configuration of the app includes, so pulling and regenerating the
-# project keep it. `make signing TEAM=ABCDE12345` writes it; `make project` does when it's missing
-# and J23N_TEAM is set in the environment. Neither runs in an agent's session (CLAUDECODE is set):
-# the file is the owner's.
+# project keep it. `make signing TEAM=ABCDE12345` writes it. `make signing-default` does when it's
+# missing and J23N_TEAM is set in the environment; project.yml's preGenCommand runs that, so a plain
+# `xcodegen` is enough. Neither writes it in an agent's session (CLAUDECODE is set): the file is the
+# owner's.
 SIGNING_XCCONFIG ?= Signing.xcconfig
 SIGNING_OLD ?=
 TEAM ?= $(J23N_TEAM)
 
 .PHONY: project build build-ios build-mac test-app test-app-ios test-app-mac test-app-none swift-test tools \
-	signing build-number update-apple-ci
+	signing signing-default build-number update-apple-ci
 
 # The Xcode project, generated from the spec when the spec (or an input) is newer.
 project: $(XCODEPROJ)/project.pbxproj
 
 $(XCODEPROJ)/project.pbxproj: $(PROJECT_SPEC) $(PROJECT_INPUTS) | $(PROJECT_PREREQUISITES)
 	@command -v $(XCODEGEN) >/dev/null 2>&1 || { echo "XcodeGen is missing: make tools (brew install xcodegen)"; exit 1; }
-	@[ -f $(SIGNING_XCCONFIG) ] || [ -z "$(J23N_TEAM)" ] || [ -n "$$CLAUDECODE" ] || $(MAKE) --no-print-directory signing TEAM='$(J23N_TEAM)'
-	@for old in $(SIGNING_OLD); do [ ! -f "$$old" ] || echo "warning: $$old is no longer read: move its settings to $(SIGNING_XCCONFIG)"; done
+	@$(MAKE) --no-print-directory signing-default
 	USER="$${USER:-$$(id -un)}" $(XCODEGEN) generate --spec $(PROJECT_SPEC) --quiet
 	@touch $@
 
@@ -127,6 +127,12 @@ signing:
 	@grep -v '^DEVELOPMENT_TEAM[[:space:]]*=' $(SIGNING_XCCONFIG) > $(SIGNING_XCCONFIG).tmp; \
 		echo 'DEVELOPMENT_TEAM = $(TEAM)' >> $(SIGNING_XCCONFIG).tmp; mv $(SIGNING_XCCONFIG).tmp $(SIGNING_XCCONFIG)
 	@echo "$(SIGNING_XCCONFIG): DEVELOPMENT_TEAM = $(TEAM)"
+
+# Before the project is generated: the team from J23N_TEAM when Signing.xcconfig is missing. Without
+# J23N_TEAM it changes nothing and still succeeds, since a failing preGenCommand would stop XcodeGen.
+signing-default:
+	@[ -f $(SIGNING_XCCONFIG) ] || [ -z "$(J23N_TEAM)" ] || [ -n "$$CLAUDECODE" ] || $(MAKE) --no-print-directory signing TEAM='$(J23N_TEAM)'
+	@for old in $(SIGNING_OLD); do [ ! -f "$$old" ] || echo "warning: $$old is no longer read: move its settings to $(SIGNING_XCCONFIG)"; done
 
 # TestFlight (README.md, "TestFlight"): `make archive` archives the app for each platform in
 # PLATFORMS, signed with the owner's team, and `make testflight` exports each archive and uploads it

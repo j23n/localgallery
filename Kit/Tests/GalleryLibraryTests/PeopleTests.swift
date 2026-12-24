@@ -113,6 +113,33 @@ import Testing
         #expect(await mac.state().people.first?.cover == nil)
     }
 
+    @Test func aPersonIsLinkedToAContact() async throws {
+        let (world, mac, phone, id) = try await two(), ada = Person.newID(), addie = Person.newID()
+        let link = ContactLink(id: "ABC:ABPerson", name: "Ada \"Addie\" Lindqvist")
+        try await mac.perform(.addPerson([id], .new(id: ada, name: "Ada", contact: link)))
+        try await world.settle(mac, phone)
+        #expect(await phone.state().people.first?.contact == link)
+        // The link outlives a new name, and goes along when she becomes part of someone without one.
+        try await phone.perform(.renamePerson(ada, "Ada L."))
+        try await phone.perform(.addPerson([id], .new(id: addie, name: "Addie")))
+        try await phone.perform(.mergePeople(into: addie, from: ada))
+        try await world.settle(phone, mac)
+        #expect(await mac.state().people == [Person(id: addie, name: "Addie", contact: link)])
+        try await mac.perform(.setPersonContact(addie, nil))
+        #expect(await mac.state().people.first?.contact == nil)
+        await #expect(throws: LibraryError.notFound) { try await mac.perform(.setPersonContact("person:nobody", link)) }
+    }
+
+    @Test func aMergeKeepsTheContactThatIsThere() async throws {
+        let (_, mac, id) = try await one(), ada = Person.newID(), lena = Person.newID()
+        let first = ContactLink(id: "1", name: "Ada Lindqvist"), second = ContactLink(id: "2", name: "Lena Berg")
+        try await mac.perform(.addPerson([id], .new(id: ada, name: "Ada", contact: first)))
+        try await mac.perform(.addPerson([id], .new(id: lena, name: "Lena")))
+        try await mac.perform(.setPersonContact(lena, second))
+        try await mac.perform(.mergePeople(into: lena, from: ada))
+        #expect(await mac.state().people.map(\.contact) == [second])
+    }
+
     @Test func twoDevicesMarkOneFace() async throws {
         let (world, mac, phone, id) = try await two(), ada = Person.newID()
         try await mac.perform(.addPerson([id], .new(id: ada, name: "Ada")))

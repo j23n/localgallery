@@ -8,7 +8,7 @@ import PackageDescription
 let synckit: Package.Dependency = if let path = ProcessInfo.processInfo.environment["SYNCKIT_PATH"] {
     .package(name: "synckit", path: path)
 } else {
-    .package(url: "https://github.com/j23n/synckit.git", revision: "04494dac7281b1d5b22905a7eb9eae231235ac95")
+    .package(url: "https://github.com/j23n/synckit.git", revision: "a2805801f7d4e8b91406e2389040cc407607207f")
 }
 
 let package = Package(

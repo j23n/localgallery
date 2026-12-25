@@ -14,6 +14,8 @@ import Foundation
 /// - `-today 2027-10-10`: the memories of that day.
 /// - `-edit YES`: the photo's editor.
 /// - `-details YES`: the photo's details.
+/// - `-add tag`: the question for a new tag in the details, or `person` for
+///   someone who's on the photo.
 /// - `-faces YES`: the faces on the photo, to name them.
 /// - `-who YES`: the first faces without a name, to say who it is.
 /// - `-type lu`: a text in the field of such a question.
@@ -64,6 +66,8 @@ enum Launch {
 
     static var edits: Bool { isOn("edit") }
     static var showsDetails: Bool { isOn("details") }
+    static var addsTag: Bool { text("add") == "tag" }
+    static var addsPerson: Bool { text("add") == "person" }
     static var marksFaces: Bool { isOn("faces") }
     static var asksWho: Bool { isOn("who") }
     static var typed: String { text("type") ?? "" }

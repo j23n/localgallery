@@ -30,6 +30,7 @@ screens=(
     "review-people|-library sample -open review-jonas"
     "sync|-library sample -open sync"
     "details|-library sample -open photo:lake -details YES"
+    "details-tag|-library sample -open photo:lake -details YES -add tag"
     "people|-library sample -show people"
     "places|-library sample -open places"
     "place|-library sample -open place:DE"

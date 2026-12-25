@@ -28,7 +28,7 @@ struct FaceMarking: View {
             }
             .overlay { GeometryReader { space in boxes(in: space.size) } }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .overlay(alignment: .bottom) { hint.takesBottomRoom() }
+            .overlay(alignment: .bottom) { hint }
             .onChange(of: photo.shownEdit) { new = nil }
     }
 

@@ -49,10 +49,13 @@ struct FloatingBars: ViewModifier {
         content
             .overlay(alignment: .bottom) {
                 VStack(spacing: 8) {
-                    ExportBanner()
-                    if !activities.list.isEmpty {
-                        ActivityBar(activities: activities, open: open)
-                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                    // An iPhone's tabs are under a photo too, which shows alone.
+                    if !app.isOnBlack {
+                        ExportBanner()
+                        if !activities.list.isEmpty {
+                            ActivityBar(activities: activities, open: open)
+                                .transition(.move(edge: .bottom).combined(with: .opacity))
+                        }
                     }
                 }
                 .padding(.horizontal, 16)

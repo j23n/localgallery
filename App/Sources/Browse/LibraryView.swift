@@ -22,6 +22,9 @@ enum Route: Hashable {
     case review(String)
     case settings
     case sync
+
+    /// Whether it's a photo by itself, with nothing floating over it.
+    var isPhoto: Bool { if case .photo = self { true } else { false } }
 }
 
 /// The library's sections: a tab bar on iPhone, a sidebar with all albums on
@@ -88,8 +91,7 @@ struct LibraryView: View {
                 .navigationSplitViewColumnWidth(min: 180, ideal: 240, max: 400)
         } detail: {
             let section = section ?? .collections
-            // In the middle of this column, not of the window.
-            screens(of: section).id(section).modifier(FloatingBars())
+            screens(of: section).id(section)
         }
         #if os(iOS)
             // An upright iPad has no room for the sidebar next to a screen.
@@ -147,6 +149,17 @@ final class ScreenPath {
     func open(_ route: Route) { routes.append(route) }
 }
 
+/// The floating bars where there's a sidebar: in the middle of a screen, not of
+/// the window. They're on each screen, because next to a sidebar, one that's
+/// opened covers what's on the stack. On an iPhone they're over the tabs.
+private struct SidebarBars: ViewModifier {
+    var isShown = true
+
+    func body(content: Content) -> some View {
+        if LibraryView.hasSidebar, isShown { content.modifier(FloatingBars()) } else { content }
+    }
+}
+
 /// A section's own stack of screens.
 struct Screens<Content: View>: View {
     @Environment(AppModel.self) private var app
@@ -164,6 +177,7 @@ struct Screens<Content: View>: View {
             Group {
                 if hasSharedParts { content } else { content.foregroundStyle(Design.ink) }
             }
+            .modifier(SidebarBars())
             .environment(path)
             .navigationDestination(for: Route.self) { route in
                 Group {
@@ -174,6 +188,7 @@ struct Screens<Content: View>: View {
                     }
                 }
                 // On each screen: next to a sidebar, they don't get it from the stack.
+                .modifier(SidebarBars(isShown: !route.isPhoto))
                 .environment(path)
             }
         }

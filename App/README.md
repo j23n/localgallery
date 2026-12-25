@@ -89,7 +89,7 @@ An app from Xcode uses the container's development environment. Apps from TestFl
 
 ## What the app works on
 
-While photos come in, or the app looks for faces and tags on photos that were here before, a bar floats low over the photos. It says how far that is, for several things as one percentage. Click it for a line about each: on the Mac in the import window, on an iPhone or iPad in a sheet. Photos that come in are looked at one by one with the import, so faces and tags have no number of their own then. The bar leaves out photos whose pictures aren't on this device yet, and goes away while the device is hot or saves power. The settings show how many photos are still left.
+While photos come in, or the app looks for faces and tags on photos that were here before, a bar floats low over the photos. It says how far that is, for several things as one percentage. Click it for a line about each: on the Mac in the import window, on an iPhone or iPad in a sheet. Photos that come in are looked at one by one with the import, so faces and tags have no number of their own then. The bar leaves out photos whose pictures aren't on this device yet, and goes away while the device is hot or saves power. A photo that's open shows without it. The settings show how many photos are still left.
 
 `App/tools/run.sh mac main -library sample-looking` shows the bar with made-up numbers.
 

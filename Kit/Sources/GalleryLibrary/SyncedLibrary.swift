@@ -427,6 +427,14 @@ public actor SyncedLibrary: Library {
         await publish()
     }
 
+    /// Forgets what is only about sync, after the person turned it off.
+    func leaveSync() async {
+        letGo()
+        (syncFailure, transferFailures) = (nil, TransferFailures())
+        await noteUploads()
+        await showPhase()
+    }
+
     /// Goes on after `CloudDataCleared` or `CloudAccountChanged`.
     func startAgain() async throws {
         guard let store = configuration.store as? any CloudStore else { return }

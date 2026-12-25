@@ -64,7 +64,7 @@ extension SyncedLibrary {
     private var margin: Int64 { configuration.reserve / 5 }
 
     /// Fetches what only the store has, before this device leaves the library
-    /// there. It all stays here until ``letGo()``.
+    /// there. It all stays here until ``letGo()``, or when this fails.
     func fetchEverything() async throws {
         let missing = try await engine.blobsElsewhere(), bytes = missing.reduce(Int64(0)) { $0 + Int64($1.size) }
         if let free = configuration.freeSpace(configuration.folder), free < bytes {
@@ -72,12 +72,20 @@ extension SyncedLibrary {
             throw LibraryError.failed("Originals that are only in iCloud have to come to this device first. They need \(needed), and \(room) are free. Make room, and try again.")
         }
         holdsEverything = true
-        for blob in missing {
-            // One that can't be read here isn't lost: another device may bring it.
-            do { try await engine.download(blob) } catch is SyncError {}
+        let result: Result<Void, any Error>
+        do {
+            for blob in missing {
+                // One that can't be read here isn't lost: another device may bring it.
+                do { try await engine.download(blob) } catch is SyncError {}
+            }
+            result = .success(())
+        } catch {
+            letGo()
+            result = .failure(error)
         }
         for photo in catalog.photos.keys { lookForFiles(of: photo) }
         await publish()
+        try result.get()
     }
 
     func letGo() { holdsEverything = false }

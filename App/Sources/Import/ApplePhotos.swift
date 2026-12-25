@@ -74,7 +74,18 @@ struct ApplePhotos: OutsideLibrary {
             place: place, caption: details.caption, tags: details.tags, isFavorite: asset.isFavorite,
             isHidden: asset.isHidden, burst: asset.burstIdentifier,
             isPick: asset.burstIdentifier == nil || asset.representsBurst || !asset.burstSelectionTypes.isEmpty,
-            edited: asset.hasAdjustments ? asset.adjustmentTimestamp : nil, files: files)
+            edited: asset.hasAdjustments ? edited(asset) : nil, files: files)
+    }
+
+    /// When the photo was edited last. Xcode 26 doesn't know that date. The last
+    /// change of any kind stands for it then: the import reads the edit once
+    /// more after each, and finds that it's the same.
+    private static func edited(_ asset: PHAsset) -> Date? {
+        #if compiler(>=6.4)
+            asset.adjustmentTimestamp
+        #else
+            asset.modificationDate
+        #endif
     }
 
     /// What only newer systems give out.

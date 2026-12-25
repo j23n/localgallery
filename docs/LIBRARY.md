@@ -56,4 +56,4 @@ Most changes go together: tags, faces, album photos and different fields all mer
 | A photo or an album deleted on one device and changed on another | It's back | Whether to keep it |
 | A photo erased on one device and restored on another | It's back | Whether to keep it |
 
-The shared sync screens can list what came back after a deletion. This app leaves that to *To Review*, because there one answer counts for all devices.
+The shared sync screens can list what came back after a deletion. This app leaves that to *To Review*, where it asks about everything else too.

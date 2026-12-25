@@ -94,7 +94,7 @@ struct SourceView: View {
         case .memory(let id): library.memories[id]?.title ?? "Memory"
         case .place(let id): library.places.found[id]?.name ?? "Place"
         case .spot(let spot): Words.place(spot.place)
-        case .search(let text): text
+        case .search: "Search"
         }
     }
 
@@ -105,39 +105,6 @@ struct SourceView: View {
         case .trashed: ("Nothing was deleted", "trash")
         default: ("No photos", "photo")
         }
-    }
-}
-
-struct SearchView: View {
-    #if os(iOS)
-        // By itself, iOS 27 shows no field in the search tab.
-        private static let fieldPlacement = SearchFieldPlacement.navigationBarDrawer(displayMode: .always)
-    #else
-        private static let fieldPlacement = SearchFieldPlacement.automatic
-    #endif
-
-    @Environment(LibraryModel.self) private var library
-    @State private var text = Launch.search
-    @State private var selection: Set<EntityID>?
-
-    var body: some View {
-        let query = text.trimmingCharacters(in: .whitespaces)
-        let photos = query.isEmpty ? [] : library.photos(in: .search(query))
-        PhotoGrid(
-            blocks: [GridBlock(id: "found", title: nil, photos: photos)], source: .search(query), selection: $selection
-        ) {}
-        .overlay {
-            if query.isEmpty {
-                ContentUnavailableView(
-                    "Search your photos", systemImage: "magnifyingglass",
-                    description: Text("By name, caption, tag, person or place"))
-            } else if photos.isEmpty {
-                ContentUnavailableView.search(text: query)
-            }
-        }
-        .navigationTitle("Search")
-        .searchable(text: $text, placement: Self.fieldPlacement, prompt: "Files, people, places, tags")
-        .selecting($selection, in: .search(query), isEmpty: photos.isEmpty)
     }
 }
 

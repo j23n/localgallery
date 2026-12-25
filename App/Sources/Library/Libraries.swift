@@ -77,6 +77,17 @@ enum Libraries {
         return nil
     }
 
+    /// Where new photos are copied from. A Mac takes no photos, and has the
+    /// import instead.
+    static func newPhotos(for library: any Library) -> (any WatchedOutsideLibrary)? {
+        #if os(iOS)
+            if library is SampleLibrary { return SampleNewPhotos() }
+            return ApplePhotos()
+        #else
+            return nil
+        #endif
+    }
+
     /// Where names are suggested from. The samples have made-up contacts.
     static func addressBook(for source: LibrarySource) -> any AddressBook {
         if case .sample = source { SampleAddressBook() } else { SystemAddressBook() }
@@ -86,8 +97,23 @@ enum Libraries {
     /// in a build without a team the sample photos too.
     static func widgets(for source: LibrarySource) -> WidgetPlace? {
         guard profile == "main" else { return nil }
-        if case .sample = source, !WidgetPlace.isTest { return nil }
+        if case .sample = source, !ExtensionPlace.isTest { return nil }
         return .current
+    }
+
+    /// Shows photos in the Files app of an iPhone or iPad: those of the main
+    /// library, or in a build without a team the sample photos too. A Mac has
+    /// other ways to get a photo into an app.
+    static func files(for source: LibrarySource, _ library: any Library, _ defaults: UserDefaults) -> PhotosInFiles? {
+        #if os(iOS)
+            guard profile == "main" else { return nil }
+            if case .sample = source, !ExtensionPlace.isTest { return nil }
+            return ExtensionPlace.named("Files").map {
+                PhotosInFiles(library, in: $0, files: SystemFilesApp(), defaults: defaults)
+            }
+        #else
+            return nil
+        #endif
     }
 
     /// Whether the devices meet in iCloud.

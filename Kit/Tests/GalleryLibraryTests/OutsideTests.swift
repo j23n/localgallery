@@ -455,6 +455,63 @@ extension SyncedLibrary {
         #expect(check.damaged == ["IMG_1.HEIC"] && check.good == 1 && !check.isComplete)
     }
 
+    @Test func saysWhichPhotosFailed() async throws {
+        outside.put("1", [.original: "not a picture"])
+        outside.put("2", [.original: "photo two"])
+        outside.put("3", [.original: "photo three", .edited: "broken", .recipe: "warm"]) { $0.edited = Date(timeIntervalSince1970: 1_790_500_000) }
+        #expect(try await mac.bring(outside).failedPhotos == ["1/L0/001", "3/L0/001"])
+    }
+
+    @Test func aPhotoIsBackedUpOnceAllOfItIsInTheStore() async throws {
+        outside.put("1", [.original: "photo one", .live: "live one", .edited: "photo one, warm", .editedLive: "live one, warm", .recipe: "warm"]) {
+            $0.edited = Date(timeIntervalSince1970: 1_790_500_000)
+        }
+        outside.put("2", [.original: "photo two"])
+        outside.put("3", [.original: "photo three", .edited: "broken", .recipe: "warm"]) { $0.edited = Date(timeIntervalSince1970: 1_790_500_000) }
+        outside.put("4", [.original: "photo four"])
+        try await mac.bring(outside)
+        func backedUp(comparing: Bool = true) async throws -> Set<String> {
+            Set(try await mac.backedUp(from: outside.contents, comparing: comparing ? outside : nil).map { String($0.prefix(1)) })
+        }
+        #expect(try await backedUp(comparing: false).isEmpty)
+        try await mac.sync()
+        #expect(try await backedUp(comparing: false) == ["1", "2", "4"])
+        #expect(try await backedUp() == ["1", "2", "4"])
+
+        // One changed there since, one is deleted here, and one has another
+        // original now.
+        outside.change("1") { $0.caption = "New" }
+        try await mac.perform(.trash([try await mac.photo("IMG_2.HEIC").id]))
+        outside.put("4", [.original: "photo four, finished"])
+        try await mac.sync()
+        #expect(try await backedUp(comparing: false) == ["4"])
+        #expect(try await backedUp().isEmpty)
+        outside.put("4", [.original: "photo four"])
+        #expect(try await backedUp() == ["4"])
+        // Its original may be only in the store.
+        try await mac.setKeepsOriginals(false)
+        #expect(try await mac.freeUpSpace() > 0)
+        #expect(try await backedUp() == ["4"])
+    }
+
+    /// The person's own edit stays on top, and the other app's doesn't come.
+    @Test func aPhotoWithAnotherEditThereIsNotBackedUp() async throws {
+        outside.put("1", [.original: "photo one"])
+        try await mac.bring(outside)
+        try await mac.perform(.saveEdit(try await mac.photo("IMG_1.HEIC").id, EditSteps(mono: .init()), base: nil))
+        outside.put("1", [.original: "photo one", .edited: "photo one, warm", .recipe: "warm"]) { $0.edited = Date(timeIntervalSince1970: 1_790_500_000) }
+        try await mac.bring(outside)
+        try await mac.sync()
+        #expect(try await mac.backedUp(from: outside.contents, comparing: outside).isEmpty)
+    }
+
+    @Test func nothingIsBackedUpWithoutSync() async throws {
+        let alone = try await world.open("Phone")
+        outside.put("1", [.original: "photo one"])
+        try await alone.bring(outside)
+        #expect(try await alone.backedUp(from: outside.contents, comparing: nil).isEmpty)
+    }
+
     @Test func noFilesStayBehind() async throws {
         outside.put("1", [.original: "photo one"])
         try await mac.bring(outside)

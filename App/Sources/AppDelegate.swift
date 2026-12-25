@@ -42,7 +42,8 @@
         private func syncBriefly() async {
             let (end, continuation) = AsyncStream.makeStream(of: Never.self)
             Task {
-                await LocalGalleryApp.model.sync()
+                // What the push is about goes before new photos from here.
+                await LocalGalleryApp.model.sync(copies: false)
                 continuation.finish()
             }
             Task {

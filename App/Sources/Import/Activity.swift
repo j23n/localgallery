@@ -43,7 +43,8 @@ struct Activities: Equatable {
     }
 
     @MainActor init(_ app: AppModel, _ library: LibraryModel) {
-        let photos = app.photosImport.flatMap { $0.isCopying ? $0.progress : nil }
+        // The Mac has the one, an iPhone or iPad the other.
+        let photos = app.photosImport.flatMap { $0.isCopying ? $0.progress : nil } ?? app.newPhotos?.progress
         self.init(
             files: library.importing, applePhotos: photos, tagging: library.state.tagging,
             faces: library.state.faceFinding)

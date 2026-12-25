@@ -30,6 +30,7 @@ screens=(
     "review-people|-library sample -open review-jonas"
     "sync|-library sample -open sync"
     "details|-library sample -open photo:lake -details YES"
+    "details-tag|-library sample -open photo:lake -details YES -add tag"
     "people|-library sample -show people"
     "places|-library sample -open places"
     "place|-library sample -open place:DE"
@@ -51,6 +52,9 @@ screens=(
     "working-all|-library sample-looking -show photos -activity YES"
     "sync-notices|-library sample-notices -open sync"
     "settings|-library sample -open settings"
+    "new-photos|-library sample -open settings -newPhotos YES"
+    "new-photos-card|-library sample -newPhotos YES"
+    "files|-library sample -open settings -inFiles YES"
     "settings-end|-library sample -open settings -end YES"
 )
 

@@ -1,5 +1,6 @@
 import Foundation
 import GalleryModel
+import GallerySealed
 import GalleryWidgets
 import Testing
 
@@ -19,7 +20,7 @@ private func ids(_ plan: WidgetPlan, _ choice: String) -> Set<String> { Set((pla
 /// A store in a folder of its own, which goes away with it.
 private final class Place {
     let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-    let key = WidgetStore.newKey()
+    let key = SealedKey.new()
     var store: WidgetStore { WidgetStore(folder: folder, key: key) }
     var files: Set<String> { Set((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []) }
 
@@ -146,7 +147,7 @@ private final class Place {
         #expect(data.range(of: Data("photo:a".utf8)) == nil)
         #expect(data.range(of: Data("wedding".utf8)) == nil)
     }
-    #expect(WidgetStore(folder: place.folder, key: WidgetStore.newKey()).content() == nil)
+    #expect(WidgetStore(folder: place.folder, key: SealedKey.new()).content() == nil)
 }
 
 @Test func picturesThatNoWidgetNeedsAreDeleted() async throws {
@@ -158,7 +159,7 @@ private final class Place {
     #expect(place.files.count == 2)
     try await place.write(plan(state, []))
     #expect(place.files == ["content"])
-    try WidgetStore.clear(place.folder)
+    try SealedFolder.clear(place.folder)
     #expect(place.files.isEmpty)
 }
 
@@ -209,7 +210,7 @@ private final class Place {
 
 @Test func theKeyInAFileStays() throws {
     let place = Place()
-    let key = WidgetKey.file(place.folder.appendingPathComponent("Keys/key"))
+    let key = SealedKey.file(place.folder.appendingPathComponent("Keys/key"))
     #expect(try key.read() == nil)
     let made = try key.readOrMake()
     #expect(made.count == 32)

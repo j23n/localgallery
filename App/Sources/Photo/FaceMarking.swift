@@ -177,7 +177,7 @@ private struct FaceSheet: View {
 }
 
 /// A popover, or a sheet on an iPhone, that asks for a name.
-private struct NamingSheet<More: View>: View {
+struct NamingSheet<More: View>: View {
     let title: String
     var without: [EntityID] = []
     let pick: (PersonChoice) -> Void
@@ -199,6 +199,8 @@ private struct NamingSheet<More: View>: View {
         .frame(minWidth: 260, idealWidth: 280, minHeight: 260, idealHeight: 320)
         .foregroundStyle(Design.ink)
         .background(Design.background)
+        // Or a sheet is white in the corners beside the keyboard.
+        .presentationBackground(Design.background)
         .presentationDetents([.medium, .large])
     }
 }

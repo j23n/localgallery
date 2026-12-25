@@ -51,6 +51,20 @@ enum Words {
         return taken.date.formatted(style)
     }
 
+    /// Such as "Sunday, October 11, 2026", where the photo was taken.
+    static func weekday(_ taken: CaptureDate) -> String {
+        var style = Date.FormatStyle(date: .complete, time: .omitted)
+        style.timeZone = taken.timeZone
+        return taken.date.formatted(style)
+    }
+
+    /// The time on the clock where the photo was taken.
+    static func time(_ taken: CaptureDate) -> String {
+        var style = Date.FormatStyle(date: .omitted, time: .shortened)
+        style.timeZone = taken.timeZone
+        return taken.date.formatted(style)
+    }
+
     static func day(_ taken: CaptureDate) -> String {
         var style = Date.FormatStyle(date: .long, time: .omitted)
         style.timeZone = taken.timeZone
@@ -58,12 +72,20 @@ enum Words {
     }
 
     static func when(_ date: Date) -> String {
-        Date.now.timeIntervalSince(date) < 6 * 86_400
+        isRecent(date)
             ? date.formatted(.dateTime.weekday(.wide).hour().minute())
             : date.formatted(.dateTime.month().day().year().hour().minute())
     }
 
     static func author(_ author: Author) -> String { "\(author.device), \(when(author.date))" }
+
+    /// Without the time once it's some days ago, for a narrow column.
+    static func shortAuthor(_ author: Author) -> String {
+        isRecent(author.date)
+            ? self.author(author) : "\(author.device), \(author.date.formatted(.dateTime.month().day().year()))"
+    }
+
+    private static func isRecent(_ date: Date) -> Bool { Date.now.timeIntervalSince(date) < 6 * 86_400 }
 
     /// The nearest town, or the coordinates where there's none.
     static func place(_ place: Place) -> String { PlaceNames.shared.name(of: place) ?? coordinates(place) }
@@ -71,6 +93,15 @@ enum Words {
     static func coordinates(_ place: Place) -> String {
         let style = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(4))
         return "\(place.latitude.formatted(style)), \(place.longitude.formatted(style))"
+    }
+
+    /// Such as "Nature › Lake".
+    static func tag(_ tag: String) -> String { tag.replacing("/", with: " › ") }
+
+    /// Such as "4032 × 3024, 4.2 MB".
+    static func size(_ photo: Photo) -> String {
+        let pixels = photo.width > 0 ? "\(photo.width) × \(photo.height)" : nil
+        return [pixels, bytes(photo.originalBytes)].compactMap(\.self).joined(separator: ", ")
     }
 
     /// Such as "Crop, light, color".

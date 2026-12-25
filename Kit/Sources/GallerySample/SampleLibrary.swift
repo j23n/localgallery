@@ -189,6 +189,10 @@ public actor SampleLibrary: Library {
         Set(contents.photos.map(\.id)).intersection(outside.keys)
     }
 
+    public func backedUp(from contents: OutsideContents, comparing outside: (any OutsideLibrary)?) -> Set<OutsidePhoto.ID> {
+        imported(from: contents)
+    }
+
     func take(_ photo: OutsidePhoto, _ data: Data) {
         let id = "photo:\(UUID().uuidString)"
         outside[photo.id] = id

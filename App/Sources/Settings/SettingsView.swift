@@ -79,6 +79,8 @@ struct SettingsView: View {
             } footer: {
                 Text(Self.exportNote)
             }
+            if let newPhotos = app.newPhotos { NewPhotosSection(model: newPhotos) }
+            if let files = app.files { FilesSection(model: files) }
             TaggingSection()
             if library.state.faceFinding.isPossible { FacesSection() }
             ContactsSection()

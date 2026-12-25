@@ -50,8 +50,8 @@ struct CollectionsView: View {
                     }
                 }
                 if !library.state.photos.isEmpty || !library.state.albums.isEmpty {
-                    // The way to new albums and to folders in a wide window.
-                    row("Albums", link: .albums) {
+                    // The sidebar has all albums, where there's one.
+                    row("Albums", link: LibraryView.hasSidebar ? nil : .albums) {
                         if albums.isEmpty {
                             Button("New Album…", systemImage: "plus") { library.making = .init() }
                                 .buttonStyle(SecondButtonStyle())

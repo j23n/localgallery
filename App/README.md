@@ -106,9 +106,10 @@ With a team, the app and its widgets share the app group `group.com.j23n.localga
 
 ## Albums and folders
 
-An album holds photos, and a folder holds albums and other folders. On the Mac and iPad, the sidebar shows them as a tree:
+An album holds photos, and a folder holds albums and other folders. The sidebar shows them as a tree on the Mac and iPad, and the *Albums* tab on an iPhone:
 
-- **Move:** drag an album or a folder between two others, or onto a folder to put it inside. Hold it over a closed folder, and the folder opens. *Move To* in the menu does the same, also on an iPhone.
+- **Look at a folder:** choose it, and you see the photos of all albums in it, also of those in folders inside. The newest are first, and each photo is there once. The arrow next to a folder opens it in the tree.
+- **Move:** on the Mac and iPad, drag an album or a folder between two others, or onto a folder to put it inside. Hold it over a closed folder, and the folder opens. *Move To* in the menu does the same, also on an iPhone.
 - **Rename:** choose *Rename* in the menu. Right-click for it on the Mac, or hold the album on an iPhone or iPad.
 - **Remove a folder:** choose *Remove Folder, Keep Albums*, and what's in it moves to where the folder was. *Delete Folder and Albums* deletes the albums too. The photos stay in the library either way.
 

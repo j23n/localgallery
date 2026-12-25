@@ -76,7 +76,8 @@ struct LibraryView: View {
         .modifier(SettingsSheet())
     }
 
-    private static var hasSidebar: Bool {
+    /// Whether the albums and folders are in a sidebar.
+    static var hasSidebar: Bool {
         #if os(macOS)
             true
         #else
@@ -105,7 +106,7 @@ struct LibraryView: View {
     private var tabs: some View {
         TabView(
             selection: Binding {
-                section ?? .collections
+                if case .album = section { .albums } else { section ?? .collections }
             } set: {
                 section = $0
             }
@@ -123,7 +124,7 @@ struct LibraryView: View {
 
     @ViewBuilder private func screens(of section: Section) -> some View {
         switch section {
-        case .albums: Screens { AlbumsView(folder: nil) }
+        case .albums: Screens { AlbumsView() }
         case .collections: Screens(followsLinks: true, hasSharedParts: true) { CollectionsView() }
         case .photos: Screens { PhotosView() }
         case .search: Screens { SearchView() }
@@ -187,7 +188,7 @@ struct Screens<Content: View>: View {
         switch route {
         case .photo(let id, let source): PhotoView(first: id, source: source).id(id)
         case .album(let id): AlbumView(id: id)
-        case .albums: AlbumsView(folder: nil)
+        case .albums: AlbumsView()
         case .person(let id): SourceView(source: .person(id))
         case .people: PeopleView()
         case .memory(let id): MemoryView(id: id)

@@ -4,7 +4,8 @@ import SyncKitUI
 import UniformTypeIdentifiers
 
 /// The sections in the sidebar on iPad and Mac, and all albums and folders as a
-/// tree. They can be dragged into each other and between their neighbors.
+/// tree. They can be dragged into each other and between their neighbors. A
+/// folder shows the photos of everything in it, so the tree is only here.
 struct Sidebar: View {
     @Environment(LibraryModel.self) private var library
     @Binding var section: LibraryView.Section?
@@ -75,10 +76,10 @@ struct Sidebar: View {
     }
 
     /// What shows of the tree: a closed folder hides what's in it.
-    private var rows: [SidebarRow] {
-        func rows(_ nodes: [AlbumNode], depth: Int) -> [SidebarRow] {
+    private var rows: [AlbumTreeRow] {
+        func rows(_ nodes: [AlbumNode], depth: Int) -> [AlbumTreeRow] {
             nodes.flatMap { node in
-                [SidebarRow(album: node.album, depth: depth, isEmpty: node.children.isEmpty)]
+                [AlbumTreeRow(node: node, depth: depth)]
                     + (open.contains(node.id) ? rows(node.children, depth: depth + 1) : [])
             }
         }
@@ -101,7 +102,7 @@ struct Sidebar: View {
     }
 }
 
-/// The folders in the sidebar that show what's in them, on this device.
+/// The folders in the tree that show what's in them, on this device.
 struct OpenFolders: RawRepresentable, Equatable {
     static let key = "openFolders"
     private var ids: Set<EntityID>
@@ -118,17 +119,9 @@ struct OpenFolders: RawRepresentable, Equatable {
     }
 }
 
-private struct SidebarRow: Identifiable {
-    let album: Album
-    let depth: Int
-    let isEmpty: Bool
-
-    var id: EntityID { album.id }
-}
-
 private struct SidebarAlbum: View {
     @Environment(LibraryModel.self) private var library
-    let row: SidebarRow
+    let row: AlbumTreeRow
     @Binding var open: OpenFolders
     let drag: AlbumDrag
     let select: () -> Void
@@ -148,16 +141,7 @@ private struct SidebarAlbum: View {
                     // A row that can be dragged takes the click from the list.
                     .simultaneousGesture(TapGesture().onEnded(select))
                 #endif
-            if isFolder, !row.isEmpty {
-                Button(isOpen ? "Close Folder" : "Open Folder", systemImage: "chevron.right") {
-                    withAnimation { open.set(album.id, !isOpen) }
-                }
-                .labelStyle(.iconOnly)
-                .buttonStyle(.plain)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
-                .rotationEffect(.degrees(isOpen ? 90 : 0))
-            }
+            if !row.isEmpty { FolderArrow(id: album.id, open: $open) }
         }
         .padding(.leading, indent)
         .badge(isFolder ? 0 : library.photos(in: .album(album.id)).count)
@@ -184,10 +168,6 @@ private struct SidebarAlbum: View {
                 move: move)
         )
         .contextMenu {
-            if isFolder {
-                NewAlbumButtons(folder: album.id) { open.set(album.id, true) }
-                Divider()
-            }
             AlbumActions(album: album)
         }
         // A folder opens when something is held over it.

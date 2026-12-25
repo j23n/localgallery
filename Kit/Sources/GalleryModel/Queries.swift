@@ -40,7 +40,7 @@ extension Array where Element == Photo {
 extension LibraryState {
     /// The albums and folders in a folder, or at the top for nil, in their order.
     public func albums(in parent: EntityID?) -> [Album] {
-        albums.filter { $0.parent == parent }.sorted { ($0.order, $0.name, $0.id) < ($1.order, $1.name, $1.id) }
+        albums.filter { $0.parent == parent }.sorted(by: Album.isInOrder)
     }
 
     /// Whether the album is `folder` itself or somewhere below it. Two devices

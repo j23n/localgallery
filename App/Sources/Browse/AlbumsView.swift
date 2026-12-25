@@ -21,6 +21,9 @@ struct AlbumsView: View {
         }
         #if os(iOS)
             .listSectionSpacing(12)
+        #else
+            // Otherwise the Mac often cuts the rows off when the page opens.
+            .environment(\.defaultMinListRowHeight, 68)
         #endif
         .scrollContentBackground(.hidden)
         .background(Design.background)
@@ -34,14 +37,7 @@ struct AlbumsView: View {
         .navigationTitle(folder.flatMap { library.index.albums[$0]?.name } ?? "Albums")
         .toolbar {
             ToolbarItem {
-                Menu("New", systemImage: "plus") {
-                    Button("New Album…", systemImage: "rectangle.stack") {
-                        library.making = .init(kind: .album, parent: folder)
-                    }
-                    Button("New Folder…", systemImage: "folder") {
-                        library.making = .init(kind: .folder, parent: folder)
-                    }
-                }
+                Menu("New", systemImage: "plus") { NewAlbumButtons(folder: folder) }
             }
         }
         .settingsButton(isShown: folder == nil)
@@ -135,6 +131,24 @@ struct AlbumPicture: View {
     }
 }
 
+/// Makes an album or a folder, for menus.
+struct NewAlbumButtons: View {
+    @Environment(LibraryModel.self) private var library
+    /// Where it goes, or nil for the top.
+    let folder: EntityID?
+    var willMake: () -> Void = {}
+
+    var body: some View {
+        Button("New Album…", systemImage: "rectangle.stack") { make(.album) }
+        Button("New Folder…", systemImage: "folder.badge.plus") { make(.folder) }
+    }
+
+    private func make(_ kind: Album.Kind) {
+        willMake()
+        library.making = .init(kind: kind, parent: folder)
+    }
+}
+
 /// Move, rename, export and delete, for menus.
 struct AlbumActions: View {
     @Environment(LibraryModel.self) private var library
@@ -142,28 +156,45 @@ struct AlbumActions: View {
 
     var body: some View {
         Menu("Move To", systemImage: "folder") {
-            Button("Top Level") { library.send(.moveAlbum(album.id, parent: nil)) }
+            Button("Top Level") { library.send(.moveAlbum(album.id, to: AlbumSpot())) }
                 .disabled(album.parent == nil)
-            ForEach(folders) { folder in
-                Button(folder.name) { library.send(.moveAlbum(album.id, parent: folder.id)) }
+            ForEach(folders, id: \.id) { folder in
+                Button(folder.path) { library.send(.moveAlbum(album.id, to: AlbumSpot(parent: folder.id))) }
                     .disabled(folder.id == album.parent)
             }
         }
         Button("Rename…", systemImage: "pencil") { library.renaming = .album(album) }
         Button("Export…", systemImage: "square.and.arrow.up") { library.toExport = .album(album.id) }
             .disabled(library.exporting != nil)
-        Button(album.kind == .folder ? "Delete Folder" : "Delete Album", systemImage: "trash", role: .destructive) {
-            library.question = LibraryModel.Question(
-                title: "Delete “\(album.name)”?",
-                message: album.kind == .folder
-                    ? "The albums in it are deleted too. Their photos stay in the library."
-                    : "Its photos stay in the library.",
-                action: "Delete", change: .deleteAlbum(album.id))
+        if album.kind == .album {
+            Button("Delete Album", systemImage: "trash", role: .destructive) {
+                delete("Its photos stay in the library.")
+            }
+        } else if library.state.albums(in: album.id).isEmpty {
+            Button("Delete Folder", systemImage: "trash", role: .destructive) { library.send(.removeFolder(album.id)) }
+        } else {
+            Button("Remove Folder, Keep Albums", systemImage: "folder.badge.minus") {
+                library.send(.removeFolder(album.id))
+            }
+            Button("Delete Folder and Albums", systemImage: "trash", role: .destructive) {
+                delete("The albums in it are deleted too. Their photos stay in the library.")
+            }
         }
     }
 
-    private var folders: [Album] {
-        library.state.albums.filter { $0.kind == .folder && !library.state.isAlbum($0.id, inside: album.id) }
-            .sorted { $0.name < $1.name }
+    private func delete(_ message: String) {
+        library.question = LibraryModel.Question(
+            title: "Delete “\(album.name)”?", message: message, action: "Delete", change: .deleteAlbum(album.id))
+    }
+
+    /// The folders that it can go into, in the tree's order. The path tells
+    /// apart those with the same name.
+    private var folders: [(id: EntityID, path: String)] {
+        func folders(_ nodes: [AlbumNode], path: String) -> [(id: EntityID, path: String)] {
+            nodes.filter { $0.album.kind == .folder && $0.id != album.id }.flatMap { node in
+                [(node.id, path + node.album.name)] + folders(node.children, path: path + node.album.name + " › ")
+            }
+        }
+        return folders(library.state.albumTree(), path: "")
     }
 }

@@ -1,7 +1,6 @@
 import GalleryMemories
 import GalleryModel
 import SwiftUI
-import SyncKitUI
 
 /// Where a link inside the library leads.
 enum Route: Hashable {
@@ -19,8 +18,8 @@ enum Route: Hashable {
     case sync
 }
 
-/// The library's sections: a tab bar in a narrow window, a sidebar with all
-/// albums in a wide one.
+/// The library's sections: a tab bar on iPhone, a sidebar with all albums on
+/// iPad and Mac. An iPhone keeps its tab bar when it's turned and gets wide.
 struct LibraryView: View {
     enum Section: Hashable {
         case albums, collections, photos, search
@@ -30,38 +29,18 @@ struct LibraryView: View {
 
     @Environment(AppModel.self) private var app
     @Environment(LibraryModel.self) private var library
-    @Environment(\.horizontalSizeClass) private var width
-    @State private var section = Launch.section ?? .collections
+    /// Nil in a narrow window on iPad while it shows the sidebar.
+    @State private var section: Section? = Launch.section ?? .collections
+    @State private var column = NavigationSplitViewColumn.detail
+    @State private var columns = NavigationSplitViewVisibility.automatic
 
     var body: some View {
         #if os(iOS)
             @Bindable var library = library
         #endif
-        TabView(selection: $section) {
-            if width == .compact {
-                Tab("Albums", systemImage: "folder", value: Section.albums) {
-                    Screens { AlbumsView(folder: nil) }
-                }
-            }
-            // The same order in every width: an iPad's window that gets narrow
-            // goes blank when its tabs change places.
-            #if os(macOS)
-                photosTab
-                collectionsTab
-            #else
-                collectionsTab
-                photosTab
-            #endif
-            Tab("Search", systemImage: "magnifyingglass", value: Section.search, role: .search) {
-                Screens { SearchView() }
-            }
-            if width != .compact {
-                sidebarTabs
-                albumTabs
-            }
+        Group {
+            if Self.hasSidebar { split } else { tabs }
         }
-        .tabViewStyle(.sidebarAdaptable)
-        .tabViewSidebarBottomBar { SidebarSync() }
         .onChange(of: app.link, initial: true) { if app.link != nil { section = .collections } }
         .overlay(alignment: .bottom) {
             VStack(spacing: 8) {
@@ -93,86 +72,63 @@ struct LibraryView: View {
         .modifier(SettingsSheet())
     }
 
-    private var collectionsTab: some TabContent<Section> {
-        Tab("Collections", systemImage: "rectangle.stack", value: Section.collections) {
-            Screens(followsLinks: true, hasSharedParts: true) { CollectionsView() }
-        }
+    private static var hasSidebar: Bool {
+        #if os(macOS)
+            true
+        #else
+            UIDevice.current.userInterfaceIdiom == .pad
+        #endif
     }
 
-    private var photosTab: some TabContent<Section> {
-        Tab("Photos", systemImage: "photo.on.rectangle", value: Section.photos) {
-            Screens { PhotosView() }
+    private var split: some View {
+        NavigationSplitView(columnVisibility: $columns, preferredCompactColumn: $column) {
+            Sidebar(section: $section)
+                .navigationSplitViewColumnWidth(min: 180, ideal: 240, max: 400)
+        } detail: {
+            let section = section ?? .collections
+            screens(of: section).id(section)
         }
+        #if os(iOS)
+            // An upright iPad has no room for the sidebar next to a screen.
+            .onGeometryChange(for: Bool.self) {
+                $0.size.width > $0.size.height
+            } action: { isWide in
+                columns = isWide ? .all : .detailOnly
+            }
+        #endif
     }
 
-    // In parts, because Xcode 26's compiler crashes on one list of tabs inside
-    // another.
-    @TabContentBuilder<Section> private var sidebarTabs: some TabContent<Section> {
-        Tab("People", systemImage: "person.crop.circle", value: Section.people) {
-            Screens { PeopleView() }
-        }
-        Tab("Favorites", systemImage: "heart", value: Section.favorites) {
-            Screens { SourceView(source: .favorites) }
-        }
-        Tab("To Review", systemImage: "square.on.square", value: Section.reviews) {
-            Screens { ReviewsView() }
-        }
-        .badge(library.state.reviews.count)
-        Tab("Recently Deleted", systemImage: "trash", value: Section.trash) {
-            Screens { SourceView(source: .trashed) }
-        }
-    }
-
-    #if os(macOS)
-        private static let countsAlbums = true
-    #else
-        // Any badge puts a red dot on the button of a closed sidebar. It's only
-        // for what waits in To Review.
-        private static let countsAlbums = false
-    #endif
-
-    @TabContentBuilder<Section> private var albumTabs: some TabContent<Section> {
-        ForEach(groups) { group in tabs(of: group) }
-    }
-
-    @TabContentBuilder<Section> private func tabs(of group: Group) -> some TabContent<Section> {
-        TabSection(group.title) {
-            ForEach(group.albums) { album in
-                Tab(album.name, systemImage: "photo.stack", value: Section.album(album.id)) {
-                    Screens { AlbumView(id: album.id) }
-                }
-                .badge(Self.countsAlbums ? library.photos(in: .album(album.id)).count : 0)
+    private var tabs: some View {
+        TabView(
+            selection: Binding {
+                section ?? .collections
+            } set: {
+                section = $0
+            }
+        ) {
+            Tab("Albums", systemImage: "folder", value: Section.albums) { screens(of: .albums) }
+            Tab("Collections", systemImage: "rectangle.stack", value: Section.collections) {
+                screens(of: .collections)
+            }
+            Tab("Photos", systemImage: "photo.on.rectangle", value: Section.photos) { screens(of: .photos) }
+            Tab("Search", systemImage: "magnifyingglass", value: Section.search, role: .search) {
+                screens(of: .search)
             }
         }
-        .sectionActions {
-            Button("New Album…", systemImage: "plus") { library.making = .init(parent: group.folder) }
-        }
     }
 
-    private struct Group: Identifiable {
-        /// Nil for the albums in no folder.
-        var folder: EntityID?
-        var title: String
-        var albums: [Album]
-
-        var id: String { folder ?? "top" }
-    }
-
-    /// The sidebar has no folders in folders: every folder is a section with
-    /// the albums in it.
-    private var groups: [Group] {
-        var groups: [Group] = []
-        func add(_ folder: Album?, path: String, depth: Int) {
-            let children = library.state.albums(in: folder?.id)
-            let albums = children.filter { $0.kind == .album }
-            if !albums.isEmpty { groups.append(Group(folder: folder?.id, title: path, albums: albums)) }
-            guard depth < 8 else { return }
-            for child in children where child.kind == .folder {
-                add(child, path: folder == nil ? child.name : "\(path) / \(child.name)", depth: depth + 1)
-            }
+    @ViewBuilder private func screens(of section: Section) -> some View {
+        switch section {
+        case .albums: Screens { AlbumsView(folder: nil) }
+        case .collections: Screens(followsLinks: true, hasSharedParts: true) { CollectionsView() }
+        case .photos: Screens { PhotosView() }
+        case .search: Screens { SearchView() }
+        case .people: Screens { PeopleView() }
+        case .favorites: Screens { SourceView(source: .favorites) }
+        case .reviews: Screens { ReviewsView() }
+        case .trash: Screens { SourceView(source: .trashed) }
+        case .album(let id): Screens { AlbumView(id: id) }
         }
-        add(nil, path: "Albums", depth: 0)
-        return groups
     }
 }
 
@@ -221,41 +177,6 @@ struct Screens<Content: View>: View {
         case .reviews: ReviewsView()
         case .review(let id): ReviewView(id: id)
         case .settings, .sync: EmptyView()
-        }
-    }
-}
-
-/// At the bottom of the sidebar: when it last synced, and how much there is.
-private struct SidebarSync: View {
-    @Environment(AppModel.self) private var app
-    @Environment(LibraryModel.self) private var library
-
-    var body: some View {
-        #if os(macOS)
-            SettingsLink { texts }.buttonStyle(.plain)
-        #else
-            texts
-        #endif
-    }
-
-    /// Nil in a build that can't sync, also when the library did before.
-    private var syncing: SyncModel? { app.canSync ? app.syncing : nil }
-
-    private var texts: some View {
-        TimelineView(.everyMinute) { _ in
-            // The sidebar would show only the icon of a label.
-            HStack(spacing: 10) {
-                Image(systemName: Words.symbol(library.state.sync, syncing)).foregroundStyle(Design.accentText)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(Words.sync(library.state.sync, syncing))
-                    Text("\(Words.photos(library.index.grid.count)), \(Words.bytes(library.state.sync.libraryBytes))")
-                }
-            }
-            .font(.caption)
-            .foregroundStyle(Design.ink2)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(12)
-            .contentShape(.rect)
         }
     }
 }

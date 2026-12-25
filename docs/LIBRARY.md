@@ -14,7 +14,7 @@ The library is a [SyncKit](https://github.com/j23n/synckit) vault with the app I
 
 **A photo** has its file's name, type, size and hash, when it was added, and what the person can change: `taken`, `place`, `caption`, `favorite`, `hidden`, `edit` (the version that shows), and the maps `tags`, `faces`, `people` and `edits`. An entry in `edits` never changes. It has the edit's steps, or says that there's a finished picture, and what the edit started from. `trashed` says that the photo is in Recently Deleted, and `restored` that it was taken out again.
 
-**An album** has a `name`, a `kind`, a `parent` folder, an `order` among its neighbors, a `cover`, and the map `photos` from each photo's ID to its place in the album.
+**An album** has a `name`, a `kind`, a `parent` folder, an `order` among its neighbors, a `cover`, and the map `photos` from each photo's ID to its place in the album. Neighbors sort by `order` as text, so a move writes only what was moved, and another neighbor when there's no text between two of them. When a folder is removed, the albums in it move to where it was. One that another device put there meanwhile goes to the top.
 
 **A person** has a `name`, a `cover`, and whether they're `hidden` or `featured`. `merged` names the person that this one became part of. `contact` says who they are in the address book, with the contact's name and its ID on the device that linked it. Other devices go by the name.
 

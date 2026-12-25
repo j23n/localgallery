@@ -21,6 +21,19 @@
 	<string>$(WIDGETS_KEYCHAIN)</string>
 	<key>LocalGalleryCloudContainer</key>
 	<string>$(CLOUD_CONTAINER)</string>
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.j23n.localgallery.album</string>
+			<key>UTTypeDescription</key>
+			<string>LocalGallery album</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+		</dict>
+	</array>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
 		<string>com.j23n.localgallery.next.sync</string>

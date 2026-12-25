@@ -53,8 +53,9 @@ extension SyncedLibrary {
                 try document.set("parent", parent)
             }
         case .renameAlbum(let id, let name): try await album(id) { try $0.put("name", name) }
-        case .moveAlbum(let id, let parent):
-            if let parent {
+        case .moveAlbum(let id, let spot):
+            guard catalog.albums[id] != nil else { throw LibraryError.notFound }
+            if let parent = spot.parent {
                 guard catalog.albums[parent]?.album.kind == .folder else { throw LibraryError.notFound }
                 var above: String? = parent
                 while let next = above {
@@ -62,7 +63,15 @@ extension SyncedLibrary {
                     above = catalog.parent(of: next)
                 }
             }
-            try await album(id) { try $0.set("parent", parent) }
+            try await run(moves([id], to: spot))
+        case .removeFolder(let id):
+            guard let folder = catalog.albums[id]?.album, folder.kind == .folder else { throw LibraryError.notFound }
+            // The folder is still there as the neighbor that they go before.
+            let inside = neighbors(in: id).sorted(by: Album.isInOrder).map(\.id)
+            let steps = try moves(inside, to: AlbumSpot(parent: catalog.parent(of: id), before: id)).filter { $0.id.description != id }
+            let gone = try documentID(id)
+            try await engine.edit(steps, deleting: [gone])
+            try await refresh(steps.map(\.id) + [gone])
         case .deleteAlbum(let id):
             guard catalog.albums[id] != nil else { throw LibraryError.notFound }
             var gone = [id], index = 0
@@ -195,6 +204,23 @@ extension SyncedLibrary {
     private func person(_ id: String, _ change: @escaping @Sendable (Document) throws -> Void) async throws {
         guard catalog.people[id] != nil else { throw LibraryError.notFound }
         try await run(documentID(id), change)
+    }
+
+    /// What's in a folder, or at the top for nil.
+    private func neighbors(in parent: String?) -> [Album] {
+        catalog.albums.values.map(\.album).filter { catalog.parent(of: $0.id) == parent }
+    }
+
+    /// Puts albums and folders into a place, one behind the other.
+    private func moves(_ ids: [String], to spot: AlbumSpot) throws -> [Step] {
+        let orders = Album.orders(placing: ids, before: spot.before, among: neighbors(in: spot.parent)), parent = spot.parent
+        return try orders.sorted { $0.key < $1.key }.map { id, order in
+            let isMoved = ids.contains(id)
+            return (try documentID(id), { document in
+                if isMoved, document.string("parent") != parent { try document.set("parent", parent) }
+                try document.put("order", order)
+            })
+        }
     }
 
     /// A place at the end of an order, as text: the time, then a number.

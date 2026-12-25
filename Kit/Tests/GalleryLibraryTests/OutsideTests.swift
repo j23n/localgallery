@@ -194,6 +194,22 @@ extension SyncedLibrary {
         #expect(await mac.state().albums.map(\.name) == ["Trips", "Mine"])
     }
 
+    @Test func anotherImportKeepsTheTreeThatThePersonMade() async throws {
+        outside.put("1", [.original: "photo 1"])
+        outside.albums = [OutsideAlbum(id: "f", name: "Folder", kind: .folder), OutsideAlbum(id: "g", name: "Trips", kind: .folder, parent: "f"),
+                          OutsideAlbum(id: "a", name: "Sylt", parent: "g"), OutsideAlbum(id: "b", name: "Rome", parent: "g"), OutsideAlbum(id: "c", name: "Cats")]
+        try await mac.bring(outside)
+        func id(_ name: String) async throws -> String { try #require(await mac.state().albums.first { $0.name == name }?.id) }
+        func tree() async -> [[String]] { await mac.state().albumTree().map { [$0.album.name] + $0.children.map(\.album.name) } }
+        try await mac.perform(.removeFolder(id("Folder")))
+        try await mac.perform(.moveAlbum(id("Rome"), to: AlbumSpot(parent: id("Trips"), before: id("Sylt"))))
+        try await mac.perform(.moveAlbum(id("Cats"), to: AlbumSpot(before: id("Trips"))))
+        #expect(await tree() == [["Cats"], ["Trips", "Rome", "Sylt"]])
+        outside.albums.insert(OutsideAlbum(id: "d", name: "Oslo", parent: "g"), at: 4)
+        try await mac.bring(outside)
+        #expect(await tree() == [["Cats"], ["Trips", "Rome", "Sylt", "Oslo"]])
+    }
+
     @Test func oneAlbumFirst() async throws {
         for number in 1...3 { outside.put("\(number)", [.original: "photo \(number)"]) }
         outside.albums = [OutsideAlbum(id: "f", name: "Trips", kind: .folder), OutsideAlbum(id: "a", name: "Sylt", parent: "f", photos: ["2/L0/001"]),

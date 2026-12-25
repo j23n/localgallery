@@ -1,5 +1,4 @@
 import SwiftUI
-import SyncKitUI
 
 /// Colors and shapes from the design. The palette is light only.
 enum Design {
@@ -33,13 +32,6 @@ enum Design {
     static let destructive = Color(red: 0.635, green: 0.243, blue: 0.184)
 
     static let cardRadius: CGFloat = 16
-}
-
-extension View {
-    /// Gives SyncKit's screens the app's background and cards.
-    func syncColors() -> some View {
-        environment(\.syncPageColor, Design.background).environment(\.syncCardColor, Design.card)
-    }
 }
 
 /// The main action of a screen: dark text on amber.

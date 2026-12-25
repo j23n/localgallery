@@ -12,3 +12,10 @@ struct SyncPage: View {
         }
     }
 }
+
+extension View {
+    /// Gives SyncKit's screens the app's background and cards.
+    func syncColors() -> some View {
+        environment(\.syncPageColor, Design.background).environment(\.syncCardColor, Design.card)
+    }
+}

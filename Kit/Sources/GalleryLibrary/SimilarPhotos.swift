@@ -37,8 +37,10 @@ enum SimilarFinder {
         /// How long after the last photo of a group the next one may be, in
         /// seconds.
         static let pause: TimeInterval = 120
-        /// How alike a photo is to the group it joins, for SigLIP 2.
-        static let alike: Float = 0.9
+        /// How alike a photo is to the group it joins, for SigLIP 2. It comes
+        /// from looking at 120 pairs of shots in a row from Open Images: above
+        /// 0.92 nearly all show the same scene, and below 0.84 most don't.
+        static let alike: Float = 0.88
     }
 
     /// The photos in the order they were taken, cut where the pause is so long

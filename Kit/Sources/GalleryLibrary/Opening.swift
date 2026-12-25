@@ -28,7 +28,7 @@ public struct LibraryConfiguration: Sendable {
     /// Whether this device's signing keys are made in the Secure Enclave.
     public var usesEnclave = true
     /// How much room an import from another app leaves on the disk.
-    public var reservedSpace: Int64 = 10_000_000_000
+    public var reservedSpace: Int64
     /// How much room there is where a folder is, or nil when nobody knows.
     var freeSpace: @Sendable (URL) -> Int64? = { Exporter.freeSpace(at: $0) }
     var now: @Sendable () -> Date = { Date() }
@@ -46,6 +46,7 @@ public struct LibraryConfiguration: Sendable {
         self.tagger = tagger
         self.faceFinder = faceFinder
         self.keepsOriginals = keepsOriginals ?? (deviceKind == .mac)
+        reservedSpace = deviceKind == .mac ? 10_000_000_000 : 2_000_000_000
     }
 }
 

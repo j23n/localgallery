@@ -163,6 +163,8 @@ public struct OutsideProgress: Hashable, Sendable {
     /// Photos with something that's different in both apps. What it is here stays.
     public var kept: [String]
     public var failed: [ImportProgress.Failure]
+    /// The same photos by their IDs in the other app.
+    public var failedPhotos: Set<OutsidePhoto.ID>
 
     public init(done: Int = 0, total: Int = 0, doneBytes: Int64 = 0, totalBytes: Int64 = 0, date: Date? = nil) {
         self.done = done
@@ -176,6 +178,7 @@ public struct OutsideProgress: Hashable, Sendable {
         deleted = 0
         kept = []
         failed = []
+        failedPhotos = []
     }
 }
 

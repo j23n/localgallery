@@ -43,7 +43,7 @@ actor OutsideImport {
 
     /// The other app's files are readable here for a moment. What a run left
     /// that was stopped hard goes now.
-    private static func makeFolder() throws -> URL {
+    static func makeFolder() throws -> URL {
         let manager = FileManager.default, prefix = "LocalGallery-import-", place = manager.temporaryDirectory
         for name in (try? manager.contentsOfDirectory(atPath: place.path)) ?? [] where name.hasPrefix(prefix) {
             let old = place.appendingPathComponent(name)
@@ -105,11 +105,11 @@ actor OutsideImport {
                     offline = isOffline ? offline + 1 : 0
                     guard isLast else {
                         again.append(photo)
-                        if offline == 20 { throw LibraryError.failed("Photos can’t download originals from iCloud right now. Resume the import when this Mac is online again. What’s copied so far is safe.") }
+                        if offline == 20 { throw LibraryError.failed("Photos can’t download originals from iCloud right now. \(library.goOn(when: "is online again")) What’s copied so far is safe.") }
                         next()
                         continue
                     }
-                    progress.failed.append(.init(name: photo.name, reason: reason))
+                    fail(photo, reason)
                 } else {
                     offline = 0
                     note(outcome, photo)
@@ -146,9 +146,14 @@ actor OutsideImport {
             return
         case .failed: return
         }
-        if let trouble { progress.failed.append(.init(name: photo.name, reason: trouble)) }
+        if let trouble { fail(photo, trouble) }
         known[photo.id] = id
         toFile.append((photo.id, id))
+    }
+
+    private func fail(_ photo: OutsidePhoto, _ reason: String) {
+        progress.failed.append(.init(name: photo.name, reason: reason))
+        progress.failedPhotos.insert(photo.id)
     }
 
     /// Shows what's new, seldom enough that a large library has time for more

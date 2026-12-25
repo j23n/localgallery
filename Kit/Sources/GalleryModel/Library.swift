@@ -40,6 +40,12 @@ public protocol Library: Sendable {
     /// file that came from it and is on this device.
     func check(_ contents: OutsideContents) -> AsyncThrowingStream<OutsideCheck, any Error>
 
+    /// The photos that the outside library no longer has to keep: what it has for
+    /// them is here, and iCloud has every file too.
+    /// - Parameter comparing: also reads the files here back, and compares the
+    ///   originals with those in the outside library.
+    func backedUp(from contents: OutsideContents, comparing outside: (any OutsideLibrary)?) async throws -> Set<OutsidePhoto.ID>
+
     /// Copies photos out of the library into a folder, as files that any app
     /// opens. It fetches originals that aren't on this device. The stream ends
     /// when it's done; what's there stays when it's stopped before.

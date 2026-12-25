@@ -47,7 +47,7 @@ extension SyncedLibrary {
     /// they were copied.
     private nonisolated func isReadable(_ entry: PhotoEntry, _ photo: OutsidePhoto) async throws -> Bool {
         let source = entry.sources[photo.id]
-        for (part, name) in [(OutsideFile.Part.original, "original"), (.raw, "raw"), (.live, "live")] where photo.file(part) != nil && entry.blobs[name] == nil { return false }
+        guard Self.hasFiles(entry, of: photo) else { return false }
         if photo.isEdited, source?.edit == nil { return false }
         for (name, blob) in entry.blobs where engine.isOnDevice(blob) {
             var hash = SHA256()
@@ -60,6 +60,51 @@ extension SyncedLibrary {
             if name == "original", Self.text(hash.finalize()) != entry.hash { return false }
         }
         return true
+    }
+
+    public func backedUp(from contents: OutsideContents, comparing outside: (any OutsideLibrary)?) async throws -> Set<OutsidePhoto.ID> {
+        // The files alone wouldn't do: another device finds them by what this
+        // one says about the photos.
+        guard await engine.phase == .on, try await !engine.hasUnsentEdits() else { return [] }
+        let waiting = try await Set(engine.blobsToUpload()), known = sources()
+        var result: Set<OutsidePhoto.ID> = []
+        for photo in contents.photos {
+            try Task.checkCancellation()
+            guard let id = known[photo.id], let entry = catalog.photos[id], entry.photo.trashed == nil, let old = entry.sources[photo.id] else { continue }
+            var now = StoredSource(photo)
+            now.edit = old.edit
+            now.albums = old.albums
+            // Something changed there since, or didn't come along.
+            guard now == old, Self.hasFiles(entry, of: photo), Self.hasEdit(old.edit, entry, of: photo), waiting.isDisjoint(with: entry.blobs.values) else { continue }
+            if let outside {
+                guard try await isReadable(entry, photo), try await isOriginal(of: photo, in: outside, entry.hash) else { continue }
+            }
+            result.insert(photo.id)
+        }
+        return result
+    }
+
+    /// Whether the other app's original still is the one that was copied.
+    private nonisolated func isOriginal(of photo: OutsidePhoto, in outside: any OutsideLibrary, _ hash: String) async throws -> Bool {
+        guard let file = photo.file(.original) else { return false }
+        let folder = try OutsideImport.makeFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = folder.appendingPathComponent("original")
+        do {
+            try await outside.copy(file, of: photo, to: url)
+            return try Self.hash(of: url) == hash
+        } catch is CancellationError { throw CancellationError() } catch { return false }
+    }
+
+    private static func hasFiles(_ entry: PhotoEntry, of photo: OutsidePhoto) -> Bool {
+        [(OutsideFile.Part.original, "original"), (.raw, "raw"), (.live, "live")].allSatisfy { part, name in photo.file(part) == nil || entry.blobs[name] != nil }
+    }
+
+    /// An edit is only noted when the person had made another one here.
+    private static func hasEdit(_ edit: EditID?, _ entry: PhotoEntry, of photo: OutsidePhoto) -> Bool {
+        guard photo.isEdited else { return edit == nil }
+        guard let edit, entry.blobs["render." + edit] != nil else { return false }
+        return photo.file(.editedLive) == nil || entry.blobs["live." + edit] != nil
     }
 
     /// Photos that were added here don't count, nor what was deleted here.

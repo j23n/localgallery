@@ -36,4 +36,9 @@ check LocalGalleryWidgets "" macosx CODE_SIGN_ENTITLEMENTS "App/Signing/TestWidg
 check LocalGalleryWidgets "" iphoneos CODE_SIGN_ENTITLEMENTS ""
 check LocalGalleryWidgets ABCDE12345 macosx CODE_SIGN_ENTITLEMENTS "App/Signing/MacWidgets.entitlements"
 check LocalGalleryWidgets ABCDE12345 iphoneos CODE_SIGN_ENTITLEMENTS "App/Signing/iPhoneWidgets.entitlements"
+
+check LocalGalleryFiles "" iphoneos APP_GROUP ""
+check LocalGalleryFiles "" iphoneos CODE_SIGN_ENTITLEMENTS ""
+check LocalGalleryFiles ABCDE12345 iphoneos APP_GROUP "group.com.j23n.localgallery.next"
+check LocalGalleryFiles ABCDE12345 iphoneos CODE_SIGN_ENTITLEMENTS "App/Signing/iPhoneFiles.entitlements"
 exit "$failed"

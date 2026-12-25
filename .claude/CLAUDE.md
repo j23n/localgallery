@@ -15,6 +15,8 @@ A photo library for iPhone, iPad and Mac. The library is in the app, encrypted, 
   - `Sources/Import/ApplePhotos.swift` reads Apple Photos. It's the only file that knows PhotoKit; `OutsideLibrary` in `GalleryModel` is what the import sees. `NewPhotos.swift` next to it copies new photos on iPhone and iPad.
   - `Sources/Edit/Renderer.swift` applies an edit's steps with Core Image.
   - `Widgets/` is the widgets' own target. `Widgets/Shared/` is in the app too. `Sources/Library/WidgetPublisher.swift` leaves the photos for them.
+  - `Files/` is the extension that shows photos in the Files app, on iPhone and iPad. `Sources/Files/PhotosInFiles.swift` leaves the copies for it.
+  - `Extensions/ExtensionPlace.swift` says where the app leaves files for the widgets and for that extension. It's in all three targets.
   - `Signing/Signing.xcconfig` turns on iCloud when there's a team. It reads the team from `Signing.xcconfig` at the root, and before that from `App/Signing.xcconfig`, if there's one. Git ignores both. Never commit a team.
 - **`Kit/`** is a Swift package with everything below the screens:
   - `GalleryModel`: value types and the `Library` protocol, which the screens use. Foundation only.
@@ -23,6 +25,8 @@ A photo library for iPhone, iPad and Mac. The library is in the app, encrypted, 
   - `GalleryTags`: finds tags with SigLIP 2, a Core ML model in `App/Resources`, and the system's classifier. `Tags/tags.txt` is the list of tags. Its README says how to change it.
   - `GalleryPlaces`: names for places, from a list of towns in the app that `tools/towns.py` makes. Also sorts photos by town and country, and into pins for the map.
   - `GalleryWidgets`: what the app hands to its widgets, sealed. The widgets don't open the library.
+  - `GalleryFiles`: the same for the Files app, and `FilesProvider`, which does the extension's work.
+  - `GallerySealed`: the folder with a key of its own that both use.
   - `GalleryMemories`: finds trips, busy days, albums and this day in earlier years, and picks some for each day.
   - `GallerySample`: a library in memory with drawn photos and every kind of conflict.
 - **`site/`** is the website. A push to `main` that changes it publishes it. Read `site/README.md` first.

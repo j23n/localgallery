@@ -28,6 +28,7 @@ import Foundation
 ///   `PhotosImport.Step`.
 /// - `-newPhotos YES`: copies new photos from Apple Photos, and offers to
 ///   delete them there.
+/// - `-inFiles YES`: shows the photos in the Files app.
 @MainActor
 enum Launch {
     static var section: LibraryView.Section? {
@@ -82,6 +83,7 @@ enum Launch {
     }
     static var search: String { text("search") ?? "" }
     static var copiesNewPhotos: Bool { isOn("newPhotos") }
+    static var showsInFiles: Bool { isOn("inFiles") }
     static var showsEnd: Bool { isOn("end") }
 
     static var importStep: PhotosImport.Step? { text("import").flatMap { PhotosImport.Step(rawValue: $0) } }

@@ -24,39 +24,33 @@ private struct LibrarySearch: ViewModifier {
     /// Whether there's nothing but the search on the screen.
     var isTab = false
 
-    @State private var search = Launch.search
-    /// Whether the field is in use. The system says so.
-    @State private var isPresented = Launch.startsSearch
-    /// Whether the start page is over the screen. A list of people takes the
-    /// focus from the field, and the page has to stay then.
-    @State private var isOpen = Launch.startsSearch
-    /// The list that's open.
-    @State private var filter: SearchFilter?
+    @State private var state = SearchState(search: Launch.search, isPresented: Launch.startsSearch)
 
     func body(content: Content) -> some View {
         Group {
-            if !search.isEmpty {
-                SearchResults(search: $search)
+            if !state.search.isEmpty {
+                SearchResults(search: $state.search)
             } else {
                 content.overlay {
-                    if isSearching { SearchStart(search: $search) }
+                    if isSearching { SearchStart(search: $state.search) }
                 }
             }
         }
         .safeAreaInset(edge: .top, spacing: 0) {
             // Out here, a list stays open while the results come and go.
             if isSearching {
-                SearchBar(search: $search, filter: $filter, close: isTab && search.isEmpty ? nil : close)
+                SearchBar(
+                    search: $state.search, filter: $state.filter,
+                    close: isTab && state.search.isEmpty ? nil : { state.close() })
             }
         }
-        .searchable(text: $search.text, isPresented: $isPresented, placement: placement, prompt: "Search")
-        .onChange(of: isPresented) {
-            if isPresented { isOpen = true } else if filter == nil { isOpen = false }
-        }
-        .focusedSceneValue(\.isSearching, $isPresented)
+        .searchable(
+            text: $state.search.text, isPresented: $state.isPresented, placement: placement, prompt: "Search"
+        )
+        .focusedSceneValue(\.isSearching, $state.isPresented)
     }
 
-    private var isSearching: Bool { isTab || isOpen || !search.isEmpty }
+    private var isSearching: Bool { isTab || state.isSearching }
 
     private var placement: SearchFieldPlacement {
         #if os(iOS)
@@ -65,13 +59,6 @@ private struct LibrarySearch: ViewModifier {
         #else
             .toolbar
         #endif
-    }
-
-    private func close() {
-        filter = nil
-        search = PhotoSearch()
-        isPresented = false
-        isOpen = false
     }
 }
 

@@ -34,3 +34,38 @@ import Testing
     #expect(Words.lastTag("Nature/Lake") == "Lake")
     #expect(Words.tag("Nature/Lake") == "Nature › Lake")
 }
+
+@Test func theSearchCoversTheScreenOnlyWhileItsUsed() {
+    var state = SearchState()
+    #expect(!state.isSearching)
+    state.isPresented = true
+    #expect(state.isSearching)
+    // Esc, with nothing typed.
+    state.isPresented = false
+    #expect(!state.isSearching)
+
+    // What was found stays when a click takes the focus from the field.
+    state.isPresented = true
+    state.search.text = "lake"
+    state.isPresented = false
+    #expect(state.isSearching && state.search.text == "lake")
+    state.search.text = ""
+    #expect(!state.isSearching)
+}
+
+@Test func theStartPageStaysUnderAList() {
+    var state = SearchState()
+    state.isPresented = true
+    state.filter = .people
+    // The list's own field takes the focus.
+    state.isPresented = false
+    #expect(state.isSearching)
+    state.search.toggle(person: "person:ada")
+    #expect(state.filter == .people)
+    state.search.toggle(person: "person:ada")
+    state.filter = nil
+    #expect(state.isSearching)
+
+    state.close()
+    #expect(!state.isSearching && !state.isPresented && state.search.isEmpty)
+}

@@ -1,5 +1,6 @@
 import GalleryMemories
 import GalleryModel
+import GalleryPlaces
 import SwiftUI
 
 /// Where a link inside the library leads.
@@ -11,6 +12,9 @@ enum Route: Hashable {
     case people
     case memory(Memory.ID)
     case memories
+    case places
+    /// The map with all photos, around a town or a country at first.
+    case photoMap(PhotoPlace.ID?)
     case grid(PhotoSource)
     case reviews
     case review(String)
@@ -23,7 +27,7 @@ enum Route: Hashable {
 struct LibraryView: View {
     enum Section: Hashable {
         case albums, collections, photos, search
-        case people, favorites, reviews, trash
+        case people, places, favorites, reviews, trash
         case album(EntityID)
     }
 
@@ -124,6 +128,7 @@ struct LibraryView: View {
         case .photos: Screens { PhotosView() }
         case .search: Screens { SearchView() }
         case .people: Screens { PeopleView() }
+        case .places: Screens { PlacesView() }
         case .favorites: Screens { SourceView(source: .favorites) }
         case .reviews: Screens { ReviewsView() }
         case .trash: Screens { SourceView(source: .trashed) }
@@ -157,6 +162,7 @@ struct Screens<Content: View>: View {
                 }
             }
         }
+        .environment(\.openRoute) { path.append($0) }
         .onChange(of: library.isLoaded ? app.link : nil, initial: true) { _, link in
             guard followsLinks, let link else { return }
             path = library.screens(for: link)
@@ -173,6 +179,8 @@ struct Screens<Content: View>: View {
         case .people: PeopleView()
         case .memory(let id): MemoryView(id: id)
         case .memories: MemoriesView()
+        case .places: PlacesView()
+        case .photoMap(let place): PhotoMapView(place: place)
         case .grid(let source): SourceView(source: source)
         case .reviews: ReviewsView()
         case .review(let id): ReviewView(id: id)

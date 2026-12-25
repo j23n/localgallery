@@ -32,6 +32,7 @@ struct PhotosView: View {
 /// The photos of one source: an album, a person, favorites, or the bin.
 struct SourceView: View {
     @Environment(LibraryModel.self) private var library
+    @Environment(\.openRoute) private var openRoute
     let source: PhotoSource
     @State private var selection: Set<EntityID>?
     @State private var isErasing = false
@@ -55,6 +56,9 @@ struct SourceView: View {
         .toolbar {
             if case .person(let id) = source, let person = library.index.people[id] {
                 ToolbarItem { PersonMenu(person: person) { selection = [] } }
+            }
+            if case .place(let id) = source, !photos.isEmpty {
+                ToolbarItem { Button("Show on Map", systemImage: "map") { openRoute(.photoMap(id)) } }
             }
             if source == .trashed, !photos.isEmpty {
                 ToolbarItem {
@@ -88,6 +92,8 @@ struct SourceView: View {
         case .person(let id): library.index.people[id]?.name ?? "Person"
         case .tag(let tag): tag
         case .memory(let id): library.memories[id]?.title ?? "Memory"
+        case .place(let id): library.places.found[id]?.name ?? "Place"
+        case .spot(let spot): Words.place(spot.place)
         case .search(let text): text
         }
     }

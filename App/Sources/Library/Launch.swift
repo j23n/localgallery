@@ -5,6 +5,8 @@ import Foundation
 /// - `-show photos`: a section, by its name in `LibraryView.Section`.
 /// - `-open photo:lake`: a photo, an album, a person, or a review by its ID.
 /// - `-open days/2026-10-09`: a memory by its ID, or all of them for `memories`.
+/// - `-open place:DE`: the photos of a country, `places` for all places, or
+///   `map` for the map.
 /// - `-play YES`: the memory's slideshow.
 /// - `-today 2027-10-10`: the memories of that day.
 /// - `-edit YES`: the photo's editor.
@@ -26,6 +28,7 @@ enum Launch {
         case "albums": .albums
         case "photos": .photos
         case "people": .people
+        case "places": .places
         case "reviews": .reviews
         case "search": .search
         default: nil
@@ -38,12 +41,15 @@ enum Launch {
         if id.hasPrefix("album:") { return .album(id) }
         if id.hasPrefix("person:") { return .person(id) }
         if id.hasPrefix("review-") { return .review(id) }
+        if id.hasPrefix("place:") { return .grid(.place(String(id.dropFirst(6)))) }
         if ["on/", "days/", "album/"].contains(where: id.hasPrefix) { return .memory(id) }
         return switch id {
         case "reviews": .reviews
         case "sync": .sync
         case "settings": .settings
         case "memories": .memories
+        case "places": .places
+        case "map": .photoMap(nil)
         default: nil
         }
     }

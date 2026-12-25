@@ -2,7 +2,7 @@ import GalleryModel
 import SwiftUI
 import SyncKitUI
 
-/// The start page: what needs an answer, memories, people, albums, and the rest.
+/// The start page: what needs an answer, memories, people, places, albums, and the rest.
 struct CollectionsView: View {
     @Environment(AppModel.self) private var app
     @Environment(LibraryModel.self) private var library
@@ -36,6 +36,15 @@ struct CollectionsView: View {
                         }
                         ForEach(library.visiblePeople.prefix(12)) { person in
                             NavigationLink(value: Route.person(person.id)) { PersonCard(person: person) }
+                                .frame(width: 124)
+                        }
+                    }
+                }
+                if library.places.count > 0 {
+                    row("Places", link: .places) {
+                        NavigationLink(value: Route.photoMap(nil)) { MapCard() }.frame(width: 124)
+                        ForEach(library.places.found.towns.prefix(12)) { town in
+                            NavigationLink(value: Route.grid(.place(town.id))) { PlaceCard(place: town) }
                                 .frame(width: 124)
                         }
                     }

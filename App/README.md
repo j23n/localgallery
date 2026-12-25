@@ -144,9 +144,13 @@ What the models saw is kept as 768 numbers and a few words for each photo, which
 
 `Kit/Sources/GalleryTags/Tags/tags.txt` lists the tags. [Its README](../Kit/Sources/GalleryTags/README.md) says how to change it. A switch in *Settings* turns finding off for the whole library and hides what it found.
 
-## Place names
+## Places
 
-A photo's place shows the nearest town, and a search finds photos by town and country. A larger town is found by its names in other languages too, such as Köln by *Cologne*. The names come from a list of 170,000 towns in the app, made from [GeoNames](https://www.geonames.org) data (`Kit/tools/towns.py`), so no place leaves the device for them. A map does need Apple's map service, which learns the area. That's why a photo's details show it only after a click on *Show on a Map*.
+*Places* in *Collections*, and in the sidebar on the Mac and iPad, sorts the photos by town and country. A photo belongs to its nearest town, up to 50 km away. *Map* shows all photos on a map. Photos close together share a pin with their number, and come apart as you zoom in. A click on a pin opens its photos.
+
+### Place names
+
+A photo's place shows the nearest town, and a search finds photos by town and country. A larger town is found by its names in other languages too, such as Köln by *Cologne*. The names come from a list of 170,000 towns in the app, made from [GeoNames](https://www.geonames.org) data (`Kit/tools/towns.py`), so no place leaves the device for them. A map does need Apple's map service, which learns the area but gets no photos. That's why the app shows one only after a click on *Map* or *Show on Map*, or on *Show on a Map* in a photo's details.
 
 ## Memories
 

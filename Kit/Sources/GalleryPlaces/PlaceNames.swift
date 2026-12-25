@@ -40,7 +40,7 @@ public final class PlaceNames: Sendable {
             let name = [town.name, country].compactMap { $0 }.joined(separator: ", ")
             return Names(
                 name: distance > 5 ? "Near \(name)" : name, others: town.otherNames,
-                town: TownName(town: town.name, country: country, countryCode: town.country))
+                town: TownName(town: town.name, country: country, countryCode: town.country, number: town.number))
         }
     }
 
@@ -65,11 +65,15 @@ public struct TownName: Hashable, Sendable {
     public var country: String?
     /// Such as `DE`.
     public var countryCode: String
+    /// Tells towns with the same name apart. Another version of the list has
+    /// other numbers, so nothing may keep it.
+    public var number: Int
 
-    public init(town: String, country: String?, countryCode: String) {
+    public init(town: String, country: String?, countryCode: String, number: Int = 0) {
         self.town = town
         self.country = country
         self.countryCode = countryCode
+        self.number = number
     }
 }
 
@@ -80,6 +84,8 @@ struct Towns: Sendable {
         var country: String
         /// What it's called in other languages, in larger towns.
         var otherNames: [String] = []
+        /// Its place in the list.
+        var number = 0
     }
 
     private static let cells = 64800, recordSize = 16
@@ -151,6 +157,7 @@ struct Towns: Sendable {
         let end = data[start...].firstIndex(of: 0) ?? data.count
         let names = String(decoding: data[start..<end], as: UTF8.self).split(separator: "\t").map(String.init)
         return Town(
-            name: names.first ?? "", country: String(decoding: data[offset + 10..<offset + 12], as: UTF8.self), otherNames: Array(names.dropFirst()))
+            name: names.first ?? "", country: String(decoding: data[offset + 10..<offset + 12], as: UTF8.self), otherNames: Array(names.dropFirst()),
+            number: record)
     }
 }

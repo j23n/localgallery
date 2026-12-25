@@ -134,9 +134,13 @@ The app changes nothing in your contacts. The library keeps only the name and th
 
 ## Tags
 
-The app finds tags such as *Animals › Dog* or *Nature › Beach* with the image classifier that's part of the system, so nothing leaves the device for them. The device that imports a photo looks at it once, and the tags sync. Photos that nobody has looked at get their tags while the app is open. The settings show how many are left, for tags and for faces. In a photo's details, found tags are lighter than your own. Remove one, and it doesn't come back.
+The app finds tags such as *Animals › Dog* or *Places › Historic › Aqueduct*. Two models look at each photo on your device: [SigLIP 2](https://github.com/google-research/big_vision/blob/main/big_vision/configs/proj/image_text/README_siglip2.md), which is part of the app, and the image classifier that's part of the system. Nothing leaves the device for them. The device that imports a photo looks at it once, and the tags sync. Photos that nobody has looked at get their tags while the app is open. The settings show how many are left, for tags and for faces. In a photo's details, found tags are lighter than your own. Remove one, and it doesn't come back.
 
-`Kit/Sources/GalleryLibrary/TagNames.swift` lists the classifier's labels that become tags, and what they're called. After a change there, raise `Tags.version`, and the app looks at every photo again. A switch in *Settings* turns finding off for the whole library and hides what it found.
+A photo gets a tag only when the app is fairly sure, so some photos get none. *Clouds*, *Blue Sky*, *Grass* and *Tree* show only on photos where it found nothing else.
+
+What the models saw is kept as 768 numbers and a few words for each photo, which sync encrypted. They're deleted on all devices when you erase the photo.
+
+`Kit/Sources/GalleryTags/Tags/tags.txt` lists the tags. [Its README](../Kit/Sources/GalleryTags/README.md) says how to change it. A switch in *Settings* turns finding off for the whole library and hides what it found.
 
 ## Place names
 

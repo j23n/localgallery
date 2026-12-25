@@ -6,16 +6,27 @@ import Testing
 
 /// Sees what a photo's text says after `shows`.
 final class TextTagger: PhotoTagger, @unchecked Sendable {
+    let version: Int, cluesVersion: Int
+    /// The tag for each word.
+    private let list: [String: String]
     private let lock = NSLock()
     private var looks = 0
     var count: Int { lock.withLock { looks } }
 
-    func labels(in picture: Data) async throws -> [String] {
+    init(version: Int = 1, cluesVersion: Int = 1, _ list: [String: String] = ["dog": "Animals/Dog", "cat": "Animals/Cat", "beach": "Nature/Beach"]) {
+        self.version = version
+        self.cluesVersion = cluesVersion
+        self.list = list
+    }
+
+    func clues(in picture: Data) async throws -> Clues {
         lock.withLock { looks += 1 }
         let words = String(decoding: picture, as: UTF8.self).split(separator: " ").map(String.init)
         guard !words.contains("broken") else { throw LibraryError.failed("It’s broken.") }
-        return words
+        return Clues(version: cluesVersion, labels: words, numbers: [0.6, -0.8, 0])
     }
+
+    func tags(for clues: Clues) async throws -> [String] { Set(clues.labels.compactMap { list[$0] }).sorted() }
 }
 
 @Suite struct TagTests {
@@ -132,16 +143,75 @@ final class TextTagger: PhotoTagger, @unchecked Sendable {
         let id = try #require(try await mac.add(world.file("a.jpg", "photo dog cat beach")).added.first)
         try await mac.perform(.removeTag([id], Self.cat))
         try await mac.perform(.addTag([id], "Trips"))
-        try await mac.engine.edit(mac.documentID(id)) { try Tags.note([Self.cat, "Objects/Ball"], in: $0) }
+        try await mac.engine.edit(mac.documentID(id)) { try Tags.note([Self.cat, "Objects/Ball"], version: 2, in: $0) }
         try await mac.refresh([mac.documentID(id)])
         let photo = try #require(await mac.state().photos.first)
         #expect(photo.tags == ["Objects/Ball", "Trips"] && photo.foundTags == ["Objects/Ball"])
     }
-}
 
-@Test func labelsBecomeTags() {
-    #expect(TagNames.tags(for: ["sand_dune", "beagle", "adult_cat", "cat", "structure"]) == ["Animals/Cat", "Animals/Dog", "Nature/Sand Dune"])
-    #expect(TagNames.names["deejay"] == "Activities/DJ")
-    // Every label is in the list once, and no name is empty.
-    #expect(TagNames.names.values.allSatisfy { $0.split(separator: "/").count == 2 && !$0.contains("_") && !$0.contains("=") })
+    /// How many documents say what was seen on photos.
+    private func clues(_ library: SyncedLibrary) async throws -> Int { try await library.engine.entities(kind: Layout.clues).count }
+
+    @Test func aBetterListNeedsNoOtherLook() async throws {
+        let mac = try await first(TextTagger())
+        let id = try #require(try await mac.add(world.file("a.jpg", "photo dog beach castle")).added.first)
+        #expect(try await clues(mac) == 1)
+
+        // Another device has a newer app, and no preview yet.
+        let better = TextTagger(version: 2, ["dog": "Animals/Dog", "castle": "Places/Historic/Castle"])
+        let phone = try await world.join(device("Phone", .phone, better), to: mac)
+        await phone.startLooking()
+        await phone.looking.finish()
+        #expect(await phone.state().photos.first?.foundTags == [Self.dog, "Places/Historic/Castle"])
+        #expect(better.count == 0)
+        let known = try await phone.clues(of: phone.entry(id))
+        #expect(known?.labels.contains("castle") == true && known?.numbers.count == 3)
+        #expect(zip(known?.numbers ?? [], [0.6, -0.8, 0]).allSatisfy { abs($0 - $1) < 0.01 })
+
+        // The older app leaves alone what the newer one found.
+        try await world.settle(phone, mac)
+        await mac.startLooking()
+        await mac.looking.finish()
+        #expect(await mac.state().photos.first?.foundTags == [Self.dog, "Places/Historic/Castle"])
+        #expect(await mac.state().tagging.waiting == 0)
+    }
+
+    @Test func aBetterModelLooksAgain() async throws {
+        let mac = try await first(TextTagger())
+        let id = try #require(try await mac.add(world.file("a.jpg", "photo dog")).added.first)
+        let tagger = TextTagger(version: 2, cluesVersion: 2)
+        let phone = try await world.join(device("Phone", .phone, tagger), to: mac)
+        try await world.settle(mac, phone)
+        await phone.startLooking()
+        await phone.looking.finish()
+        #expect(tagger.count == 1)
+        #expect(try await phone.clues(of: phone.entry(id))?.version == 2)
+        // What the old model said is gone, on both.
+        try await world.settle(phone, mac)
+        for library in [mac, phone] { #expect(try await clues(library) == 1) }
+    }
+
+    @Test func cluesGoWithTheirPhoto() async throws {
+        let mac = try await first(TextTagger())
+        let id = try #require(try await mac.add(world.file("a.jpg", "photo dog")).added.first)
+        _ = try await mac.add(world.file("b.jpg", "photo cat"))
+        try await mac.perform(.trash([id]))
+        try await mac.perform(.erase([id]))
+        #expect(try await clues(mac) == 1)
+    }
+
+    @Test func aNoCountsInAnotherGroup() async throws {
+        let mac = try await first(nil)
+        let id = try #require(try await mac.add(world.file("a.jpg", "photo")).added.first), document = try await mac.documentID(id)
+        func find(_ tags: [String], _ version: Int) async throws {
+            try await mac.engine.edit(document) { try Tags.note(tags, version: version, in: $0) }
+            try await mac.refresh([document])
+        }
+        try await find(["Places/Castle", "Places/Bridge", "Nature/Beach"], 1)
+        try await mac.perform(.removeTag([id], "Places/Castle"))
+        try await mac.perform(.addTag([id], "Places/Bridge"))
+        try await find(["Places/Historic/Castle", "Places/City/Bridge", "Nature/Water/Beach"], 2)
+        let photo = try #require(await mac.state().photos.first)
+        #expect(photo.tags == ["Nature/Water/Beach", "Places/Bridge"] && photo.foundTags == ["Nature/Water/Beach"])
+    }
 }

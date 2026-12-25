@@ -9,6 +9,11 @@ options:
     iOS: "26.0"
     macOS: "26.0"
   createIntermediateGroups: true
+  # A Core ML model is a folder, and Xcode compiles it.
+  fileTypes:
+    mlpackage:
+      file: true
+      buildPhase: sources
 
 settings:
   base:
@@ -60,6 +65,8 @@ targets:
       - package: Kit
         product: GalleryFaces
       - package: Kit
+        product: GalleryTags
+      - package: Kit
         product: GalleryWidgets
     settings:
       base:
@@ -85,6 +92,8 @@ targets:
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
         TARGETED_DEVICE_FAMILY: "1,2"
         SUPPORTS_MACCATALYST: NO
+        # GalleryTags reads the model without a class made for it.
+        COREML_CODEGEN_LANGUAGE: None
         # Where the app finds SQLCipher, on iOS and on the Mac.
         LD_RUNPATH_SEARCH_PATHS: ["$(inherited)", "@executable_path/Frameworks", "@executable_path/../Frameworks"]
         CODE_SIGN_STYLE: Automatic

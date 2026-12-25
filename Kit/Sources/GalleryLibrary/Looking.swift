@@ -5,6 +5,8 @@ import SyncKit
 /// What the app sees on a photo. Nil for what it didn't look for.
 struct Sight: Sendable {
     var tags: [String]?
+    /// Nil when the photo had clues that are still good.
+    var clues: Clues?
     var faces: [FoundFace]?
 }
 
@@ -15,27 +17,37 @@ extension SyncedLibrary {
     private func wants(_ entry: PhotoEntry?) -> (tags: Bool, faces: Bool) {
         let isImage = entry?.photo.kind != .video
         let isSeen = faceRound.map { round in entry?.faced.map { FacePrints.covers($0, round) } ?? false } ?? true
-        return (configuration.tagger != nil && catalog.library.findsTags && (entry?.tagged ?? 0) < Tags.version,
+        return (configuration.tagger.map { $0.version > entry?.tagged ?? 0 } == true && catalog.library.findsTags,
                 configuration.faceFinder != nil && !isSeen && isImage)
     }
 
-    /// - Parameter entry: nil for a new photo.
-    func look(at preview: Data, of entry: PhotoEntry? = nil, isVideo: Bool = false) async throws -> Sight {
+    /// - Parameters:
+    ///   - preview: nil when it isn't here. Then there may still be clues.
+    ///   - entry: nil for a new photo.
+    func look(at preview: Data?, of entry: PhotoEntry? = nil, isVideo: Bool = false) async throws -> Sight {
         let wanted = wants(entry)
         var sight = Sight()
-        if wanted.tags { sight.tags = try await TagNames.tags(for: configuration.tagger?.labels(in: preview) ?? []) }
-        if wanted.faces, !isVideo { sight.faces = try await configuration.faceFinder?.faces(in: preview) }
+        if wanted.tags, let tagger = configuration.tagger {
+            if let known = try await clues(of: entry) { sight.tags = try await tagger.tags(for: known) } else if let preview {
+                let clues = try await tagger.clues(in: preview)
+                sight.tags = try await tagger.tags(for: clues)
+                sight.clues = clues
+            }
+        }
+        if wanted.faces, !isVideo, let preview { sight.faces = try await configuration.faceFinder?.faces(in: preview) }
         return sight
     }
 
     /// The steps that write down what was seen, first the photo's own.
     func steps(_ sight: Sight, on photo: DocumentID) throws -> [Step] {
         let faces = try sight.faces.flatMap { found in try faceRound.map { try steps(found, on: photo, round: $0) } }, tags = sight.tags
+        let version = configuration.tagger?.version ?? 0, clues = sight.clues.flatMap(step)
         let own: Step = (photo, { document in
-            if let tags { try Tags.note(tags, in: document) }
+            if let tags { try Tags.note(tags, version: version, in: document) }
+            if let clues { try document.put(Clues.field, clues.id.description) }
             try faces?.photo(document)
         })
-        return [own] + (faces?.others ?? [])
+        return [own] + [clues].compactMap(\.self) + (faces?.others ?? [])
     }
 
     func startLooking() {
@@ -66,14 +78,16 @@ extension SyncedLibrary {
         guard !open.isEmpty else { return }
         var lastPublished = ContinuousClock.now
         while !open.isEmpty, !isAskedAgain(), !Task.isCancelled, !Self.needsRest {
-            var batch: [[Step]] = []
+            var batch: [Seen] = []
             while batch.count < 20, let id = open.popFirst() {
                 guard !Task.isCancelled, let entry = catalog.photos[id], isOpen(entry), let document = DocumentID(id) else { continue }
-                // One without its preview comes with a later download.
-                guard let preview = entry.reference(.preview, nil), engine.isOnDevice(preview) else { continue }
                 do {
-                    let sight = try await look(at: engine.read(preview), of: entry)
-                    try batch.append(steps(sight, on: document))
+                    var preview: Data?
+                    if let reference = entry.reference(.preview, nil), engine.isOnDevice(reference) { preview = try await engine.read(reference) }
+                    let sight = try await look(at: preview, of: entry)
+                    // One without its preview comes with a later download.
+                    guard sight.tags != nil || sight.faces != nil else { continue }
+                    try batch.append(Seen(steps: steps(sight, on: document), old: sight.clues == nil ? [] : clues(of: [id])))
                 } catch is CancellationError { return } catch { unreadable.insert(id) }
             }
             guard !batch.isEmpty else { continue }
@@ -86,15 +100,22 @@ extension SyncedLibrary {
         await publish()
     }
 
-    /// - Parameter batch: for each photo, the steps that go together.
-    private func write(_ batch: [[Step]]) async {
-        func write(_ steps: [Step]) async throws {
-            try await engine.edit(steps)
+    /// What to write down about one photo, all of it or nothing.
+    private struct Seen {
+        var steps: [Step]
+        /// The clues that the new ones replace.
+        var old: [DocumentID]
+    }
+
+    private func write(_ batch: [Seen]) async {
+        func write(_ batch: [Seen]) async throws {
+            let steps = batch.flatMap(\.steps)
+            try await engine.edit(steps, deleting: batch.flatMap(\.old))
             for step in steps { try await readAgain(step.id) }
         }
-        do { try await write(batch.flatMap(\.self)) } catch {
+        do { try await write(batch) } catch {
             // One of them may have been erased meanwhile. The others get their turn.
-            for steps in batch { do { try await write(steps) } catch { unreadable.insert(steps[0].id.description) } }
+            for seen in batch { do { try await write([seen]) } catch { unreadable.insert(seen.steps[0].id.description) } }
         }
     }
 

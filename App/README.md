@@ -51,6 +51,19 @@ Good to know:
 
 `App/tools/run.sh mac main -library sample-new -import look` tries it with drawn photos instead of your own.
 
+## New photos from the iPhone's camera
+
+The Camera app always saves to Apple Photos. LocalGallery can copy new photos from there by itself, on an iPhone or iPad. Choose *Copy New Photos* on the card in *Collections*, or turn it on in *Settings*, and allow access to all photos.
+
+- **When:** as soon as you open LocalGallery, for some seconds after you leave it, and in the background when the system gives it time. Nobody can say when that is, and it does nothing after you swipe the app away in the app switcher.
+- **What:** everything that's added to Apple Photos, also screenshots and photos from other apps, with what the import from Apple Photos brings. Captions, keywords and ratings need iOS 27. *Added since* in *Settings* starts at the day you turned it on. An earlier day brings older photos.
+- **Later changes:** a new edit, date or favorite in Apple Photos comes along the next time. What you changed in LocalGallery stays.
+- **No photo twice:** one that's in the library already, such as from the import on your Mac, is found by its original. What you deleted in LocalGallery doesn't come back.
+
+*Offer to delete copied photos* is off at first. Turned on, LocalGallery offers to delete those photos in Apple Photos that it copied and that iCloud has all files of. Before that, it reads each copy back and compares the original with the one in Apple Photos. Then the system asks you. If you use iCloud Photos, they go from Apple Photos on all your devices, and stay in its *Recently Deleted* album for up to 30 days. Test sync with a second device before you use it.
+
+A simulator has photos to try this with, but no background time. `-library sample -newPhotos YES` uses drawn ones.
+
 ## Try it with iCloud
 
 You need a paid Apple developer account, and two devices that are signed in to the same iCloud account.
@@ -76,7 +89,7 @@ An app from Xcode uses the container's development environment. Apps from TestFl
 
 ## Uploads and space
 
-An iPhone or iPad goes on with an upload after you leave the app: for some seconds to send your last change, after an import until it's done, and at times while it charges and you don't use it. The system shows the upload after an import and lets you stop it. It can end any of these early; then the upload goes on later where it stopped. If you swipe the app away in the app switcher, it uploads nothing until you open it again. A Mac uploads while the app is running, also without a window, and doesn't go to sleep by itself meanwhile.
+An iPhone or iPad goes on with an upload after you leave the app: for some seconds to send your last change, after an import until it's done, for some seconds now and then, and at times while it charges and you don't use it. The system shows the upload after an import and lets you stop it. It can end any of these early; then the upload goes on later where it stopped. If you swipe the app away in the app switcher, it uploads nothing until you open it again. A Mac uploads while the app is running, also without a window, and doesn't go to sleep by itself meanwhile.
 
 Thumbnails are on every device. Whether all originals are too is a switch in *Settings > Sync*, which shows while sync is on. A Mac keeps them all at first. While it's off, the button below it deletes the originals here that are in iCloud. When less than 5 GB are free, the app does that by itself, for the oldest photos first, and after the originals the larger previews. An original comes back when you zoom into the photo, edit, share or export it, or play a video. If you turn the switch off on all your devices, the only copy of an original may be the one in iCloud.
 

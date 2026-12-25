@@ -12,7 +12,7 @@ A photo library for iPhone, iPad and Mac. The library is in the app, encrypted, 
 - **`App/`** has the screens: one SwiftUI target for iOS 26 and macOS 26, laid out by width.
   - `Sources/Library/Libraries.swift` is the one place that decides which library the app opens. `Launch.swift` has the launch arguments.
   - The sync screens are SyncKit's (`SyncKitUI`). `AppModel` runs them with a `SyncModel`, and `Sources/Settings/SyncPage.swift` adds what this app has to say there. Change what they say or do in SyncKit, not here.
-  - `Sources/Import/ApplePhotos.swift` reads Apple Photos. It's the only file that knows PhotoKit; `OutsideLibrary` in `GalleryModel` is what the import sees.
+  - `Sources/Import/ApplePhotos.swift` reads Apple Photos. It's the only file that knows PhotoKit; `OutsideLibrary` in `GalleryModel` is what the import sees. `NewPhotos.swift` next to it copies new photos on iPhone and iPad.
   - `Sources/Edit/Renderer.swift` applies an edit's steps with Core Image.
   - `Widgets/` is the widgets' own target. `Widgets/Shared/` is in the app too. `Sources/Library/WidgetPublisher.swift` leaves the photos for them.
   - `Signing/Signing.xcconfig` turns on iCloud when there's a team. It reads the team from `Signing.xcconfig` at the root, and before that from `App/Signing.xcconfig`, if there's one. Git ignores both. Never commit a team.

@@ -16,7 +16,7 @@ The library is a [SyncKit](https://github.com/j23n/synckit) vault with the app I
 
 **An album** has a `name`, a `kind`, a `parent` folder, an `order` among its neighbors, a `cover`, and the map `photos` from each photo's ID to its place in the album.
 
-**A person** has a `name`, a `cover`, and whether they're `hidden` or `featured`. `merged` names the person that this one became part of.
+**A person** has a `name`, a `cover`, and whether they're `hidden` or `featured`. `merged` names the person that this one became part of. `contact` says who they are in the address book, with the contact's name and its ID on the device that linked it. Other devices go by the name.
 
 **Prints** hold numbers that say what the faces on one photo look like. They're erased with the photo, and all of them when finding people is turned off.
 
@@ -46,6 +46,7 @@ Most changes go together: tags, faces, album photos and different fields all mer
 | Two edits of one photo | One of them, the same on all devices | Which one, both as two photos, or both together where their steps allow it |
 | Two dates, places or captions | One of them | Which one |
 | Two names for one person | One of them | Which one |
+| Two contacts linked to one person | One of them, the same on all devices | Nothing |
 | Two people with one name | Both | Whether they're the same person |
 | A photo or an album deleted on one device and changed on another | It's back | Whether to keep it |
 | A photo erased on one device and restored on another | It's back | Whether to keep it |

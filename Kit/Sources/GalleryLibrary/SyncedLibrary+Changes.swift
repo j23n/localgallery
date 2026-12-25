@@ -144,6 +144,9 @@ extension SyncedLibrary {
         case .setPersonCover(let id, let photo):
             _ = try entry(photo)
             try await person(id) { try $0.put("cover", photo) }
+        case .setPersonContact(let id, let link):
+            let text = try link.map { try StoredContact($0).text() }
+            try await person(id) { try $0.set("contact", text) }
         case .mergePeople(let into, let from): try await merge(from, into: into)
 
         case .setMemoriesHidden(let ids, let isHidden):
@@ -270,10 +273,14 @@ extension SyncedLibrary {
         case .known(let id):
             guard let root = known(id) else { throw LibraryError.notFound }
             return (root, same(as: root), [])
-        case .new(let id, let name):
+        case .new(let id, let name, let link):
+            let contact = try link.map { try StoredContact($0).text() }
             let name = name.trimmingCharacters(in: .whitespacesAndNewlines), document = try documentID(id)
             guard document.kind == Layout.person, !name.isEmpty else { throw LibraryError.failed("A person needs a name.") }
-            let step: Step = (document, { try $0.put("name", name) })
+            let step: Step = (document, {
+                try $0.put("name", name)
+                try $0.set("contact", contact)
+            })
             return (id, [id], [step])
         }
     }
@@ -300,7 +307,15 @@ extension SyncedLibrary {
         guard from != into, catalog.people[from] != nil, catalog.people[into] != nil else { throw LibraryError.notFound }
         let from = catalog.root(from), into = catalog.root(into)
         guard from != into else { return }
-        try await person(from) { try $0.put("merged", into) }
+        let old = try documentID(from), new = try documentID(into)
+        let mark: Step = (old, { try $0.put("merged", into) })
+        var steps = [mark]
+        // Who they are in the address book goes along, unless the other is linked too.
+        if catalog.people[into]?.person.contact == nil, let link = catalog.people[from]?.person.contact {
+            let text = try StoredContact(link).text()
+            steps.append((new, { try $0.put("contact", text) }))
+        }
+        try await run(steps)
     }
 
     // MARK: Answers

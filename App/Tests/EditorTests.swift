@@ -8,10 +8,12 @@ import Testing
 
 /// The sample library, ready to look at.
 @MainActor func openSample() async throws -> LibraryModel {
-    let library = LibraryModel(SampleLibrary(filled: true, render: Renderer.jpeg))
+    let library = LibraryModel(
+        SampleLibrary(filled: true, render: Renderer.jpeg), addressBook: SampleAddressBook())
     let following = Task { await library.follow() }
     while !library.isLoaded { try await Task.sleep(for: .milliseconds(5)) }
     following.cancel()
+    await library.contacts.read()
     return library
 }
 

@@ -73,6 +73,11 @@ enum Libraries {
         return nil
     }
 
+    /// Where names are suggested from. The samples have made-up contacts.
+    static func addressBook(for source: LibrarySource) -> any AddressBook {
+        if case .sample = source { SampleAddressBook() } else { SystemAddressBook() }
+    }
+
     /// Where the widgets get their photos from. They show the main library, or
     /// in a build without a team the sample photos too.
     static func widgets(for source: LibrarySource) -> WidgetPlace? {

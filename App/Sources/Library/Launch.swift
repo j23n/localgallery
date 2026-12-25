@@ -11,6 +11,9 @@ import Foundation
 /// - `-details YES`: the photo's details.
 /// - `-faces YES`: the faces on the photo, to name them.
 /// - `-who YES`: the first faces without a name, to say who it is.
+/// - `-type lu`: a text in the field of such a question.
+/// - `-contact link`: the contacts to link a person to, or `show` for the card
+///   of the one they're linked to.
 /// - `-select YES`: an album with its first photos picked.
 /// - `-search lake`: the search for a text.
 /// - `-end YES`: the end of the settings.
@@ -49,6 +52,9 @@ enum Launch {
     static var showsDetails: Bool { isOn("details") }
     static var marksFaces: Bool { isOn("faces") }
     static var asksWho: Bool { isOn("who") }
+    static var typed: String { text("type") ?? "" }
+    static var linksContact: Bool { text("contact") == "link" }
+    static var showsContact: Bool { text("contact") == "show" }
     static var selects: Bool { isOn("select") }
     static var plays: Bool { isOn("play") }
     /// Noon of the day to show memories for, instead of today.

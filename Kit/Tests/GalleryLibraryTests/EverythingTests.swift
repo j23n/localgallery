@@ -42,6 +42,7 @@ import Testing
         case .setPersonHidden: "setPersonHidden"
         case .setPersonFeatured: "setPersonFeatured"
         case .setPersonCover: "setPersonCover"
+        case .setPersonContact: "setPersonContact"
         case .mergePeople: "mergePeople"
         case .setMemoriesHidden: "setMemoriesHidden"
         case .setFindsTags: "setFindsTags"
@@ -122,6 +123,7 @@ import Testing
         try await change(.removeFaces(faces))
         try await change(.setPersonHidden(ben, true))
         try await change(.setPersonFeatured(ada, true))
+        try await change(.setPersonContact(ada, ContactLink(id: "1", name: "Ada Lindqvist")))
         try await change(.renamePerson(ben, "Ada"))
         // Two people with one name are a question on both.
         let review = try #require(await phone.state().reviews.first)
@@ -143,6 +145,6 @@ import Testing
         try await world.settle(mac, phone, pad)
         #expect(await pad.state().photos.map(\.id) == [a])
         #expect(await shared(pad) == shared(mac))
-        #expect(done.count == 36)
+        #expect(done.count == 37)
     }
 }

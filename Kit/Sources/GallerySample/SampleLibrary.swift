@@ -315,6 +315,7 @@ public actor SampleLibrary: Library {
         case .setPersonHidden(let id, let on): try editPerson(id) { $0.isHidden = on }
         case .setPersonFeatured(let id, let on): try editPerson(id) { $0.isFeatured = on }
         case .setPersonCover(let id, let photo): try editPerson(id) { $0.cover = photo }
+        case .setPersonContact(let id, let link): try editPerson(id) { $0.contact = link }
         case .mergePeople(let into, let from): merge(from, into: into)
         case .setMemoriesHidden(let ids, true): state.hiddenMemories.formUnion(ids)
         case .setMemoriesHidden(let ids, false): state.hiddenMemories.subtract(ids)
@@ -349,8 +350,8 @@ public actor SampleLibrary: Library {
         case .known(let id):
             guard state.people.contains(where: { $0.id == id }) else { throw LibraryError.notFound }
             return id
-        case .new(let id, let name):
-            state.people.append(Person(id: id, name: name))
+        case .new(let id, let name, let contact):
+            state.people.append(Person(id: id, name: name, contact: contact))
             return id
         }
     }
@@ -385,7 +386,11 @@ public actor SampleLibrary: Library {
                 state.photos[index].faces[face].person = into
             }
         }
+        let contact = state.people.first { $0.id == from }?.contact
         state.people.removeAll { $0.id == from }
+        if let index = state.people.firstIndex(where: { $0.id == into }), state.people[index].contact == nil {
+            state.people[index].contact = contact
+        }
     }
 
     private func answer(_ id: String, _ answer: ReviewAnswer) throws {

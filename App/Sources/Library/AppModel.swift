@@ -24,9 +24,11 @@ final class AppModel {
     #if os(iOS)
         var showsSettings = false
     #endif
-    /// Opens the import from Apple Photos as soon as there's a library.
-    var opensPhotosImport = Launch.importStep != nil
-    /// The import into the open library, once its window was open.
+    /// Opens the activity window as soon as there's a library.
+    var opensActivity = Launch.importStep != nil || Launch.showsActivity
+    /// What the activity window shows. Nil for the first there is.
+    var activityTopic = Launch.importStep == nil ? Launch.activityTopic : .applePhotos
+    /// The import into the open library.
     private(set) var photosImport: PhotosImport?
     /// Copies new photos from Apple Photos, on iPhone and iPad.
     private(set) var newPhotos: NewPhotos?
@@ -160,7 +162,7 @@ final class AppModel {
         files?.stop()
         files = Libraries.files(for: source, library, answers)
         if Launch.showsInFiles { Task { [files] in await files?.turnOn() } }
-        photosImport = Libraries.outside(for: library).map { PhotosImport(from: $0, into: library) }
+        photosImport = Libraries.outside(for: library).map { PhotosImport(from: $0, into: library, defaults: answers) }
         newPhotos = Libraries.newPhotos(for: library).map {
             NewPhotos(from: $0, into: library, defaults: answers, canAdd: { [weak self] in self?.canAdd == true })
         }

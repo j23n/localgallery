@@ -15,7 +15,7 @@ struct FacesSection: View {
                 } set: {
                     library.send(.setFindsFaces($0))
                 })
-            if finding.isOn == true { StillToLookAt(count: finding.waiting) }
+            if finding.isOn == true { StillToLookAt(count: finding.look.waiting) }
         } header: {
             Text("People")
         } footer: {

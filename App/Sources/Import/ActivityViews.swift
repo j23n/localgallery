@@ -73,7 +73,8 @@ struct FloatingBars: ViewModifier {
 
     private func open() {
         #if os(macOS)
-            openWindow(id: ImportWindow.id)
+            app.activityTopic = Activities(app, library).list.first?.kind
+            openWindow(id: ActivityWindow.id)
         #else
             showsAll = true
         #endif
@@ -126,107 +127,6 @@ private struct ActivityBar: View {
         }
         .buttonStyle(.plain)
         .glassEffect(.regular.interactive())
-        .help("Show each of them")
+        .help("Show the activity")
     }
 }
-
-/// A line for each thing that the app works on.
-struct ActivityCard: View {
-    let activities: Activities
-    /// What the screen shows itself.
-    var without: Activity.Kind?
-
-    var body: some View {
-        let list = activities.list.filter { $0.kind != without }
-        if !list.isEmpty || !activities.alongside.isEmpty {
-            VStack(alignment: .leading, spacing: 18) {
-                ForEach(list) { activity in
-                    let isDone = activity.done >= activity.total
-                    VStack(alignment: .leading, spacing: 8) {
-                        line(
-                            activity.kind,
-                            isDone ? "Done" : "\(activity.done.formatted()) of \(activity.total.formatted())")
-                        ProgressView(value: Double(activity.done), total: Double(max(1, activity.total)))
-                            .accessibilityHidden(true)
-                    }
-                }
-                ForEach(activities.alongside, id: \.self) { line($0, "With each new photo") }
-            }
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .card()
-        }
-    }
-
-    private func line(_ kind: Activity.Kind, _ state: String) -> some View {
-        HStack {
-            Label(Self.name(kind), systemImage: Self.symbol(kind)).fontWeight(.semibold)
-            Spacer()
-            Text(state).monospacedDigit().foregroundStyle(Design.ink2)
-        }
-        .accessibilityElement(children: .combine)
-    }
-
-    private static func name(_ kind: Activity.Kind) -> String {
-        switch kind {
-        case .files: "Importing files"
-        case .applePhotos: "Importing from Apple Photos"
-        case .faces: "Finding faces"
-        case .tags: "Finding tags"
-        }
-    }
-
-    private static func symbol(_ kind: Activity.Kind) -> String {
-        switch kind {
-        case .files: "folder"
-        case .applePhotos: "photo.on.rectangle.angled"
-        case .faces: "person.crop.circle"
-        case .tags: "tag"
-        }
-    }
-}
-
-/// All that the app works on, where there's no import from Apple Photos that
-/// could show it.
-struct ActivityPage: View {
-    @Environment(AppModel.self) private var app
-    let library: LibraryModel
-
-    var body: some View {
-        let activities = Activities(app, library)
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                ActivityCard(activities: activities)
-                Text("You can go on using LocalGallery meanwhile.").font(.callout).foregroundStyle(Design.ink2)
-            }
-            .padding(20)
-        }
-        .scrollBounceBehavior(.basedOnSize)
-        .opacity(activities.list.isEmpty ? 0 : 1)
-        .overlay {
-            if activities.list.isEmpty { ContentUnavailableView("All done", systemImage: "checkmark.circle") }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Design.background)
-        .foregroundStyle(Design.ink)
-    }
-}
-
-#if os(iOS)
-    private struct ActivitySheet: View {
-        @Environment(\.dismiss) private var dismiss
-        @Environment(LibraryModel.self) private var library
-
-        var body: some View {
-            NavigationStack {
-                ActivityPage(library: library)
-                    .navigationTitle("In Progress")
-                    .inlineTitle()
-                    .toolbar {
-                        ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
-                    }
-            }
-            .presentationDetents([.medium, .large])
-        }
-    }
-#endif

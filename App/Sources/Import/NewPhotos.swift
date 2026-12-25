@@ -107,6 +107,11 @@ final class NewPhotos {
 
     // MARK: Copying
 
+    /// How many photos are still to copy.
+    var waiting: Int { record.waiting.count }
+    /// Whether the last copy left something to do and none runs now.
+    var isUnfinished: Bool { isOn && progress == nil && (waiting > 0 || failure != nil) }
+
     /// Looks for new photos and copies them. Returns when it's done, or once
     /// the calling task is cancelled.
     func copy() async {

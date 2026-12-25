@@ -15,7 +15,7 @@ struct TaggingSection: View {
                 } set: {
                     library.send(.setFindsTags($0))
                 })
-            if tagging.isOn { StillToLookAt(count: tagging.waiting) }
+            if tagging.isOn { StillToLookAt(count: tagging.look.waiting) }
         } header: {
             Text("Tags")
         } footer: {

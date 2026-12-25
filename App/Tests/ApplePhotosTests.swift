@@ -69,7 +69,8 @@
         /// The window's steps, with drawn photos.
         @MainActor @Test func goesThroughTheSteps() async throws {
             let library = SampleLibrary(filled: false, render: Renderer.jpeg)
-            let model = PhotosImport(from: SampleOutsideLibrary(), into: library)
+            let defaults = try #require(UserDefaults(suiteName: "test-\(UUID().uuidString)"))
+            let model = PhotosImport(from: SampleOutsideLibrary(), into: library, defaults: defaults)
             func wait() async throws {
                 for _ in 0..<600 where model.isRunning { try await Task.sleep(for: .milliseconds(50)) }
                 #expect(!model.isRunning && model.failure == nil)

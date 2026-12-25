@@ -30,10 +30,10 @@ struct RootView: View {
                     .task(id: ObjectIdentifier(library.contacts)) { await library.contacts.follow() }
                     #if os(macOS)
                         .onAppear {
-                            guard app.opensPhotosImport else { return }
-                            app.opensPhotosImport = false
-                            app.photosImport?.open()
-                            openWindow(id: ImportWindow.id)
+                            guard app.opensActivity else { return }
+                            app.opensActivity = false
+                            if Launch.importStep != nil { app.photosImport?.open() }
+                            openWindow(id: ActivityWindow.id)
                         }
                     #endif
                     .fileImporter(

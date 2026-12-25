@@ -31,7 +31,24 @@ final class PhotosImport {
     private(set) var isRunning = false
     /// A sentence about what went wrong last.
     private(set) var failure: String?
+    /// A copy that isn't done. The device remembers it, so that it can go on
+    /// after the app was closed.
+    private var unfinished: Unfinished? {
+        didSet { if unfinished != oldValue { defaults.set(try? JSONEncoder().encode(unfinished), forKey: Self.key) } }
+    }
     @ObservationIgnored private var task: Task<Void, Never>?
+    @ObservationIgnored private let defaults: UserDefaults
+
+    private static let key = "photosImportUnfinished"
+
+    struct Unfinished: Codable, Equatable {
+        /// Nil for everything.
+        var album: OutsideAlbum.ID?
+        var done: Int
+        var total: Int
+        var doneBytes: Int64
+        var totalBytes: Int64
+    }
 
     struct Room: Equatable {
         var needed: Int64 = 0
@@ -44,20 +61,37 @@ final class PhotosImport {
         let reserve: Int64 = 10_000_000_000
     }
 
-    init(from outside: any OutsideLibrary, into library: any Library) {
+    init(from outside: any OutsideLibrary, into library: any Library, defaults: UserDefaults) {
         self.outside = outside
         self.library = library
+        self.defaults = defaults
+        unfinished = defaults.data(forKey: Self.key).flatMap { try? JSONDecoder().decode(Unfinished.self, from: $0) }
+        guard let unfinished else { return }
+        step = .copy
+        copied = unfinished.album
     }
 
     /// Whether photos are being copied.
     var isCopying: Bool { isRunning && step == .copy }
 
+    /// Where a copy stopped that can go on.
+    var left: Unfinished? { isRunning || step != .copy ? nil : unfinished }
+
     // MARK: Steps
 
     /// Starts when the person asks for it the first time. The window also opens
     /// to show what else the app works on, and then nothing asks for access to
-    /// the photos.
-    func open() { if contents == nil, !isRunning { start() } }
+    /// the photos. A copy that stopped waits for the person to resume it.
+    func open() { if contents == nil, !isRunning, left == nil { start() } }
+
+    /// Begins with the first look, whatever a copy has left to do.
+    func startOver() {
+        unfinished = nil
+        copied = nil
+        progress = nil
+        step = .look
+        look()
+    }
 
     /// Looks, then goes to the step from the launch arguments.
     private func start() {
@@ -113,6 +147,11 @@ final class PhotosImport {
             do {
                 for try await progress in self.library.importPhotos(contents, from: self.outside, album: album) {
                     self.progress = progress
+                    self.unfinished =
+                        progress.done < progress.total
+                        ? Unfinished(
+                            album: album, done: progress.done, total: progress.total, doneBytes: progress.doneBytes,
+                            totalBytes: progress.totalBytes) : nil
                 }
             } catch {
                 await self.note(contents)
@@ -140,15 +179,20 @@ final class PhotosImport {
     }
 
     /// Looks again and copies what's new or changed.
-    func catchUp() {
+    func catchUp() { lookAndCopy(album: nil) }
+
+    /// Goes on with a copy that stopped.
+    func resume() { if contents == nil { lookAndCopy(album: copied) } else { copy(album: copied) } }
+
+    private func lookAndCopy(album: OutsideAlbum.ID?) {
         step = .copy
-        copied = nil
+        copied = album
         progress = nil
         run {
             let contents = try await self.outside.contents { _, _ in }
             await self.note(contents)
         } then: {
-            self.copy()
+            self.copy(album: album)
         }
     }
 

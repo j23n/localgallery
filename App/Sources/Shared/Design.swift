@@ -34,20 +34,22 @@ enum Design {
     static let cardRadius: CGFloat = 16
 }
 
-/// The main action of a screen: dark text on amber.
+/// The main action of a screen: dark text on amber, or white on red for one
+/// that deletes.
 struct MainButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
     var isWide = false
+    var isDestructive = false
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.body.weight(.semibold))
-            .foregroundStyle(Design.ink)
+            .foregroundStyle(isDestructive ? .white : Design.ink)
             .multilineTextAlignment(.center)
             .padding(.horizontal, 20)
             .padding(.vertical, 6)
             .frame(maxWidth: isWide ? .infinity : nil, minHeight: Self.height)
-            .background(Design.accent, in: .capsule)
+            .background(isDestructive ? Design.destructive : Design.accent, in: .capsule)
             .opacity(isEnabled ? (configuration.isPressed ? 0.8 : 1) : 0.5)
             .contentShape(.capsule)
     }

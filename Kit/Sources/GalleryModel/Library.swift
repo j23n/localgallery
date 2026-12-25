@@ -178,7 +178,7 @@ public enum LibraryChange: Hashable, Sendable {
 }
 
 /// What a reset of faces or tags forgets.
-public enum LookReset: Hashable, Sendable, CaseIterable {
+public enum LookReset: String, Hashable, Sendable {
     /// What the app found itself.
     case found
     /// Also what the person did: their people, or the tags they added.

@@ -64,6 +64,7 @@ struct SettingsView: View {
                         }
                     }
                 }
+                Section { ActivityRow() }
             #endif
             Section {
                 LabeledContent("Photos and videos", value: library.index.grid.count.formatted())

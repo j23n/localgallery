@@ -46,18 +46,18 @@ struct LocalGalleryApp: App {
         }
 
         #if os(macOS)
-            Window("Import from Apple Photos", id: ImportWindow.id) {
-                ImportWindow()
+            // The Window menu opens it.
+            Window("Activity", id: ActivityWindow.id) {
+                ActivityWindow()
                     .environment(app)
                     .tint(Design.accentText)
                     .syncColors()
                     .preferredColorScheme(.light)
             }
             .defaultSize(width: 880, height: 640)
-            // It opens only when it's asked for, and not from the Window menu.
+            // It opens only when it's asked for.
             .defaultLaunchBehavior(.suppressed)
             .restorationBehavior(.disabled)
-            .commandsRemoved()
 
             WindowGroup("Memory", id: SlideshowView.window, for: Memory.ID.self) { $memory in
                 if let memory, let library = app.library { SlideshowView(id: memory).environment(library) }

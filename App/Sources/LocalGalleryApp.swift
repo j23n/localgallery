@@ -19,6 +19,7 @@ struct LocalGalleryApp: App {
             RootView()
                 .environment(app)
                 .tint(Design.accentText)
+                .syncColors()
                 .preferredColorScheme(.light)
         }
         #if os(macOS)
@@ -48,6 +49,7 @@ struct LocalGalleryApp: App {
                 ImportWindow()
                     .environment(app)
                     .tint(Design.accentText)
+                    .syncColors()
                     .preferredColorScheme(.light)
             }
             .defaultSize(width: 880, height: 640)
@@ -69,6 +71,7 @@ struct LocalGalleryApp: App {
                 SettingsWindow()
                     .environment(app)
                     .tint(Design.accentText)
+                    .syncColors()
                     .preferredColorScheme(.light)
             }
         #endif

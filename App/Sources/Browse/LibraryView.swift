@@ -167,7 +167,7 @@ struct Screens<Content: View>: View {
     /// Whether this section shows what a widget links to.
     var followsLinks = false
     /// Whether SyncKit's screens are on the first one. They bring their own
-    /// colors: the app's text color would make their buttons hard to read.
+    /// text colors.
     var hasSharedParts = false
     @ViewBuilder var content: Content
     @State private var path = ScreenPath()

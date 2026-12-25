@@ -84,7 +84,7 @@ struct MemoryHeader: View {
     var body: some View {
         if let memory = library.memories[id] {
             Color.clear
-                .frame(height: 340)
+                .frame(height: Hero.height)
                 .overlay { MemoryCover(memory: memory) }
                 .overlay(alignment: .bottom) {
                     HStack(alignment: .bottom, spacing: 16) {
@@ -94,18 +94,9 @@ struct MemoryHeader: View {
                     }
                     .padding(20)
                 }
-                .clipShape(.rect(cornerRadius: Self.radius))
-                .padding(Self.margin)
+                .modifier(Hero())
         }
     }
-
-    #if os(macOS)
-        private static let radius: CGFloat = 20
-        private static let margin: CGFloat = 16
-    #else
-        private static let radius: CGFloat = 0
-        private static let margin: CGFloat = 0
-    #endif
 }
 
 /// Darker at the bottom, for white text.
@@ -120,9 +111,7 @@ private struct MemoryCover: View {
             } else {
                 Design.grouped
             }
-            LinearGradient(
-                stops: [.init(color: .clear, location: 0.35), .init(color: .black.opacity(0.7), location: 1)],
-                startPoint: .top, endPoint: .bottom)
+            Hero.shade
         }
         .clipped()
         .accessibilityHidden(true)
@@ -136,7 +125,7 @@ private struct MemoryTitle: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(memory.title)
-                .font(.system(isLarge ? .largeTitle : .title2, design: .serif).weight(.medium))
+                .font(isLarge ? Hero.title : .system(.title2, design: .serif).weight(.medium))
                 .italic()
                 .lineLimit(3)
             Text("\(memory.dates) · \(Words.photos(memory.photos.count))").font(isLarge ? .callout : .caption)

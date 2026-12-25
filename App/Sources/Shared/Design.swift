@@ -31,6 +31,12 @@ enum Design {
     static let accentText = Color(red: 0.529, green: 0.341, blue: 0.078)
     static let destructive = Color(red: 0.635, green: 0.243, blue: 0.184)
 
+    /// The map that the app draws itself.
+    static let sea = Color(red: 0.796, green: 0.839, blue: 0.831)
+    static let land = Color(red: 0.922, green: 0.867, blue: 0.765)
+    static let border = Color(red: 0.984, green: 0.965, blue: 0.925)
+    static let coast = Color(red: 0.725, green: 0.651, blue: 0.498)
+
     static let cardRadius: CGFloat = 16
 }
 
@@ -103,6 +109,16 @@ extension View {
         #endif
     }
 
+    /// Leaves the whole screen or window to what's on it, which then needs a
+    /// button of its own to go back.
+    @ViewBuilder func withoutBars() -> some View {
+        #if os(iOS)
+            toolbarVisibility(.hidden, for: .navigationBar, .tabBar)
+        #else
+            toolbarVisibility(.hidden, for: .windowToolbar)
+        #endif
+    }
+
     /// Hides the tab bar under a photo on iPhone.
     @ViewBuilder func withoutTabBar() -> some View {
         #if os(iOS)
@@ -111,6 +127,32 @@ extension View {
             self
         #endif
     }
+}
+
+/// The picture at the top of a page, with a title on it. On an iPhone or iPad
+/// it goes from edge to edge.
+struct Hero: ViewModifier {
+    static let height: CGFloat = 340
+    static let title = Font.system(.largeTitle, design: .serif).weight(.medium)
+    /// Darker at the bottom, for white text.
+    static let shade = LinearGradient(
+        stops: [.init(color: .clear, location: 0.35), .init(color: .black.opacity(0.7), location: 1)],
+        startPoint: .top, endPoint: .bottom)
+
+    func body(content: Content) -> some View {
+        content
+            .clipShape(.rect(cornerRadius: Self.radius))
+            .contentShape(.rect(cornerRadius: Self.radius))
+            .padding(Self.margin)
+    }
+
+    #if os(macOS)
+        private static let radius: CGFloat = 20
+        private static let margin: CGFloat = 16
+    #else
+        private static let radius: CGFloat = 0
+        private static let margin: CGFloat = 0
+    #endif
 }
 
 /// A circle for one choice of several.

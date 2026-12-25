@@ -38,6 +38,7 @@ import Testing
         case .unnameFace: "unnameFace"
         case .removeFace: "removeFace"
         case .nameFaces: "nameFaces"
+        case .checkFaces: "checkFaces"
         case .removeFaces: "removeFaces"
         case .renamePerson: "renamePerson"
         case .setPersonHidden: "setPersonHidden"
@@ -121,6 +122,7 @@ import Testing
         let faces = [FaceRef(photo: a, face: Face.newID()), FaceRef(photo: b, face: Face.newID())]
         for one in faces { try await change(.addFace(one.photo, id: one.face, area, .known(ada))) }
         try await change(.nameFaces(faces, .known(cleo)))
+        try await change(.checkFaces(cleo, are: [faces[0]], areNot: [faces[1]]))
         try await change(.removeFaces(faces))
         try await change(.setPersonHidden(ben, true))
         try await change(.setPersonFeatured(ada, true))
@@ -151,6 +153,6 @@ import Testing
         try await world.settle(mac, phone, pad)
         #expect(await pad.state().photos.map(\.id) == [a])
         #expect(await shared(pad) == shared(mac))
-        #expect(done.count == 38)
+        #expect(done.count == 39)
     }
 }

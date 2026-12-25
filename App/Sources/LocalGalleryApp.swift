@@ -36,6 +36,7 @@ struct LocalGalleryApp: App {
                 Button("Export Everything…") { app.library?.toExport = .everything }
                     .disabled(app.library?.exporting != nil || app.library?.index.state.photos.isEmpty != false)
             }
+            CommandGroup(after: .textEditing) { SearchCommand() }
             CommandGroup(after: .toolbar) {
                 Button("Sync Now") { Task { await app.sync() } }
                     .keyboardShortcut("r")

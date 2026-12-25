@@ -1,9 +1,11 @@
 import Foundation
+import GalleryModel
 
 /// Launch arguments that open a screen right away, for trying the app out and
 /// for screenshots:
 /// - `-show photos`: a section, by its name in `LibraryView.Section`, or an
 ///   album or a folder by its ID. An iPhone shows the Albums tab for those.
+///   `search` is the start of a search, over the photos on iPad and Mac.
 /// - `-open photo:lake`: a photo, an album, a person, or a review by its ID.
 /// - `-open days/2026-10-09`: a memory by its ID, or all of them for `memories`.
 /// - `-open similar`: the groups of similar photos.
@@ -22,7 +24,8 @@ import Foundation
 /// - `-contact link`: the contacts to link a person to, or `show` for the card
 ///   of the one they're linked to.
 /// - `-select YES`: an album with its first photos picked.
-/// - `-search lake`: the search for a text.
+/// - `-search lake`: the search for a text. `-with person:ada`,
+///   `-tagged Nature/Lake` and `-year 2026` narrow it down, also without a text.
 /// - `-end YES`: the end of the settings.
 /// - `-activity YES`: on iPhone and iPad, all that the app works on.
 /// - `-import look`: the import from Apple Photos, at a step by its name in
@@ -40,7 +43,7 @@ enum Launch {
         case "places": .places
         case "reviews": .reviews
         case "similar": .similar
-        case "search": .search
+        case "search": LibraryView.hasSidebar ? .photos : .search
         default: nil
         }
     }
@@ -82,7 +85,12 @@ enum Launch {
         let format = Date.ISO8601FormatStyle(timeZone: .current).year().month().day()
         return text("today").flatMap { try? Date($0, strategy: format) }?.addingTimeInterval(12 * 3600)
     }
-    static var search: String { text("search") ?? "" }
+    static var search: PhotoSearch {
+        PhotoSearch(
+            text: text("search") ?? "", people: text("with").map { [$0] } ?? [], tags: text("tagged").map { [$0] } ?? [],
+            dates: text("year").flatMap { Int($0) }.map { .year($0) })
+    }
+    static var startsSearch: Bool { text("show") == "search" }
     static var copiesNewPhotos: Bool { isOn("newPhotos") }
     static var showsInFiles: Bool { isOn("inFiles") }
     static var showsEnd: Bool { isOn("end") }

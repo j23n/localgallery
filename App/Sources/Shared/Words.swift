@@ -29,6 +29,26 @@ enum Words {
         return "\(old.year == new.year ? start.replacing(" \(old.year)", with: "") : start) to \(month(new))"
     }
 
+    /// Such as "Oct".
+    static func shortMonth(_ day: PhotoDay) -> String { format(day, .dateTime.month(.abbreviated)) }
+
+    /// Such as "2026", "October 2026" or "Oct 9 – 12, 2026".
+    static func dates(_ dates: PhotoDates) -> String {
+        if let year = dates.wholeYear { return String(year) }
+        if let month = dates.wholeMonth { return format(month, .dateTime.month(.wide).year()) }
+        let day = Date.FormatStyle.dateTime.day().month(.abbreviated).year()
+        guard dates.first != dates.last else { return format(dates.first, day) }
+        var style = Date.IntervalFormatStyle.interval.day().month(.abbreviated).year()
+        style.timeZone = .gmt
+        return (dates.first.noon(in: .gmt)..<dates.last.noon(in: .gmt)).formatted(style)
+    }
+
+    private static func format(_ day: PhotoDay, _ style: Date.FormatStyle) -> String {
+        var style = style
+        style.timeZone = .gmt
+        return day.noon(in: .gmt).formatted(style)
+    }
+
     @MainActor static func sync(_ sync: SyncStatus, _ model: SyncModel?) -> String {
         guard let model, model.isOn else { return "Only on this device" }
         if model.isPaused { return "Sync is waiting for you" }

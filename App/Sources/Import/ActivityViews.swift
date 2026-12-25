@@ -60,6 +60,9 @@ struct FloatingBars: ViewModifier {
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, bottom + room.height + 16)
+                // Stays low, behind the keyboard, or it's over what a search shows.
+                .frame(maxHeight: .infinity, alignment: .bottom)
+                .ignoresSafeArea(.keyboard, edges: .bottom)
                 .animation(.default, value: activities.list.isEmpty)
                 .animation(.default, value: room.height)
             }

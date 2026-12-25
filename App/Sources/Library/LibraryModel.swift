@@ -21,7 +21,7 @@ enum PhotoSource: Hashable, Sendable {
     case place(PhotoPlace.ID)
     /// A pin on the map.
     case spot(PhotoSpot)
-    case search(String)
+    case search(PhotoSearch)
 }
 
 /// The library's state, sorted for the screens.
@@ -115,6 +115,10 @@ final class LibraryModel {
         let names: [EntityID: String]
         let grid: [Photo]
         let months: [PhotoMonth]
+        /// The years with photos, newest first.
+        let years: [Int]
+        /// The people and tags on all of the grid's photos.
+        let choices: SearchChoices
         /// Browsable photos of each person, newest first.
         let photosOfPerson: [EntityID: [Photo]]
         /// Browsable photos of all albums in each folder, newest first.
@@ -130,6 +134,8 @@ final class LibraryModel {
             names = people.mapValues { [$0.name, $0.contact?.name].compactMap(\.self).joined(separator: " ") }
             grid = state.photos.browsable
             months = grid.byMonth()
+            years = Set(months.map(\.year)).sorted(by: >)
+            choices = SearchChoices(grid)
             photosOfFolder = state.photosOfFolders(grid)
             var ofPerson: [EntityID: [Photo]] = [:]
             var guesses: [EntityID: [FaceRef]] = [:]
@@ -175,8 +181,8 @@ final class LibraryModel {
         case .memory(let id): (memories[id]?.photos ?? []).compactMap { index.photos[$0] }.browsable
         case .place(let id): (places.found[id]?.photos ?? []).compactMap { index.photos[$0] }.browsable
         case .spot(let spot): spot.photos.compactMap { index.photos[$0] }.browsable
-        case .search(let text):
-            index.grid.filter { $0.matches(text, people: index.names, placeName: PlaceNames.shared.searchText) }
+        case .search(let search):
+            search.found(in: index.grid, people: index.names, placeName: PlaceNames.shared.searchText)
         }
     }
 

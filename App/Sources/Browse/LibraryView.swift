@@ -22,10 +22,20 @@ enum Route: Hashable {
     case review(String)
     case settings
     case sync
+
+    /// Whether the toolbar has the search field there. Next to a photo's or a
+    /// map's own buttons, it would be in the way.
+    var hasSearch: Bool {
+        switch self {
+        case .photo, .photoMap, .similarGroup, .review, .settings, .sync: false
+        default: true
+        }
+    }
 }
 
 /// The library's sections: a tab bar on iPhone, a sidebar with all albums on
-/// iPad and Mac. An iPhone keeps its tab bar when it's turned and gets wide.
+/// iPad and Mac, where a field in the toolbar searches. An iPhone keeps its tab
+/// bar when it's turned and gets wide.
 struct LibraryView: View {
     enum Section: Hashable {
         case albums, collections, photos, search
@@ -129,7 +139,7 @@ struct LibraryView: View {
         case .albums: Screens { AlbumsView() }
         case .collections: Screens(followsLinks: true, hasSharedParts: true) { CollectionsView() }
         case .photos: Screens { PhotosView() }
-        case .search: Screens { SearchView() }
+        case .search: Screens { SearchTab() }
         case .people: Screens { PeopleView() }
         case .places: Screens { PlacesView() }
         case .favorites: Screens { SourceView(source: .favorites) }
@@ -167,13 +177,14 @@ struct Screens<Content: View>: View {
             Group {
                 if hasSharedParts { content } else { content.foregroundStyle(Design.ink) }
             }
+            .searchesLibrary()
             .environment(path)
             .navigationDestination(for: Route.self) { route in
                 Group {
                     switch route {
                     case .settings: SettingsView()
                     case .sync: SyncPage()
-                    default: screen(for: route).foregroundStyle(Design.ink)
+                    default: screen(for: route).foregroundStyle(Design.ink).searchesLibrary(route.hasSearch)
                     }
                 }
                 // On each screen: next to a sidebar, they don't get it from the stack.

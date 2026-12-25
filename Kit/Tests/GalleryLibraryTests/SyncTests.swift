@@ -145,6 +145,75 @@ import Testing
         }
     }
 
+    /// The person turns sync off, goes on with the photos, and joins again.
+    @Test func aDeviceKeepsItsPhotosWithoutSync() async throws {
+        let world = try World(), mac = try await world.first(), phone = try await world.join("Phone", to: mac), sync = LibrarySync(phone)
+        _ = try await phone.add(world.file("a.jpg", "photo a"))
+        try await world.settle(phone, mac)
+        let photo = try #require(await phone.state().photos.first).id
+        #expect(try await phone.freeUpSpace() > 0)
+        #expect(await sync.filesElsewhere() == 1)
+
+        try await sync.fetchEverything()
+        try await sync.turnOff()
+        #expect(await phone.state().sync.phase == .off)
+        #expect(await phone.state().sync.upload == nil)
+        #expect(try await phone.freeUpSpace() == 0)
+        #expect(try String(contentsOf: await phone.original(of: photo), encoding: .utf8) == "photo a")
+        #expect(await !phone.isNew())
+
+        // Both go on by themselves.
+        _ = try await phone.add(world.file("b.jpg", "photo b"))
+        try await phone.perform(.setFavorite([photo], true))
+        _ = try await mac.add(world.file("c.jpg", "photo c"))
+        try await mac.sync()
+        #expect(await names(phone) == ["a.jpg", "b.jpg"])
+        #expect(await names(mac) == ["a.jpg", "c.jpg"])
+
+        try await world.join(phone, to: mac)
+        try await world.settle(phone, mac)
+        for library in [mac, phone] {
+            #expect(await names(library) == ["a.jpg", "b.jpg", "c.jpg"])
+            #expect(await library.state().photos.first { $0.id == photo }?.isFavorite == true)
+        }
+        #expect(await phone.state().sync.phase == .idle)
+    }
+
+    /// Without the others, only the recovery code opens the library in iCloud.
+    @Test func theOnlyDeviceSyncsAgainWithItsCode() async throws {
+        let world = try World(), code = RecoveryCode(), mac = try await world.first(code: code), sync = LibrarySync(mac)
+        _ = try await mac.add(world.file("a.jpg", "photo a"))
+        try await mac.sync()
+        try await sync.turnOff()
+        _ = try await mac.add(world.file("b.jpg", "photo b"))
+        _ = try await sync.recover(with: code, keeping: [], keepingEdits: true, side: nil, acceptingLosses: false)
+        try await sync.reload()
+        try await mac.sync()
+        #expect(await names(mac) == ["a.jpg", "b.jpg"])
+        #expect(try await mac.engine.blobsToUpload().isEmpty)
+        #expect(await mac.engine.devices().count == 1)
+    }
+
+    /// Originals may go again when they couldn't all be fetched, because then
+    /// the device may stay in the library.
+    @Test func freesSpaceAfterItCouldntFetchEverything() async throws {
+        let world = try World(), connection = TestConnection()
+        var configuration = world.configuration("Phone", .phone)
+        configuration.store = TestStore(base: configuration.store, connection: connection)
+        let phone = try await world.start(configuration)
+        _ = try await phone.add(world.file("a.jpg", "photo a"), world.file("b.jpg", "photo bb"))
+        try await phone.sync()
+        world.clock.advance(120)
+        #expect(try await phone.freeUpSpace() == 15)
+        let first = try #require(await phone.state().photos.first)
+        _ = try await phone.original(of: first.id)
+        world.clock.advance(120)
+        connection.isOn = false
+        await #expect(throws: (any Error).self) { try await LibrarySync(phone).fetchEverything() }
+        connection.isOn = true
+        #expect(try await phone.freeUpSpace() == first.originalBytes)
+    }
+
     @Test func leavesNoLibraryWhoseOriginalsDontFit() async throws {
         let world = try World()
         var configuration = world.configuration("Phone", .phone)

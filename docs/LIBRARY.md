@@ -40,6 +40,8 @@ They're blobs of the photo:
 
 A device deletes a file to make room only when SyncKit says that the store has all of it.
 
+Small pictures of faces aren't blobs and don't sync. Each device cuts them out of the previews and keeps them in a folder next to its library, sealed with a key of its own (`SealedShelf`).
+
 ## When two devices changed the same thing
 
 Most changes go together: tags, faces, album photos and different fields all merge. *To Review* asks about the rest. It works the questions out from the documents, so every device asks the same ones, and the answer is a change that settles them everywhere.

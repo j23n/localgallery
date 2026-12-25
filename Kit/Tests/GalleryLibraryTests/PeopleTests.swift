@@ -221,6 +221,25 @@ import Testing
         #expect(try await guess(ada) == ada)
     }
 
+    @Test func manyFacesAreCheckedAtOnce() async throws {
+        let (_, mac, id) = try await one(), ada = Person.newID(), left = left, right = right
+        try await mac.perform(.addPerson([id], .new(id: ada, name: "Ada")))
+        try await mac.perform(.removePerson([id], ada))
+        try await write(mac, id) { document in
+            for (face, area) in [("f1", left), ("f2", right)] {
+                try document.put(face, in: "faces", StoredFace(area, by: Mark.auto).text())
+                try document.put(face, in: "people", StoredPerson(person: ada, by: Mark.auto).text())
+            }
+        }
+        #expect(try await photo(mac).faces.map(\.isGuess) == [true, true])
+        try await mac.perform(.checkFaces(ada, are: [FaceRef(photo: id, face: "f1")], areNot: [FaceRef(photo: id, face: "f2")]))
+        #expect(try await photo(mac).faces.map(\.person) == [ada, nil])
+        #expect(try await photo(mac).faces.map(\.isGuess) == [false, false])
+        // The no stays.
+        try await write(mac, id) { try $0.put("f2", in: "people", StoredPerson(person: ada, by: Mark.auto).text()) }
+        #expect(try await photo(mac).faces.map(\.person) == [ada, nil])
+    }
+
     @Test func aFaceThatIsNoneStaysAway() async throws {
         let (_, mac, id) = try await one(), place = left
         try await write(mac, id) { try $0.put("f1", in: "faces", StoredFace(place, by: Mark.auto).text()) }

@@ -168,7 +168,9 @@ private struct SearchStart: View {
                     }
                 }
             }
-            .padding(.vertical, 16)
+            .padding(.top, 16)
+            // The last buttons can scroll out from under the progress bar.
+            .padding(.bottom, 88)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .foregroundStyle(Design.ink)

@@ -123,7 +123,9 @@ The app can find faces itself. It asks once, in *People*, and a switch in *Setti
 
 To fix wrong photos on a person's page, choose *Fix Wrong Photos* in its menu, pick them and choose *Not Lena*, or whoever it is. That takes the name off, or puts somebody else's in its place. *Choose Picture* in the same menu sets the photo that stands for the person. Both are also in the menu of each photo there: hold it, or right-click on the Mac.
 
-Everything happens on your devices, with two small models in `../Kit/Sources/GalleryFaces`. What a face looks like is kept as 128 numbers, which sync encrypted. When you turn finding off or erase a photo, its numbers are deleted on all devices. The names that the app gives aren't stored; each device works them out. `Kit/Sources/GalleryLibrary/FaceSorter.swift` has the limits for when two faces count as one person.
+When the app asks about many faces at once, a click takes one out or puts it back. To see the whole photo, point at a face and click the button in its corner, or hold the face on an iPhone or iPad. The arrow keys go on to the next one.
+
+Everything happens on your devices, with two small models in `../Kit/Sources/GalleryFaces`. What a face looks like is kept as 128 numbers, which sync encrypted. The device also keeps a small picture of each face it showed or will ask about, so that long lists scroll well. Those are encrypted too, in a folder next to the library, and don't sync. When you turn finding off or erase a photo, its numbers are deleted on all devices. The names that the app gives aren't stored; each device works them out. `Kit/Sources/GalleryLibrary/FaceSorter.swift` has the limits for when two faces count as one person.
 
 ### Contacts
 

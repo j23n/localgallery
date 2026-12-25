@@ -12,6 +12,10 @@ public protocol Library: Sendable {
     /// - Parameter edit: The version, or nil for the original.
     func picture(of photo: EntityID, edit: EditID?, size: PictureSize) async throws -> Data
 
+    /// Where this device keeps small pictures that it made from these. Nil when
+    /// it can't keep any.
+    var shelf: (any PictureShelf)? { get }
+
     /// A readable copy of the original file, under its own name, or of the
     /// finished picture from another app that is shown. It may have to
     /// be downloaded, so this can take a while. Call `release(_:)` when done
@@ -52,6 +56,10 @@ public protocol Library: Sendable {
     /// Deletes the originals on this device that are in iCloud. They come back
     /// when they're opened. Returns how many bytes that freed.
     func freeUpSpace() async throws -> Int64
+}
+
+extension Library {
+    public var shelf: (any PictureShelf)? { nil }
 }
 
 public struct ImportProgress: Hashable, Sendable {
@@ -127,6 +135,8 @@ public enum LibraryChange: Hashable, Sendable {
     case removeFace(EntityID, face: String)
     /// Gives many faces one name, such as a group's.
     case nameFaces([FaceRef], PersonChoice)
+    /// Says which of some faces are a person and which aren't.
+    case checkFaces(EntityID, are: [FaceRef], areNot: [FaceRef])
     /// Says that nobody has to know who these are.
     case removeFaces([FaceRef])
     /// Has the app find faces itself, or not, on all devices. Turned off, it

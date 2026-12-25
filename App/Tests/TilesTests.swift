@@ -3,13 +3,15 @@ import Testing
 @testable import LocalGallery
 
 @MainActor @Test func aWiderPageHasMoreTilesNextToEachOther() {
-    let size = TileSize(minimum: 100)
+    let size = TileSize(width: 100, narrowest: 80)
     // Two margins of 16, and a gap of 12 between tiles.
     #expect(size.columns(onPage: 32 + 100) == 1)
     #expect(size.columns(onPage: 32 + 211) == 1)
     #expect(size.columns(onPage: 32 + 212) == 2)
     #expect(size.columns(onPage: 32 + 8 * 112 - 12) == 8)
     #expect(size.columns(onPage: 0) == 1)
+    #expect(size.columns(onPage: 32 + 3 * 92 - 12) == 2)
+    #expect(size.columns(onPage: 32 + 3 * 92 - 12, isNarrow: true) == 3)
 }
 
 @MainActor @Test func theLastPlaceIsForShowAllWhenNotEverythingFits() {

@@ -20,11 +20,7 @@ struct PlacesView: View {
             .buttonStyle(.plain)
             .padding(.horizontal, TileSize.margin)
             .padding(.vertical, 12)
-        }
-        .onGeometryChange(for: Int.self) {
-            TileSize.page.columns(onPage: $0.size.width)
-        } action: {
-            columns = $0
+            .countsTiles(.small, $columns)
         }
         .background(Design.background)
         .overlay {
@@ -75,7 +71,7 @@ struct PlacesView: View {
     private func towns(of country: PhotoCountry, columns: Int) -> some View {
         let all = country.towns
         let shown = open.contains(country.id) ? all.count : TileSize.shown(all.count, of: all.count, room: 2 * columns)
-        return LazyVGrid(columns: TileSize.grid(columns), spacing: TileSize.gap) {
+        return TileGrid(columns: columns) {
             ForEach(all.prefix(shown)) { town in
                 NavigationLink(value: Route.grid(.place(town.id))) { PlaceCard(place: town) }
             }

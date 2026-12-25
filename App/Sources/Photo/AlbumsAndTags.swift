@@ -38,7 +38,7 @@ struct TagsPart: View {
     @Environment(LibraryModel.self) private var library
     let photo: Photo
     let open: (Route) -> Void
-    @State private var isAdding = false
+    @State private var isAdding = Launch.addsTag
 
     var body: some View {
         DetailsPart(title: "Tags") {

@@ -7,7 +7,7 @@ struct PeoplePart: View {
     let photo: Photo
     let markFaces: () -> Void
     let open: (Route) -> Void
-    @State private var isAdding = false
+    @State private var isAdding = Launch.addsPerson
 
     var body: some View {
         DetailsPart(title: "People") {

@@ -156,7 +156,7 @@ final class AppModel {
         widgets = Libraries.widgets(for: source).map { WidgetPublisher(library, in: $0) }
         photosImport = Libraries.outside(for: library).map { PhotosImport(from: $0, into: library) }
         newPhotos = Libraries.newPhotos(for: library).map {
-            NewPhotos(from: $0, into: library, defaults: answers) { [weak self] in self?.canAdd == true }
+            NewPhotos(from: $0, into: library, defaults: answers, canAdd: { [weak self] in self?.canAdd == true })
         }
         if Launch.copiesNewPhotos, let newPhotos {
             Task {

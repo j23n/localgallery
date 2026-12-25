@@ -48,7 +48,7 @@ private struct PinMap: View {
     }
 
     @Environment(LibraryModel.self) private var library
-    @Environment(\.openRoute) private var openRoute
+    @Environment(ScreenPath.self) private var path
     let start: MKCoordinateRegion
     @State private var wanted: Wanted?
     @State private var spots: [PhotoSpot] = []
@@ -60,7 +60,7 @@ private struct PinMap: View {
                 ForEach(spots) { spot in
                     Annotation("", coordinate: CLLocationCoordinate2D(spot.place)) {
                         // The map hosts its pins apart from the views around it.
-                        SpotPin(spot: spot, open: openRoute).environment(library)
+                        SpotPin(spot: spot, path: path).environment(library)
                     }
                     .annotationTitles(.hidden)
                 }
@@ -97,12 +97,12 @@ private struct SpotPin: View {
 
     @Environment(LibraryModel.self) private var library
     let spot: PhotoSpot
-    let open: @MainActor (Route) -> Void
+    let path: ScreenPath
 
     var body: some View {
         if let photo = library.index.photos[spot.id] {
             Button {
-                open(spot.photos.count == 1 ? .photo(photo.id, .spot(spot)) : .grid(.spot(spot)))
+                path.open(spot.photos.count == 1 ? .photo(photo.id, .spot(spot)) : .grid(.spot(spot)))
             } label: {
                 ThumbView(photo: photo, radius: 9)
                     .frame(width: Self.side, height: Self.side)
@@ -148,9 +148,4 @@ extension MapArea {
             center: Place(latitude: region.center.latitude, longitude: region.center.longitude),
             height: region.span.latitudeDelta, width: region.span.longitudeDelta)
     }
-}
-
-extension EnvironmentValues {
-    /// Goes to a screen in the same section, from where a link can't.
-    @Entry var openRoute: @MainActor @Sendable (Route) -> Void = { _ in }
 }

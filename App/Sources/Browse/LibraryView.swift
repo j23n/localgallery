@@ -137,6 +137,15 @@ struct LibraryView: View {
     }
 }
 
+/// The screens that are open in a section, over its first one.
+@MainActor @Observable
+final class ScreenPath {
+    var routes = Launch.route.map { [$0] } ?? []
+
+    /// Goes to a screen from where a link can't, such as a toolbar or a map.
+    func open(_ route: Route) { routes.append(route) }
+}
+
 /// A section's own stack of screens.
 struct Screens<Content: View>: View {
     @Environment(AppModel.self) private var app
@@ -147,10 +156,10 @@ struct Screens<Content: View>: View {
     /// colors: the app's text color would make their buttons hard to read.
     var hasSharedParts = false
     @ViewBuilder var content: Content
-    @State private var path = Launch.route.map { [$0] } ?? []
+    @State private var path = ScreenPath()
 
     var body: some View {
-        NavigationStack(path: $path) {
+        NavigationStack(path: $path.routes) {
             Group {
                 if hasSharedParts { content } else { content.foregroundStyle(Design.ink) }
             }
@@ -162,10 +171,10 @@ struct Screens<Content: View>: View {
                 }
             }
         }
-        .environment(\.openRoute) { path.append($0) }
+        .environment(path)
         .onChange(of: library.isLoaded ? app.link : nil, initial: true) { _, link in
             guard followsLinks, let link else { return }
-            path = library.screens(for: link)
+            path.routes = library.screens(for: link)
             app.link = nil
         }
     }

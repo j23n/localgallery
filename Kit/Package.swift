@@ -23,6 +23,8 @@ let package = Package(
         .library(name: "GalleryFaces", targets: ["GalleryFaces"]),
         .library(name: "GalleryTags", targets: ["GalleryTags"]),
         .library(name: "GalleryWidgets", targets: ["GalleryWidgets"]),
+        .library(name: "GalleryFiles", targets: ["GalleryFiles"]),
+        .library(name: "GallerySealed", targets: ["GallerySealed"]),
     ],
     dependencies: [
         synckit,
@@ -58,10 +60,16 @@ let package = Package(
         // Finds tags, with a Core ML model that the app brings and a list of tags.
         .target(name: "GalleryTags", dependencies: ["GalleryLibrary"], exclude: ["README.md"], resources: [.copy("Tags")]),
         .testTarget(name: "GalleryTagsTests", dependencies: ["GalleryLibrary", "GallerySample", "GalleryTags"], resources: [.copy("Numbers")]),
-        // What the app hands to its widgets, sealed. It doesn't use SyncKit,
-        // because a widget gets little memory.
-        .target(name: "GalleryWidgets", dependencies: ["GalleryModel", .product(name: "Crypto", package: "swift-crypto")]),
-        .testTarget(name: "GalleryWidgetsTests", dependencies: ["GalleryModel", "GalleryWidgets"]),
+        // A folder with a key of its own, for what the app hands to its
+        // extensions. They don't use SyncKit, because they get little memory.
+        .target(name: "GallerySealed", dependencies: [.product(name: "Crypto", package: "swift-crypto")]),
+        .testTarget(name: "GallerySealedTests", dependencies: ["GallerySealed"]),
+        // What the app hands to its widgets.
+        .target(name: "GalleryWidgets", dependencies: ["GalleryModel", "GallerySealed"]),
+        .testTarget(name: "GalleryWidgetsTests", dependencies: ["GalleryModel", "GallerySealed", "GalleryWidgets"]),
+        // What the app hands to the Files app, and the extension that shows it there.
+        .target(name: "GalleryFiles", dependencies: ["GalleryModel", "GallerySealed"]),
+        .testTarget(name: "GalleryFilesTests", dependencies: ["GalleryFiles", "GalleryModel", "GallerySealed"]),
         // A library in memory with drawn photos, to try the screens without a
         // real one. Its sync ends in a temporary folder.
         .target(name: "GallerySample", dependencies: ["GalleryModel", .product(name: "SyncKit", package: "synckit"), .product(name: "SyncKitUI", package: "synckit")], resources: [.copy("Pictures")]),

@@ -22,8 +22,8 @@ struct Sidebar: View {
                 row("People", "person.crop.circle", .people)
                 row("Places", "map", .places)
                 row("Favorites", "heart", .favorites)
-                row("Similar Photos", "square.stack.3d.down.right", .similar).badge(library.state.similar.count)
-                row("To Review", "square.on.square", .reviews).badge(library.state.reviews.count)
+                row("Similar Photos", "square.stack.3d.down.right", .similar, badge: library.state.similar.count)
+                row("To Review", "square.on.square", .reviews, badge: library.state.reviews.count)
                 row("Recently Deleted", "trash", .trash)
                 row("Search", "magnifyingglass", .search)
             }
@@ -55,8 +55,12 @@ struct Sidebar: View {
         .onChange(of: isGone) { if isGone { section = .collections } }
     }
 
-    private func row(_ title: String, _ symbol: String, _ section: LibraryView.Section) -> some View {
-        Label(title, systemImage: symbol).tag(section)
+    /// The tag comes last. The list doesn't find it under a badge, and then a
+    /// click on the row does nothing.
+    private func row(
+        _ title: String, _ symbol: String, _ section: LibraryView.Section, badge: Int = 0
+    ) -> some View {
+        Label(title, systemImage: symbol).badge(badge).tag(section)
     }
 
     private var header: some View {

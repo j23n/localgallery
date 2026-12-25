@@ -163,7 +163,7 @@ private func state(of library: SampleLibrary) async throws -> LibraryState {
 }
 
 @Test func similarPhotosAreSettled() async throws {
-    let library = SampleLibrary(filled: true, findsSimilar: true, render: render)
+    let library = SampleLibrary(filled: true, similar: 4, render: render)
     let groups = try await state(of: library).similar
     #expect(groups.map(\.photos.count) == [6, 24, 9, 12])
     let photos = groups[0].photos
@@ -181,4 +181,12 @@ private func state(of library: SampleLibrary) async throws -> LibraryState {
     #expect(state.albums.allSatisfy { photos.isSuperset(of: $0.photos) && Set($0.photos).count == $0.photos.count })
     #expect(state.albums.map(\.photos.count).max() == 600)
     #expect(Set(state.photos.compactMap(\.place)).count > 30)
+}
+
+@Test func aSampleCanHaveManyGroups() async throws {
+    let library = SampleLibrary(filled: true, similar: 500, render: render)
+    let state = try await state(of: library)
+    #expect(state.similar.count == 500)
+    #expect(Set(state.similar.map(\.id)).count == 500)
+    #expect(Set(state.photos.map(\.id)).count == state.photos.count)
 }

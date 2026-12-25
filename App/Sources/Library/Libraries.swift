@@ -16,7 +16,8 @@ import SyncKitUI
 /// - `-library sample` opens the sample photos, `-library sample-new` starts
 ///   at the first launch without anything, `-library sample-notices` has
 ///   something to tell about sync, `-library sample-faces` has faces without a
-///   name, and `-library sample-similar` has photos that look alike.
+///   name, `-library sample-similar` has photos that look alike, and
+///   `-library sample-many-similar` has 500 groups of them.
 /// - `-library sample-large` has 50,000 photos and 300 albums, and
 ///   `-library sample-busy` also changes every few seconds.
 /// - `-profile <name>` keeps a library of its own under that name, so a second
@@ -40,6 +41,7 @@ enum Libraries {
         case "sample-notices": .sample(.notices)
         case "sample-faces": .sample(.faces)
         case "sample-similar": .sample(.similar)
+        case "sample-many-similar": .sample(.manySimilar)
         case "sample-large": .sample(.large)
         case "sample-busy": .sample(.busy)
         case "sample-new": .sample(.new)
@@ -99,8 +101,23 @@ enum Libraries {
     /// in a build without a team the sample photos too.
     static func widgets(for source: LibrarySource) -> WidgetPlace? {
         guard profile == "main" else { return nil }
-        if case .sample = source, !WidgetPlace.isTest { return nil }
+        if case .sample = source, !ExtensionPlace.isTest { return nil }
         return .current
+    }
+
+    /// Shows photos in the Files app of an iPhone or iPad: those of the main
+    /// library, or in a build without a team the sample photos too. A Mac has
+    /// other ways to get a photo into an app.
+    static func files(for source: LibrarySource, _ library: any Library, _ defaults: UserDefaults) -> PhotosInFiles? {
+        #if os(iOS)
+            guard profile == "main" else { return nil }
+            if case .sample = source, !ExtensionPlace.isTest { return nil }
+            return ExtensionPlace.named("Files").map {
+                PhotosInFiles(library, in: $0, files: SystemFilesApp(), defaults: defaults)
+            }
+        #else
+            return nil
+        #endif
     }
 
     /// Whether the devices meet in iCloud.

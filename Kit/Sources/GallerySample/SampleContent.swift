@@ -37,6 +37,15 @@ struct SampleContent: Sendable {
         return content
     }
 
+    /// The numbers are those of a larger library.
+    mutating func addLooks() {
+        let faces = LookProgress(done: 1240, total: 5310), tags = LookProgress(done: 3480, total: 5310)
+        state.faceFinding.waiting = faces.total - faces.done
+        state.faceFinding.progress = faces
+        state.tagging.waiting = tags.total - tags.done
+        state.tagging.progress = tags
+    }
+
     static func id(_ kind: String, _ name: String) -> EntityID { "\(kind):\(name)" }
 
     static func day(_ year: Int, _ month: Int, _ day: Int, _ hour: Int = 12, _ minute: Int = 0, offset: Int = 7200)

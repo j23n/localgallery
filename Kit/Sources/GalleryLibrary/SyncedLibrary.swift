@@ -31,6 +31,8 @@ public actor SyncedLibrary: Library {
     var transferFailures = TransferFailures()
     private var isSubscribed = false
     let uploads = Repeating(), downloads = Repeating(), looking = Repeating(), sorting = Repeating(), grouping = Repeating()
+    /// How many photos it has looked at since it began. Nil while it doesn't.
+    var looked: (tags: Int, faces: Int)?
     /// Photos that a look failed on, until the app starts again.
     var unreadable: Set<String> = []
     let sorter = FaceSorting()
@@ -164,8 +166,9 @@ public actor SyncedLibrary: Library {
         measure()
         state.sync = status
         let waiting = waitingForLook()
-        state.tagging = Tagging(isOn: catalog.library.findsTags, waiting: waiting.tags)
-        state.faceFinding = FaceFinding(isOn: catalog.library.faceRound.map { !$0.isEmpty }, waiting: waiting.faces, isPossible: configuration.faceFinder != nil)
+        state.tagging = Tagging(isOn: catalog.library.findsTags, waiting: waiting.tags, progress: looked.flatMap { Self.progress($0.tags, waiting.readyForTags) })
+        state.faceFinding = FaceFinding(isOn: catalog.library.faceRound.map { !$0.isEmpty }, waiting: waiting.faces, isPossible: configuration.faceFinder != nil,
+                                        progress: looked.flatMap { Self.progress($0.faces, waiting.readyForFaces) })
         broadcast.send(state)
         startSorting()
         startGrouping()

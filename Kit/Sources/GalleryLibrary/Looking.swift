@@ -55,15 +55,31 @@ extension SyncedLibrary {
         looking.start { [weak self] isAskedAgain in await self?.lookAtPhotos(until: isAskedAgain) }
     }
 
-    /// How many photos wait for a look, for tags and for faces.
-    func waitingForLook() -> (tags: Int, faces: Int) {
-        var result = (tags: 0, faces: 0)
+    /// Photos that wait for a look. Those are ready whose preview is here, or
+    /// for tags also their clues.
+    struct WaitingForLook {
+        var tags = 0, faces = 0, readyForTags = 0, readyForFaces = 0
+    }
+
+    func waitingForLook() -> WaitingForLook {
+        var result = WaitingForLook()
         for entry in catalog.photos.values where isOpen(entry) {
             let wanted = wants(entry)
-            if wanted.tags { result.tags += 1 }
-            if wanted.faces { result.faces += 1 }
+            let hasPreview = entry.here.contains(PhotoEntry.blob(.preview, nil))
+            if wanted.tags {
+                result.tags += 1
+                if hasPreview || !entry.clues.isEmpty { result.readyForTags += 1 }
+            }
+            if wanted.faces {
+                result.faces += 1
+                if hasPreview { result.readyForFaces += 1 }
+            }
         }
         return result
+    }
+
+    static func progress(_ done: Int, _ ready: Int) -> LookProgress? {
+        done + ready > 0 ? LookProgress(done: done, total: done + ready) : nil
     }
 
     private func isOpen(_ entry: PhotoEntry) -> Bool {
@@ -75,7 +91,14 @@ extension SyncedLibrary {
     private func lookAtPhotos(until isAskedAgain: @escaping @Sendable () -> Bool) async {
         // The newest first.
         var open = catalog.photos.values.filter(isOpen).map(\.photo).sorted { ($0.sortDate, $0.id) > ($1.sortDate, $1.id) }.map(\.id)[...]
-        guard !open.isEmpty else { return }
+        guard !open.isEmpty else {
+            // What was asked for while it looked was nothing new.
+            if looked != nil {
+                looked = nil
+                await publish()
+            }
+            return
+        }
         var lastPublished = ContinuousClock.now
         while !open.isEmpty, !isAskedAgain(), !Task.isCancelled, !Self.needsRest {
             var batch: [Seen] = []
@@ -87,16 +110,20 @@ extension SyncedLibrary {
                     let sight = try await look(at: preview, of: entry)
                     // One without its preview comes with a later download.
                     guard sight.tags != nil || sight.faces != nil else { continue }
-                    try batch.append(Seen(steps: steps(sight, on: document), old: sight.clues == nil ? [] : clues(of: [id])))
+                    try batch.append(Seen(steps: steps(sight, on: document), old: sight.clues == nil ? [] : clues(of: [id]),
+                                          hasTags: sight.tags != nil, hasFaces: sight.faces != nil))
                 } catch is CancellationError { return } catch { unreadable.insert(id) }
             }
             guard !batch.isEmpty else { continue }
             await write(batch)
+            looked = ((looked?.tags ?? 0) + batch.count(where: \.hasTags), (looked?.faces ?? 0) + batch.count(where: \.hasFaces))
             if lastPublished.duration(to: .now) > .seconds(3) {
                 await publish()
                 lastPublished = .now
             }
         }
+        // Otherwise it goes on right away.
+        if !isAskedAgain() { looked = nil }
         await publish()
     }
 
@@ -105,6 +132,8 @@ extension SyncedLibrary {
         var steps: [Step]
         /// The clues that the new ones replace.
         var old: [DocumentID]
+        /// What it was looked at for.
+        var hasTags: Bool, hasFaces: Bool
     }
 
     private func write(_ batch: [Seen]) async {

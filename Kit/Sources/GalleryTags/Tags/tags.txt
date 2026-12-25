@@ -1,0 +1,762 @@
+# The tags that LocalGallery finds. A line without bars names a group. The others have
+#   the tag | words for SigLIP 2, which end "This is a photo of …" | labels of Apple's classifier
+# Either of the last two may be missing. After a change, run Kit/tools/tag-model/tags.py.
+
+Animals
+    Angelfish | an angelfish | angelfish
+    Ant | an ant | ant
+    Aquarium | an aquarium | fishtank
+    Barnacle | a barnacle | barnacle
+    Barracuda | a barracuda | barracuda
+    Bear | a bear | bear
+    Bee | a bee | bee
+    Beehive | a beehive | beehive
+    Bird | a bird | bird
+    Bird Of Prey | a bird of prey | raptor
+    Birdhouse | a birdhouse | birdhouse
+    Bison | a bison | bison
+    Boar | a boar | boar
+    Bobcat | a bobcat | bobcat
+    Butterfly | a butterfly | butterfly
+    Camel | a camel | camel
+    Cat | a cat | cat adult_cat
+    Caterpillar | a caterpillar | caterpillar
+    Centipede | a centipede | centipede
+    Chameleon | a chameleon | chameleon
+    Cheetah | a cheetah | cheetah
+    Chinchilla | a chinchilla | chinchilla
+    Clownfish | a clownfish | clownfish
+    Cockatoo | a cockatoo | cockatoo
+    Cougar | a cougar | cougar
+    Cow | a cow | cow
+    Crab | a crab | crab
+    Crocodile | a crocodile | alligator_crocodile
+    Deer | a deer | deer
+    Dinosaur | a dinosaur | dinosaur
+    Dog | a dog | dog australian_shepherd basenji basset beagle bernese_mountain bichon bulldog chihuahua collie corgi dachshund dalmatian doberman german_shepherd greyhound hound husky irish_wolfhound jack_russell_terrier malamute malinois mastiff newfoundland pitbull pomeranian poodle pug retriever ridgeback rottweiler saint_bernard schnauzer setter sheepdog spaniel terrier vizsla weimaraner
+    Dolphin | a dolphin | dolphin
+    Donkey | a donkey | donkey
+    Dove | a dove | dove
+    Dragonfly | a dragonfly | dragonfly
+    Eagle | an eagle | eagle
+    Elephant | an elephant | elephant
+    Elk | an elk | elk
+    Falcon | a falcon | peregrine
+    Ferret | a ferret | ferret
+    Fish | a fish | fish
+    Flamingo | a flamingo | flamingo
+    Fox | a fox | fox
+    Frog | a frog | frog
+    Gecko | a gecko | gecko
+    Gerbil | a gerbil | gerbil
+    Giraffe | a giraffe | giraffe
+    Goat | a goat | goat
+    Goldfish | a goldfish | goldfish
+    Gull | a gull | gull
+    Guppy | a guppy | guppy
+    Hamster | a hamster | hamster
+    Hedgehog | a hedgehog | hedgehog
+    Heron | a heron | heron
+    Hippopotamus | hippopotamus | hippopotamus
+    Horse | a horse | horse
+    Hummingbird | a hummingbird | hummingbird
+    Hyena | a hyena | hyena
+    Iguana | an iguana | iguana
+    Insect | an insect | insect
+    Jellyfish | a jellyfish | jellyfish
+    Kangaroo | a kangaroo | kangaroo
+    Kitten | a kitten | kitten
+    Koala | a koala | koala
+    Koi | a koi | koi
+    Ladybug | a ladybug | ladybug
+    Lemur | a lemur | lemur
+    Leopard | a leopard | leopard
+    Lion | a lion | lion
+    Lionfish | a lionfish | lionfish
+    Lizard | a lizard | lizard monitor_lizard
+    Llama | a llama | llama
+    Lobster | a lobster | lobster
+    Lynx | a lynx | lynx
+    Millipede | a millipede | millipede
+    Moose | a moose | moose
+    Moth | a moth | moth
+    Nest | a nest | nest
+    Ostrich | an ostrich | ostrich
+    Otter | an otter | otter
+    Owl | an owl | owl
+    Oyster | an oyster | oyster
+    Panda | a panda | panda
+    Parakeet | a parakeet | parakeet
+    Parrot | a parrot | parrot
+    Peacock | a peacock | peacock
+    Pelican | a pelican | pelican
+    Penguin | a penguin | penguin
+    Pig | a pig | pig
+    Pigeon | a pigeon | pigeon
+    Porcupine | a porcupine | porcupine
+    Prairie Dog | a prairie dog | prairie_dog
+    Puffer Fish | a puffer fish | puffer_fish
+    Puffin | a puffin | puffin
+    Rabbit | a rabbit | rabbit
+    Raccoon | a raccoon | raccoon
+    Rat | a rat | rat
+    Raven | a raven | raven
+    Rhinoceros | rhinoceros | rhinoceros
+    Sandpiper | a sandpiper | sandpiper
+    Scorpion | a scorpion | scorpion
+    Sea Lion | a sea lion | sealion
+    Sea Urchin | a sea urchin | urchin
+    Seahorse | a seahorse | seahorse
+    Seal | a seal animal | seal
+    Shark | a shark | shark
+    Sheep | a sheep | sheep
+    Skunk | a skunk | skunk
+    Snail | a snail | snail
+    Snake | a snake | python rattlesnake snake
+    Sparrow | a sparrow | sparrow
+    Spider | a spider | spider
+    Spiderweb | a spiderweb | spiderweb
+    Squirrel | a squirrel | squirrel
+    Starfish | a starfish | starfish
+    Stingray | a stingray | stingray
+    Stork | a stork | stork
+    Sunfish | a sunfish | sunfish
+    Swan | a swan | swan
+    Swordfish | a swordfish | swordfish
+    Tiger | a tiger | tiger
+    Toad | a toad | toad
+    Tortoise | a tortoise | tortoise
+    Toucan | a toucan | toucan
+    Turtle | a turtle | turtle
+    Vulture | a vulture | vulture
+    Walrus | walrus | walrus
+    Whale | a whale | whale
+    Wolf | a wolf | coyote_wolf
+    Woodpecker | a woodpecker | woodpecker
+    Worm | a worm | worm
+    Zebra | a zebra | zebra
+
+Food
+    Almond | an almond | almond
+    Apple | an apple | apple
+    Apricot | an apricot | apricot
+    Artichoke | an artichoke | artichoke
+    Asparagus | asparagus | asparagus
+    Avocado | an avocado | avocado
+    Bacon | bacon | bacon
+    Bagel | a bagel | bagel
+    Baklava | baklava | baklava
+    Banana | a banana | banana
+    Beer | beer | beer
+    Beet | a beet | beet
+    Bell Pepper | a bell pepper | bell_pepper
+    Berries | berries | berry
+    Biryani | biryani | biryani
+    Biscotti | a biscotti | biscotti
+    Blackberry | a blackberry | blackberry
+    Blueberry | a blueberry | blueberry
+    Bread | bread | bread white_bread
+    Broccoli | broccoli | broccoli
+    Brownie | a brownie | brownie
+    Bruschetta | a bruschetta | bruschetta
+    Bubble Tea | a bubble tea | bubble_tea
+    Burrito | a burrito | burrito
+    Cake | a cake | cake cake_regular
+    Candy | candy | candy
+    Candy Cane | a candy cane | candy_cane
+    Caprese | a caprese | caprese
+    Carrot | a carrot | carrot
+    Casserole | a casserole | casserole
+    Cauliflower | a cauliflower | cauliflower
+    Cereal | cereal | cereal
+    Cheese | cheese | cheese
+    Cheesecake | a cheesecake | cheesecake
+    Cherry | a cherry | cherry
+    Chestnut | a chestnut | chestnut
+    Chocolate | chocolate | chocolate
+    Citrus Fruit | a citrus fruit | citrus_fruit
+    Cocktail | a cocktail | cocktail
+    Coconut | a coconut | coconut
+    Coffee | coffee | coffee
+    Coleslaw | coleslaw | coleslaw
+    Cookie | a cookie | cookie
+    Corn | corn | corn
+    Crepe | a crepe | crepe
+    Croissant | a croissant | croissant
+    Cucumber | a cucumber | cucumber
+    Cupcake | a cupcake | cupcake
+    Curry | a curry | curry
+    Dessert | a dessert | dessert
+    Donut | a donut | donut
+    Dumpling | a dumpling | dumpling
+    Durian | a durian | durian
+    Easter Egg | an easter egg | easter_egg
+    Edamame | edamame | edamame
+    Egg | an egg | egg
+    Eggplant | an eggplant | eggplant
+    Falafel | falafel | falafel
+    Fig | a fig | fig
+    Flan | flan | flan
+    Fondue | fondue | fondue
+    Fried Chicken | a fried chicken | fried_chicken
+    Fried Egg | a fried egg | fried_egg
+    Fries | fries | fries
+    Fruit | a fruit | fruit
+    Fruitcake | a fruitcake | fruitcake
+    Garlic | garlic | garlic
+    Gingerbread | a gingerbread | gingerbread
+    Grapefruit | a grapefruit | grapefruit
+    Grapes | grapes | grape
+    Grilled Chicken | a grilled chicken | grilled_chicken
+    Guacamole | guacamole | guacamole
+    Guava | a guava | guava
+    Gyoza | a gyoza | gyoza
+    Ham | ham | ham
+    Hamburger | a hamburger | hamburger
+    Honey | honey | honey
+    Hot Dog | a hot dog | hotdog
+    Hummus | hummus | hummus
+    Ice Cream | an ice cream | ice_cream
+    Jello | jello | jello
+    Jelly | jelly | jelly
+    Juice | juice | juice
+    Kebab | a kebab | kebab
+    Kiwi | a kiwi | kiwi
+    Lemon | a lemon | lemon
+    Lettuce | lettuce | lettuce
+    Lime | a lime | lime
+    Liquor | liquor | liquor
+    Lollipop | a lollipop | lollipop
+    Lychee | a lychee | lychee
+    Mandarin | a mandarin orange | mandarine
+    Mango | a mango | mango
+    Margarita | a margarita | margarita
+    Marshmallow | a marshmallow | marshmallow
+    Martini | a martini | martini
+    Meat | meat | meat
+    Meatball | a meatball | meatball
+    Melon | a melon | cantaloupe honeydew melon
+    Milkshake | a milkshake | milkshake
+    Mojito | a mojito | mojito
+    Muffin | a muffin | muffin
+    Mussel | a mussel | mussel
+    Naan | a naan | naan
+    Nachos | nachos | nachos
+    Nectarine | a nectarine | nectarine
+    Nuts | nuts | nut
+    Oatmeal | oatmeal | oatmeal
+    Omelet | an omelet | omelet
+    Onion | an onion | onion
+    Orange | orange fruit | oranges
+    Paella | paella | paella
+    Pancake | a pancake | pancake
+    Papaya | a papaya | papaya
+    Passion Fruit | a passion fruit | passionfruit
+    Pasta | pasta | pasta
+    Pastry | pastry | pastry
+    Peach | a peach | peach
+    Peanut | a peanut | peanut
+    Pear | a pear | pear
+    Peas | peas | pea
+    Pecan | a pecan | pecan
+    Pepperoni | pepperoni | pepperoni
+    Persimmon | a persimmon | persimmon
+    Pickle | a pickle | pickle
+    Pie | a pie | pie
+    Pierogi | a pierogi | pierogi
+    Pineapple | a pineapple | pineapple
+    Pistachio | a pistachio | pistachio
+    Pita | a pita | pita
+    Pizza | a pizza | pizza
+    Plum | a plum | plum
+    Pomegranate | a pomegranate | pomegranate
+    Popcorn | popcorn | popcorn
+    Popsicle | a popsicle | popsicle
+    Potato | a potato | potato
+    Pretzel | a pretzel | pretzel
+    Pudding | a pudding | pudding
+    Pumpkin | a pumpkin | pumpkin
+    Quesadilla | a quesadilla | quesadilla
+    Ramen | ramen | ramen
+    Raspberry | a raspberry | raspberry
+    Rhubarb | rhubarb | rhubarb
+    Ribs | ribs | spareribs
+    Rice | rice | rice
+    Risotto | a risotto | risotto
+    Salad | a salad | salad
+    Salami | salami | salami
+    Salmon | salmon | salmon
+    Samosa | a samosa | samosa
+    Sandwich | a sandwich | sandwich
+    Sangria | sangria | sangria
+    Satay | satay | satay
+    Sauerkraut | sauerkraut | sauerkraut
+    Sausage | a sausage | sausage
+    Scallop | a scallop | scallop
+    Scone | a scone | scone
+    Scrambled Eggs | scrambled eggs | scrambled_eggs
+    Seafood | seafood | seafood
+    Shawarma | shawarma | shawarma
+    Smoothie | a smoothie | smoothie
+    Soda | soda | soda
+    Souffle | a souffle | souffle
+    Soup | a soup | soup
+    Souvlaki | a souvlaki | souvlaki
+    Spaghetti | spaghetti | spaghetti
+    Sparkling Wine | sparkling wine | sparkling_wine
+    Spinach | spinach | spinach
+    Spring Roll | a spring roll | springroll
+    Steak | steak | steak
+    Stir Fry | stir fry | stir_fry
+    Strawberry | a strawberry | strawberry
+    Strudel | a strudel | strudel
+    Sushi | sushi | sushi
+    Taco | a taco | taco
+    Tapas | tapas | tapas
+    Tea | tea | tea_drink
+    Tempura | tempura | tempura
+    Tequila | tequila | tequila
+    Tiramisu | a tiramisu | tiramisu
+    Tomato | a tomato | tomato
+    Tortilla | a tortilla | tortilla
+    Vegetables | vegetables | vegetable
+    Waffle | a waffle | waffle
+    Watermelon | a watermelon | watermelon
+    Wedding Cake | a wedding cake | wedding_cake
+    Wine | wine | red_wine white_wine wine wine_bottle
+    Wonton | a wonton | wonton
+    Yogurt | yogurt | yogurt
+    Zucchini | a zucchini | zucchini
+
+Nature
+    Fire | a fire with flames | fire
+
+Nature/Water
+    Beach | a beach | beach
+    Coast | a rocky coast | shore
+    Coral Reef | a coral reef | coral_reef
+    Creek | a creek | creek
+    Iceberg | an iceberg | iceberg
+    Island | an island in the sea | island
+    Lake | a lake | lake
+    Mangrove | a mangrove forest | mangrove
+    Ocean | the open ocean | ocean
+    River | a river | river
+    Seashell | a seashell | seashell
+    Seaweed | seaweed | seaweed
+    Underwater | an underwater photo | underwater
+    Water | | water_body
+    Waterfall | a waterfall | waterfall
+    Wetland | a wetland | wetland
+
+Nature/Land
+    Canyon | a canyon | canyon
+    Cave | a cave | cave
+    Cliff | a cliff | cliff
+    Desert | a desert | desert
+    Farm | | farm
+    Field | a farm field
+    Forest | a forest | forest
+    Garden | a garden | garden
+    Geyser | a geyser | geyser
+    Glacier | a glacier | glacier
+    Hill | rolling hills | hill
+    Jungle | a jungle | jungle
+    Meadow | a meadow
+    Mountain | a mountain | mountain
+    Orchard | an orchard | orchard
+    Rice Field | a rice field | rice_field
+    Rock Formation | a rock formation
+    Rocks | | rocks
+    Sand Dune | a sand dune | sand_dune
+    Snow | a snowy landscape | snow blizzard
+    Trail | a hiking trail | trail
+    Vineyard | a vineyard | vineyard
+    Volcano | a volcano | volcano
+
+Nature/Sky
+    Aurora | the northern lights | aurora
+    Blue Sky | | blue_sky
+    Clouds | a sky full of clouds | cloudy
+    Fog | fog
+    Haze | | haze
+    Lightning | lightning | lightning
+    Moon | the moon | moon
+    Night Sky | the night sky with stars | night_sky
+    Rainbow | a rainbow | rainbow
+    Storm | | storm
+    Sun | | sun
+    Sunset | a sunset | sunset_sunrise
+    Thunderstorm | a thunderstorm | thunderstorm
+    Tornado | a tornado | tornado
+
+Nature/Plants
+    Autumn Leaves | autumn leaves
+    Blossom | | blossom
+    Bonsai | a bonsai | bonsai
+    Bouquet | a bouquet | flower_arrangement bouquet
+    Cactus | a cactus | cactus
+    Cherry Blossom | cherry blossoms
+    Chrysanthemum | a chrysanthemum | chrysanthemum
+    Clover | clover | clover
+    Daffodil | a daffodil | daffodil
+    Dahlia | a dahlia | dahlia
+    Daisy | a daisy | daisy
+    Dandelion | a dandelion | dandelion
+    Evergreen | an evergreen tree | evergreen
+    Fern | a fern | ferns
+    Flower | a close-up of a flower | flower
+    Foliage | | foliage
+    Grass | | grass
+    Ivy | ivy | ivy
+    Lavender | lavender
+    Lily | a lily flower | lily
+    Maple | a maple tree | maple_tree
+    Marigold | a marigold | marigold
+    Moss | moss | moss
+    Mushroom | a mushroom | mushroom
+    Oak | an oak tree | oak_tree
+    Orchid | an orchid | orchid
+    Palm Tree | a palm tree | palm_tree
+    Petunia | a petunia | petunia
+    Poinsettia | a poinsettia | poinsettia
+    Rose | a rose | rose
+    Sequoia | a sequoia | sequoia
+    Sunflower | a sunflower | sunflower
+    Tree | a big tree | tree
+    Tulip | a tulip | tulip
+    Wheat | wheat | wheat
+    Willow | a willow tree | willow
+
+Places/Historic
+    Amphitheater | an ancient Roman amphitheater
+    Aqueduct | a Roman aqueduct
+    Archaeological Site | an archaeological site with ancient ruins
+    Castle | a castle | castle
+    City Wall | an old city wall
+    Columns | ancient stone columns
+    Fort | a fortress
+    Greek Temple | an ancient Greek temple
+    Megalith | megalithic standing stones | megalith
+    Monument | a monument | monument
+    Mosaic | an ancient mosaic
+    Obelisk | an obelisk | obelisk
+    Palace | a palace
+    Pyramid | a pyramid | pyramid
+    Roman Ruins | ancient Roman ruins
+    Roman Temple | an ancient Roman temple
+    Ruins | ancient ruins | ruins
+    Tomb | an ancient tomb
+    Triumphal Arch | a triumphal arch
+
+Places/Religious
+    Bell Tower | a bell tower | belltower clock_tower
+    Buddhist Temple | a Buddhist temple
+    Cathedral | a cathedral
+    Cemetery | a cemetery | grave
+    Church | a church
+    Church Interior | the interior of a church
+    Hindu Temple | a Hindu temple
+    Monastery | a monastery
+    Mosque | a mosque
+    Pagoda | a pagoda
+    Shrine | a Shinto shrine
+    Stained Glass | a stained glass window | stained_glass
+    Synagogue | a synagogue
+
+Places/City
+    Airport | an airport | airport
+    Alley | a narrow alley | alley
+    Amusement Park | an amusement park | amusement_park rollercoaster
+    Aquarium | an aquarium | aquarium
+    Auditorium | an auditorium | auditorium
+    Bar | | bar
+    Bridge | a bridge | bridge
+    Cafe | a cafe
+    Casino | a casino with slot machines | casino
+    Cityscape | a city skyline | cityscape
+    Classroom | a classroom | classroom
+    Crosswalk | a crosswalk | crosswalk
+    Dam | a dam | dam
+    Dome | | dome
+    Fairground | a fairground | fairground
+    Ferris Wheel | a ferris wheel | ferris_wheel
+    Fountain | a fountain | fountain
+    Golf Course | a golf course | golf_course
+    Graffiti | graffiti on a wall | graffiti
+    Harbor | a harbor | harbour
+    Hospital | a hospital | hospital
+    Library | a library | library
+    Lighthouse | a lighthouse | lighthouse
+    Market | a street market
+    Museum | a museum | museum
+    Nightclub | a nightclub | nightclub
+    Office | an office with desks
+    Old Town | the old town of a European city
+    Park | a park | park
+    Pier | a pier | pier
+    Playground | a playground | playground
+    Pool | a swimming pool | pool
+    Railroad | a railroad | railroad
+    Restaurant | a restaurant | restaurant
+    Shipyard | a shipyard | shipyard
+    Shop | a shop | interior_shop storefront
+    Skate Park | a skate park | skatepark
+    Skyscraper | a skyscraper | skyscraper
+    Square | a town square
+    Stadium | a stadium | arena stadium
+    Statue | a statue | statue
+    Street | a city street | street
+    Theater | a theater | theater
+    Tower | a tall tower | tower
+    Train Station | a train station | train_station
+    Tunnel | a tunnel | tunnel
+    Zoo | | zoo
+
+Places/Country
+    Barn | a barn | barn
+    Greenhouse | a greenhouse | greenhouse
+    Village | a village
+    Watermill | a watermill | watermill
+    Wind Turbine | a wind turbine | wind_turbine
+    Windmill | a windmill | windmill
+
+Places/Home
+    Balcony | a balcony | balcony
+    Bathroom | a bathroom | bathroom bathroom_room
+    Bedroom | a bedroom | bedroom
+    Cellar | a cellar | cellar
+    Dining Room | a dining room | dining_room
+    House | a house | house_single
+    Igloo | an igloo | igloo
+    Kitchen | a kitchen | kitchen kitchen_room
+    Living Room | a living room | living_room
+    Pergola | | pergola
+    Porch | | porch
+
+Activities
+    Airshow | | airshow
+    Archery | archery | archery
+    Badminton | badminton | badminton
+    Ballet | ballet | ballet ballet_dancer
+    Baseball | baseball | baseball
+    Basketball | basketball | basketball
+    Bodyboarding | people bodyboarding | bodyboard
+    Bowling | people bowling | bowling
+    Boxing | people boxing | boxing
+    Bullfighting | people bullfighting | bullfighting
+    Bungee Jumping | people bungee jumping | bungee
+    Camping | people camping | camping
+    Canoeing | people canoeing | canoe
+    Cheerleading | people cheerleading | cheerleading
+    Chess | chess | chess
+    Cricket | a cricket match | cricket_sport
+    Cycling | people cycling | cycling
+    DJ | a DJ at a mixing desk | deejay
+    Dancing | people dancing | breakdancing dancing
+    Diving | people diving | diving scuba
+    Fencing | people fencing | fencing_sport
+    Fishing | people fishing | fishing
+    Football | American football | football
+    Frisbee | frisbee | frisbee
+    Go Karting | people go karting | go_kart
+    Golf | golf | golf
+    Gymnastics | gymnastics | gymnastics
+    Hang Gliding | people hang gliding | hangglider
+    Hiking | people hiking | hiking
+    Hockey | hockey | hockey
+    Horse Riding | people horse riding | dressage equestrian jockey_horse
+    Hula | hula dancers | hula
+    Hunting | people hunting | hunting
+    Ice Skating | people ice skating | ice_skating
+    Juggling | a person juggling | juggling
+    Karaoke | karaoke | karaoke
+    Kayaking | people kayaking | kayak
+    Kickboxing | people kickboxing | kickboxing
+    Kiteboarding | people kiteboarding | kiteboarding
+    Martial Arts | martial arts | martial_arts
+    Motocross | motocross | motocross
+    Motor Racing | people motor racing | grand_prix motorsport nascar
+    Paintball | paintball | paintball
+    Parasailing | people parasailing | parasailing
+    Poker | poker | poker
+    Polo | people playing polo on horses | polo
+    Puzzle | a jigsaw puzzle | jigsaw puzzles
+    Rafting | people rafting | rafting
+    Rock Climbing | people rock climbing | rock_climbing
+    Rodeo | a rodeo | rodeo
+    Rollerskating | people rollerskating | rollerskating
+    Rowing | people rowing | rowboat
+    Rugby | rugby | rugby
+    Sewing | people sewing | sewing
+    Skateboarding | people skateboarding | skateboard skateboarding
+    Skiing | people skiing | skiing
+    Skydiving | people skydiving | skydiving
+    Sledding | people sledding | sledding
+    Snorkeling | people snorkeling | snorkeling
+    Snowball | people having a snowball fight | snowball
+    Snowboarding | people snowboarding | snowboard snowboarding
+    Snowman | a snowman | snowman
+    Soccer | soccer | soccer
+    Softball | softball | softball
+    Squash | people playing squash in an indoor court | squash_sport
+    Sumo | sumo | sumo
+    Sunbathing | people sunbathing | sunbathing
+    Surfing | people surfing | surfing
+    Swimming | people swimming | swimming
+    Table Tennis | table tennis | ping_pong
+    Tennis | tennis | tennis
+    Volleyball | volleyball | volleyball
+    Wakeboarding | people wakeboarding | wakeboarding
+    Water Polo | water polo | waterpolo
+    Windsurfing | people windsurfing | windsurfing
+    Workout | people working out in a gym | workout
+    Wrestling | people wrestling | wrestling
+    Yoga | yoga | yoga
+
+Events
+    Birthday | a birthday cake with candles | birthday_cake
+    Carnival | a carnival | carnival
+    Ceremony | a formal ceremony | ceremony
+    Christmas | Christmas decorations | christmas_decoration christmas_tree santa_claus
+    Circus | a circus show | circus
+    Concert | a concert | concert
+    Conference | a conference | conference
+    Fireworks | fireworks in the night sky | fireworks
+    Graduation | a graduation | graduation
+    Halloween | Halloween pumpkins and costumes | jack_o_lantern
+    Parade | a parade | dragon_parade parade
+    Wedding | a wedding | bride bridesmaid groom wedding wedding_dress
+
+Vehicles
+    Airplane | an airplane | airplane
+    Ambulance | an ambulance | ambulance
+    Bicycle | a bicycle | bicycle
+    Boat | a boat | barge boat speedboat
+    Bulldozer | a bulldozer | bulldozer
+    Bus | a bus | bus
+    Cable Car | a cable car | cableway
+    Camper | a camper | motorhome
+    Car | a car | automobile car convertible limousine sportscar suv jeep
+    Chairlift | a chairlift | chairlift
+    Digger | an excavator | backhoe
+    Fire Engine | a fire engine | firetruck
+    Forklift | a forklift | forklift
+    Helicopter | a helicopter | helicopter
+    Hot Air Balloon | a hot air balloon | balloon_hotair
+    Houseboat | a houseboat | houseboat
+    Jet Ski | a jet ski | jetski
+    Motorcycle | a motorcycle | motorcycle
+    Parachute | a parachute | parachute
+    Police Car | a police car | police_car
+    Quad | a quad bike | atv
+    Race Car | a race car | formula_one_car
+    Rickshaw | a rickshaw | rickshaw
+    Rocket | a rocket | rocket
+    Sailboat | a sailboat | sailboat
+    Scooter | a scooter | scooter
+    Ship | a ship | cruise_ship warship
+    Snowmobile | a snowmobile | snowmobile
+    Tractor | a tractor | tractor
+    Train | a train | monorail train_real
+    Tram | a tram | streetcar tramway
+    Tricycle | a tricycle | tricycle
+    Truck | a truck | semi_truck truck
+    Van | a van | van
+    Yacht | a yacht | yacht
+
+Things
+    Accordion | an accordion | accordion
+    Balloon | a balloon | balloon
+    Board Game | a board game | board_game
+    Book | a book | book
+    Camera | a camera | camera
+    Candle | a candle | candle
+    Carousel | | carousel
+    Cello | a cello | cello
+    Chandelier | a chandelier | chandelier
+    Clarinet | a clarinet | clarinet
+    Clock | a clock | clock
+    Coins | coins | coin
+    Computer | a computer | computer
+    Costume | a costume | costume
+    Decoration | decoration | decoration
+    Disco Ball | a disco ball | disco_ball
+    Doll | a doll | doll
+    Drone | a drone aircraft | drone_machine
+    Drum | a drum | bongo_drum drum
+    Figurine | a figurine | figurine
+    Flag | a flag | flag
+    Flute | a flute | flute
+    Gift | a gift | gift
+    Guitar | a guitar | guitar
+    Harp | a harp | harp
+    Hot Tub | a hot tub | jacuzzi
+    Jewelry | jewelry | jewelry
+    Kimono | a kimono | kimono
+    Kite | a kite | kite
+    Lantern | a lantern | lantern
+    Laptop | a laptop | laptop
+    Medal | a medal | medal
+    Microphone | a microphone | microphone
+    Money | money | money
+    Musical Instrument | a musical instrument | musical_instrument
+    Orchestra | an orchestra | orchestra
+    Organ | a pipe organ | organ_instrument
+    Origami | an origami | origami
+    Painting | a painting | painting
+    Piano | a piano | piano
+    Playing Cards | playing cards | play_card
+    Sandcastle | a sandcastle | sandcastle
+    Saxophone | a saxophone | saxophone
+    Scarecrow | a scarecrow | scarecrow
+    Skeleton | a skeleton | skeleton
+    Skull | a skull | skull
+    Soft Toy | a soft toy | stuffed_animals
+    Solar Panel | a solar panel | solar_panel
+    Stroller | a stroller | stroller
+    Surfboard | a surfboard | surfboard
+    Sword | a sword | sword
+    Tattoo | a tattoo | tattoo
+    Telescope | a telescope | telescope
+    Television | a television | television
+    Tent | a camping tent | tent
+    Toy | a toy | toy
+    Toy Car | a toy car | vehicle_toy
+    Toy Train | a toy train | train_toy
+    Tripod | a tripod | tripod
+    Trombone | a trombone | trombone
+    Trophy | a trophy | trophy
+    Trumpet | a trumpet | trumpet
+    Tuba | a tuba | tuba
+    Typewriter | a typewriter | typewriter
+    Ukulele | an ukulele | ukulele
+    Umbrella | an umbrella | umbrella
+    Video Game | a video game | gamepad videogame
+    Violin | a violin | violin
+    Wheelchair | a wheelchair | wheelchair
+    Xylophone | a xylophone | xylophone
+
+Documents
+    Chart | a chart | chart
+    Check | a bank check | checkbook
+    Credit Card | a credit card | credit_card
+    Diagram | a diagram | diagram
+    Document | a document | document printed_page
+    Drawing | a drawing | illustrations
+    Envelope | an envelope | envelope
+    Handwriting | handwriting | handwriting
+    License Plate | a license plate | license_plate
+    Magazine | a magazine | magazine
+    Map | a map | map
+    Newspaper | a newspaper | newspaper
+    Passport | a passport | passport
+    Receipt | a receipt | receipt
+    Screenshot | a screenshot | screenshot
+    Sticky Note | a sticky note | sticky_note
+    Ticket | a ticket | ticket
+    Whiteboard | a whiteboard | whiteboard
+
+People
+    Baby | a human baby | baby
+    Crowd | a crowd of people | crowd

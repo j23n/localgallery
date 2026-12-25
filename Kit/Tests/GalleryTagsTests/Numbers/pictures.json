@@ -1,0 +1,98 @@
+[
+ {
+  "name": "lighthouse",
+  "numbers": "AvX+BAsI+QAAA/b3AQEF+gYI/+36Bfn5Af33Afn8//n4AQcB/QP6A/IEB/38/gAA8/T59v3+/wH9/gECFP4CAgX6BP34/Qn3AwADAf35/Pv/CPkE//j8/fgKDvoCBgIG8QIB/PsEAAQHBAQLAP/9AQH1CQgI/vkF/gX9BvoEBPz3BAEBAP72APv0BvQcA//+/f4IAPD7+wb59/8JCQ7+BAQFBwoB+wH9AAECBwAB+v4BAfr7BAQBAAUCCRYG//v6AgUGAAYEB/cQ/AMEAPgB9RAD4/z7AfxnAgUC/Q77+wvrAgQCAf0CAP0CBgP++wL7/gR//gD6BAAAAQMCAAD/A/8G+gYFAfz9B/0NAPUC9wsFCAIDB/n+9f8GBfkD/wEBB/8G+/z//PwECAAD/PsGBv38BQHu///9BQ0HBgD9APwLB/v+/QIE/v/8Av4F/vcCAgb99v0ACQIMBAL/Bv4BAvsJAQIADgAA/gX0AggEAfwAAf8BCgQD+/n9/QAeAfgDBgABAPsABgsCCfUN/vz7+fgQ/f/9/v78FwT7A//4BP8CBQYB+wT/BA/7/wX6AAIKD/0NAgEC/gPsAf4A9gEA/AcC/Pv6AwEEBP8FBPMB8fIJAAHxBPv8Avz+/gn++gEC/fkC/vUM/fsA8Pv2/AoIAgQHAP78/AQBCvz8Bf8JBQP8/Pr++v0A//z/D/sDAfwM/QAGBQr/AwkDAgkIAv4DBgAB+/z/DAH9Bvv+AQoCCQYD+Q0C/Q/5BQH7+wL++wIB/QIBDPgG//sHAP7/Bf71/PoF/Qf//AQFAgMC/f38BAP5AQAB/Ar8/gQEBAP99f8ABP3z/RAACQf///34/gMFAwUC+xADAPwE/Q0HAwL1APz5/foC/QMA+wD1BgAJ9g/3+/n7//v9BQIC/P0CCv8A/P/+HggC+/z/+/79AAAAAP36CP8B/AYFBPz1/PwFAAL7/wb++wIJ/v0B/fn9/f8GAQIC/AT+/gD+AAP7/gUBAgMk+AECCwEC+wT9A/v1/gMC",
+  "sure": {
+   "Places/City/Lighthouse": 0.8834,
+   "Nature/Sky/Clouds": 0.7653,
+   "Nature/Water/Coast": 0.558,
+   "Places/City/Tower": 0.5393,
+   "Nature/Water/Ocean": 0.4907,
+   "Nature/Water/Island": 0.4483,
+   "Nature/Land/Cliff": 0.3302,
+   "Vehicles/Boat": 0.2873,
+   "Nature/Land/Mountain": 0.2607,
+   "Documents/Drawing": 0.2476
+  }
+ },
+ {
+  "name": "lake",
+  "numbers": "//j//QoK+//3BAMCCgIBBQQEAf3//QIDAQv7/AD2/fv2BxT+BQP4/AT8//f5DAH96/sD+fsHAQcGAfr+Dv8R+fzyAgD9/xIC//oBAPgHAAgE/wL6CPn3APUICfgEBAD9CwYB/PkB+v0E+P8GAQEI9gcDAvn+//cGBgcJBwb/CQT+A/j7AwP19Qb7/QMl/Pr+DvwJ+fAD+Af9AAH/EQf5BP4BAgLz+Af+BwAA+AD9/wX//wcDBAEC9gX9DxIC+QH9AgsL8/8DA/YTCAAHBPgA8wcB6QT7Av1z/gwFBf72AhDa/v0IA/wA+wcFBQYHAAbz9wd/+gUCAQYB+gEI9vz6BAQFCQH9/wb+Af0HBwEG7/38BQb78gUGAwICBP8OCgT9///6/f4FCPoC+Af5A/z+APz9AffpAfr/AwcC/wADAAv6EPT7+v7+Av4AAP4B8/sFAgEH9fn+BQIG/AD6+vv8AvwL+Pn2D/ME+P/vA/37/AQDAfz7DAX97/UG+PcTA/kICAMDAP0HEAr7EAD+Cv4D+/IWAgEB+gUEEgAD/wUC/gH7DA4DBwT6+/8A/usCAgD9Af4MAAH//gHtAAUFBf7/Agb//P8BCQH3/PL+A/L++eQIAQH2+/wAAAIBCAX9/+8EAvj4BQEKA/v97QD0BQP9/AQVAwIDAwf/Ae0DBf8NEf32+fsACfP8/P8BAfD7DQP/B/oX9w/4/goE+wEA+gH//v4DAAIDCfT79AP/+hAAAAb7/Ab+BQEEAP0GBAT6/f33+/v9BAIE8/kFAgEF///2+wAD/QEIAQb/AAkC/QD+/QEB+wMD/BACBf8J/gX47v8FAvjsAPsE/hkA/AD/B/wB8goH9wQHCAQEAxEGDP3x/gL7AQL9+AcCAgYJAwUD+gn/+/gCAQIB+wYBBgD6EAIF9AMFGP4B9/UDAPnyAQsACf8ABP/+9/0ACff5BgYGBv/7///7Cfz/Bv71/AIF/QIF8wT6/Pz7A/8A+QUFA/sDA/0g8wECBwr/+goEAvzuCQMD",
+  "sure": {
+   "Nature/Land/Snow": 0.8937,
+   "Nature/Land/Mountain": 0.8822,
+   "Nature/Water/Lake": 0.7781,
+   "Nature/Sky/Clouds": 0.7007,
+   "Nature/Plants/Tree": 0.6687,
+   "Nature/Land/Forest": 0.4213,
+   "Places/City/Pier": 0.4161,
+   "Places/City/Bridge": 0.4119,
+   "Nature/Water/River": 0.3657,
+   "Nature/Water/Coast": 0.2026
+  }
+ },
+ {
+  "name": "coffee",
+  "numbers": "9hb6/gQR/P79Af4A/fz/AggMBPz9BwIJAPwBBAL+BAb8Cf3+BAUC/vsKCu78B/r/6wL7+wD+BPz8Af35HgH5CP/8Av39AhsC/voH//8CAv7+CAgE+fcABwEB+AMGBwIDBQAA+P/97//1/gD/AAD9BPkC/wT/+wL//wDxAwYH+v4FAvj4AAHz/wL9AQIEAv4BCv77//sBAAPx/wkH9R74AwADAgoHBPr9/wL/AwME/QX+AQH+/AL8Afv4Ggn0BQIH9gb4/gQCBATv+/n5AP8G8AP57Pj8A/xvAgIG+fv9/fkiAQUE/gEH//L/AAD9AAH5CQJ/9AMEAv36Av0C+gL+/wgG/wID//r8/wIKBgH8/f8CAgH/CPr4DfUA//3/BgD8/A7+BgEAAfsE/fsA/QIEAv0ABf8FBP8D/BoC/wj+/f77AfoC//oCBQMA/fz+AvwFAA0B//r6A/4KEwX5AQH9//wA+/0A/PoA/QX9/gIA+/cA/v79B/wF8fwDA/0NAfkAAQYH+vv6BAj4DP76BAkD9foR/AMG+P/7D/r99wD7BQP/AAgI+wv6AwIG/wkF/gH+/AgHC/4F+AL1AwIC9QH8/vz+BQMPAv8A/P0B/wT+/O8FAAH3AQP+Agn/AAkBAvj9BPn//PkEBQAE8gT6+wINAAIGAvoJBf4EA/sBCQINBgP8//j7AAIA+PUNBQUEBQ34+/4BAhf8CQH//gcEAQEF/gv69vYD/wL9/v/+AvQC/v8A+QD8+AMA/fwECQH/BPv//QYB//3/9wAAAfv8Bv8D+v8C/v0DAgT++/8D/P3///0G+gQF+gf8/f//DAD7A/0E//3z+Qf99gv9+f37+gICAA4B+PwCBQD+Awz8B/n0APv6Af7+/wEEAgL6/gIE/Qb2/wD9/PsGBAP9/QcO/wMB/gEAF/wD8/z6Av/9/wf/Bf0BDv8BCP7/Cf/6A/4G+wAD+f3+BwED/QH5BgL8AgQDBv8I+fz+/wH8A/v6AAD6/wET+/0DAwAF+wD9/QYI//39",
+  "sure": {
+   "Food/Coffee": 0.8182,
+   "Food/Cookie": 0.3961,
+   "Food/Chocolate": 0.3948,
+   "Food/Dessert": 0.3885,
+   "Places/City/Cafe": 0.2219,
+   "Food/Donut": 0.2172,
+   "Nature/Plants/Tree": 0.2123,
+   "Food/Cake": 0.1872,
+   "Vehicles/Van": 0.1774,
+   "Food/Juice": 0.1652
+  }
+ },
+ {
+  "name": "balloons",
+  "numbers": "/woG/gwNAgL/A/z7/wMDAggE+/sGA/8H/v/3/vf8AQDxBwYEBgP3Bf8EBf3/Bvr5+AX+/Pv7/vz8/AD/CvgBBgLuAQMBAxX9//kIAAIDAwAIAfcABf73A/j+Av0EAQMEBAD9AP4EDPkB+PsGAfb6+QQDBfoHBff/+gD3B/4BBfQE//wC/gD9/AH7/vwcAPr1CPz79/zy/gn7APkA9hb+BQkCBA4D/P/7/QAABv/5AAIFAQP7Awb//AcABwgF+//7/gcIA/8D+wAOAQQLA/4AAAj/5fsEA/xrAQoD/gX1+wP9AQAAB/0E//P/9P0D+wUABAB/AwL8Av/+Av8E8/78A/wD//sEA/3/AvoJCAED/wgBBwMB/AIJ//8DB/kADgMCBgID/QIFBAAIAf4E/QD9AQUAAwX2/f3+AgYGAAMA/gUFCvz/AfwCAPkFAgAJ+/sCAgUC/fT/+wEOBPoD//sCAvz///37//r7/fsFBPwDBf8FA/r+BgEE//oC+/sI/gb9BfoCAf0OBQT6DgUDBv37+Psd/P0CBwEBFgQNAf0IA/wCBgb6CQUC/AgG/gb9BwACEQAJAvgEBgXvAwb/+P4BCP7//wMJAP8CAf0E//T+8+gJ+wT6A/j9BfsC/wv9//0BBQD8BvcP//v69wACAAICAAEHAP8B/gj4BfkEAf8NBgj9//r//PT7/PoKD/r9/gsFAwH3A/8AAQgAAwIEBvsE/wUB/QH++v37+AIAAQ8H/P7//QYAAgEAAfkACQIC+QID/fz6BvwAAfz/Cvn4BwHy/vsECAMD/QL7/QL8/v34/f70Ae///w76BAL8AP78Bvj+Avvx/voACAf8+gH8/gYKAQUFAhP+AvsFBfL7AvX3/PwAAQIE/P8E/gTzAAYA9wUD//j+/P/7CAIB+/4H+v0B9vz8IQP/+ff+BQcG/wcF/v71AP8E/AMIBwL9AwQKAgX5/wH7+wMD+QP5+PgC+/sE+Qf89/wCAgL6BQj/BQEF/vwhCvwACgv//wD99wD+AfgL",
+  "sure": {
+   "Nature/Sky/Clouds": 0.9488,
+   "Vehicles/Hot Air Balloon": 0.9371,
+   "Things/Balloon": 0.9211,
+   "Nature/Land/Hill": 0.4624,
+   "Nature/Land/Mountain": 0.2777,
+   "Things/Painting": 0.2697,
+   "Nature/Sky/Sunset": 0.2666,
+   "Vehicles/Parachute": 0.1651,
+   "Documents/Drawing": 0.148,
+   "Nature/Land/Desert": 0.1386
+  }
+ },
+ {
+  "name": "tulips",
+  "numbers": "/AkF+gsMAgIBAgL6BQEB+P7/APoC/v4F/P38+/v8BPr3AwgCBgP///wR/+wA+fr9B//69vr4AfX8/wP+A/oH//r2AQABAxEHBPT+AAEBBPv9B/v9AP76A/z9Bv8EAv4F8PcC/f75AAIIAAoLBAACBAYEDgUJAO77/wT8Av8L//n3AQH+AAn7Afv/Af0TAv/3A/voAP/m/v73AgD5/Rn//QUAAQf/BP3+/AEB/AgC/QMC//3+AwACAAz/DQP3/QL67QMEAf0HAf/6AvwFBfoEAAr79//9CghoAv0D/gzz/gT7Bg0BCf4AAfz//PkEAwkH/Qd/+wP8//8BBP4C9QT6BP4GCP8EBPr2AQICBwD//QgDDQUBCAIFAPkBCfACCwH8CAn8Bv0DAQL+/wP7AAP0BP8FBwP8/AACBwsC/wID/BH9/fj/BPcD//z+BAIG+f8DAQQCAfj+Af8CDf4G9fv8/fsKAQMBAfwA+/4SBgf++/8ABvv7Ef4C+vr4///+APv+/f4HAwP/Cgf9BP0KA/v7APodBAAGBQP8IAIF/P/+AQUCCQoABwMA/goI/wD+/gH/Bv4KBfoAAgHz/gL5+wL+A/0ABP4E/f4D//f+Au79/e0B/wDzBgT7//v7AQv/BfP/Af0C/f0X//4C+QD7+AUEBP4JCPsEBAH89/z9Bv0IBAIBAfsGAPf+8wH9G/oABAv1APoDAgsCBAkCBAYC/vwDAwf9C/z7+gAA9gIAAP4J+/7/+wL+AAb6//3+Bf/8AQD+/fz9CwAE+Pr+AwL6Bv/9CP8G/QUD/wUDAgEA/gD6BAf///0C8w78AAMEAPn6/PUDAP/x/AMBA/r8/AIB/QIE/BH4+wT4Af/+BPT7APf3//sB/ggB/f4R/ATn+Qj19Pz9A/z++wABBggE+f4FAv4HA/cAIf7+/REEAf0B/AwC/AH7BQQG/QIACQD+AfoD9wAC+gUAA/sJ9gEG//n9/wL9Awf5/fsB//72/gT/Af0HBf0dBgX9AgoABf37AQIBBvj3",
+  "sure": {
+   "Nature/Plants/Tulip": 0.8598,
+   "Nature/Plants/Flower": 0.7105,
+   "Nature/Plants/Bouquet": 0.374,
+   "Nature/Land/Meadow": 0.3463,
+   "Nature/Land/Garden": 0.3457,
+   "Documents/Drawing": 0.2732,
+   "Things/Painting": 0.1913,
+   "Food/Vegetables": 0.1458,
+   "Nature/Plants/Lily": 0.1414,
+   "Nature/Plants/Rose": 0.1245
+  }
+ },
+ {
+  "name": "sail",
+  "numbers": "/v0EAAkJ/QMDAwD7BgACAQEI//P5APkG9/0B+vL///f7/goDBQAACfz0CPH9BgL78/zz9/sEAwD8+f0KFP0E//sDAf/8+wz8A/8EAAD+//sBBPQHBP4F+/4EDQD/BfcG7QH5//4EA/4E/QQFAAUBAAL+CwYF//gB9wQI/PsC/f77BP8B/P//AAL7A/0gBAH4Bv4H+v73Af78AQAEARv/BAL+Aw78Af7+/gIEA/wE+fsDB//7/gEA+/4BBxkF+QH9/QIFAQEBA/sTAfcQ/fwE9gwA4gAD/QJuBQEG/wMDAgT0/Qb/AAH7/fb5BgD8+gEABgJ/9gb6Bv8EAgMHAwACAf3/+QEDBwIBCv8LB/gH9wQCAv8I9P/7AP0BBPkFA/4DCP4DCvkE/f0C/gEA+QX4/wH9Av7yAP8GBxAAAAEEAvwKAP4BA/wEAP37/QAJ/f78AgP++Pz+AQEHAAAB+/oD+foK9f/9DAMBAgQCAv0DAPr/BPkBDQIEAvgE+/oPAAAABwEEAgH/AAoDCvgP/gAD+/0R+Qb//wf+EwAF//8CBAACBwH7+gUE/wb8/P35////B/sIBf//+wDx/gP/7f/9BAP9/AEBAf4AAP4G/f8B6ez8+wL4AAH7A/QABAv9BAAA+/8D+/IX/fwB7f0D9gYBAQcKAP0B/wL8DPf9AQQFDPr5AAT///kB9QIGDwAFBfsE/gH/CAT+AwID/gUFA/8GBgMD+v8CCf79AQkBBAgHAQD8+Q3//gX8AQAAAwUAA/0G+f79BfsA/f4JAgT3BAD7APID/wUD/gkC/wUC///7AwP+/AUBBAf79gQCBQf7+/oABPvx/w4AEP38/AL5BAQJBQX0+gP/A/4B/gAD/QH2/wD3BAUEAAAG+gL6/gAR+Qf7APr7AgADCAYE+wEEBwQCAPgDJwX98f7+/PkEAQECAwD6Bf0C/QL/BfnzAvwJ/QH+AQL9BP0H/f0CB/gC/vsF/wf//PcC/wL8+wQAAgMC//0d/wD7CAYJ+AH+9/v+AfoH",
+  "sure": {
+   "Vehicles/Sailboat": 0.9321,
+   "Vehicles/Boat": 0.9101,
+   "Nature/Water/Ocean": 0.8711,
+   "Nature/Sky/Clouds": 0.5747,
+   "Vehicles/Ship": 0.2997,
+   "Nature/Water/Island": 0.1649,
+   "Documents/Drawing": 0.1473,
+   "Nature/Plants/Tree": 0.1456,
+   "Things/Painting": 0.1443,
+   "Nature/Sky/Sunset": 0.1236
+  }
+ }
+]

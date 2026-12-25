@@ -163,15 +163,19 @@ struct Screens<Content: View>: View {
             Group {
                 if hasSharedParts { content } else { content.foregroundStyle(Design.ink) }
             }
+            .environment(path)
             .navigationDestination(for: Route.self) { route in
-                switch route {
-                case .settings: SettingsView()
-                case .sync: SyncPage()
-                default: screen(for: route).foregroundStyle(Design.ink)
+                Group {
+                    switch route {
+                    case .settings: SettingsView()
+                    case .sync: SyncPage()
+                    default: screen(for: route).foregroundStyle(Design.ink)
+                    }
                 }
+                // On each screen: next to a sidebar, they don't get it from the stack.
+                .environment(path)
             }
         }
-        .environment(path)
         .onChange(of: library.isLoaded ? app.link : nil, initial: true) { _, link in
             guard followsLinks, let link else { return }
             path.routes = library.screens(for: link)

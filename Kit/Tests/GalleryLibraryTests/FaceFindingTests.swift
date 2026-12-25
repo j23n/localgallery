@@ -216,6 +216,49 @@ final class PausingFinder: FaceFinder, @unchecked Sendable {
         #expect(await phone.state().faceFinding.look == LookState(done: 4))
     }
 
+    /// Whatever the person said about faces and people is the same afterwards.
+    @Test func aResetKeepsEverythingThatThePersonSaid() async throws {
+        let mac = try await first(), phone = try await world.join(device("Phone", .phone, TextFinder()), to: mac), ada = Person.newID(), eva = Person.newID()
+        try await mac.perform(.setFindsFaces(true))
+        try await add(mac, "ada:1", "ada:2", "ada:3", "tom:1", "lena:1")
+        try await mac.perform(.nameFaces(#require(await mac.state().faceGroups.first?.faces), .new(id: ada, name: "Ada")))
+        await rest(mac)
+        try await add(mac, "ada:4")
+        func photo(_ name: String) async throws -> Photo { try #require(await mac.state().photos.first { $0.name == name }) }
+        let one = try await photo("ada:1.jpg"), four = try await photo("ada:4.jpg"), tom = try await photo("tom:1.jpg"), lena = try await photo("lena:1.jpg")
+        #expect(four.faces.map(\.person) == [ada] && four.faces[0].isGuess)
+        try await mac.perform(.unnameFace(four.id, face: four.faces[0].id))
+        try await mac.perform(.removeFace(lena.id, face: lena.faces[0].id))
+        let area = FaceArea(x: 0.6, y: 0.6, width: 0.2, height: 0.2)
+        try await mac.perform(.addFace(lena.id, id: Face.newID(), area, .new(id: eva, name: "Eva")))
+        try await mac.perform(.addPerson([tom.id], .known(eva)))
+        try await mac.perform(.renamePerson(ada, "Ada Berg"))
+        try await mac.perform(.setPersonCover(ada, one.id))
+        try await mac.perform(.setPersonFeatured(ada, true))
+        await rest(mac)
+        try await world.settle(mac, phone)
+        await rest(phone)
+        let people = await mac.state().people, said = await names(mac)
+        #expect(said == [
+            "ada:1.jpg": ["Ada Berg"], "ada:2.jpg": ["Ada Berg"], "ada:3.jpg": ["Ada Berg"], "ada:4.jpg": [], "tom:1.jpg": ["Eva"], "lena:1.jpg": ["Eva"],
+        ])
+
+        try await phone.perform(.resetFaces(.found))
+        // The names don't go away while it looks again.
+        #expect(await names(phone) == said)
+        await rest(phone)
+        try await world.settle(phone, mac)
+        await rest(mac)
+        for library in [mac, phone] {
+            #expect(await library.state().faceFinding.look == LookState(done: 6))
+            #expect(await library.state().people == people)
+            #expect(await names(library) == said)
+            // The one that the person marked is there, and the one they removed isn't.
+            let faces = try #require(await library.state().photos.first { $0.id == lena.id }).faces
+            #expect(faces.map(\.person) == [eva] && faces.map(\.area) == [area])
+        }
+    }
+
     @Test func aFullResetForgetsThePeopleToo() async throws {
         let mac = try await first(), phone = try await world.join(device("Phone", .phone, TextFinder()), to: mac)
         try await mac.perform(.setFindsFaces(true))

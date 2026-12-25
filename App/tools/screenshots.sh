@@ -49,6 +49,8 @@ screens=(
     "collections-similar|-library sample-similar"
     "sync-notices|-library sample-notices -open sync"
     "settings|-library sample -open settings"
+    "new-photos|-library sample -open settings -newPhotos YES"
+    "new-photos-card|-library sample -newPhotos YES"
     "settings-end|-library sample -open settings -end YES"
 )
 

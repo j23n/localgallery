@@ -24,6 +24,8 @@ import Foundation
 /// - `-end YES`: the end of the settings.
 /// - `-import look`: the import from Apple Photos, at a step by its name in
 ///   `PhotosImport.Step`.
+/// - `-newPhotos YES`: copies new photos from Apple Photos, and offers to
+///   delete them there.
 @MainActor
 enum Launch {
     static var section: LibraryView.Section? {
@@ -75,6 +77,7 @@ enum Launch {
         return text("today").flatMap { try? Date($0, strategy: format) }?.addingTimeInterval(12 * 3600)
     }
     static var search: String { text("search") ?? "" }
+    static var copiesNewPhotos: Bool { isOn("newPhotos") }
     static var showsEnd: Bool { isOn("end") }
 
     static var importStep: PhotosImport.Step? { text("import").flatMap { PhotosImport.Step(rawValue: $0) } }

@@ -7,9 +7,12 @@ import SyncKitUI
     import BackgroundTasks
     import UIKit
 
-    /// Goes on with sync while the app isn't on the screen:
+    /// Goes on with sync while the app isn't on the screen, and copies new
+    /// photos from Apple Photos first:
     /// - for some seconds after the person leaves it, so that their last change
     ///   goes out,
+    /// - for some seconds now and then, when the system expects the person to
+    ///   open the app soon,
     /// - after an import until all is uploaded; the system shows how far it is,
     ///   and the person can stop it there,
     /// - and while the device charges and nobody uses it.
@@ -17,20 +20,23 @@ import SyncKitUI
     /// Each can end at any time. The upload goes on later where it stopped.
     @MainActor
     enum BackgroundSync {
-        /// `App/Signing/Info.plist` permits both.
+        /// `App/Signing/Info.plist` permits all of them.
+        private static let nowAndThen = "com.j23n.localgallery.next.refresh"
         private static let whileCharging = "com.j23n.localgallery.next.sync"
         private static let afterImport = "com.j23n.localgallery.next.upload."
         private static var isGoingOn = false
 
         /// Call it before the app has finished launching.
         static func register() {
-            BGTaskScheduler.shared.register(forTaskWithIdentifier: whileCharging, using: .main) { task in
-                nonisolated(unsafe) let task = task
-                MainActor.assumeIsolated {
-                    schedule()
-                    let work = BackgroundWork { task.setTaskCompleted(success: $0) }
-                    task.expirationHandler = { Task { @MainActor in work.end(false) } }
-                    work.start { await LocalGalleryApp.model.sync() }
+            for name in [whileCharging, nowAndThen] {
+                BGTaskScheduler.shared.register(forTaskWithIdentifier: name, using: .main) { task in
+                    nonisolated(unsafe) let task = task
+                    MainActor.assumeIsolated {
+                        schedule()
+                        let work = BackgroundWork { task.setTaskCompleted(success: $0) }
+                        task.expirationHandler = { Task { @MainActor in work.end(false) } }
+                        work.start { await LocalGalleryApp.model.sync() }
+                    }
                 }
             }
         }
@@ -38,7 +44,8 @@ import SyncKitUI
         /// The person left the app.
         static func leave() {
             let app = LocalGalleryApp.model
-            guard app.library?.library is SyncedLibrary, app.syncing?.isOn == true else { return }
+            guard app.library?.library is SyncedLibrary, app.syncing?.isOn == true || app.newPhotos?.isOn == true
+            else { return }
             schedule()
             var id = UIBackgroundTaskIdentifier.invalid
             let work = BackgroundWork { _ in UIApplication.shared.endBackgroundTask(id) }
@@ -52,6 +59,9 @@ import SyncKitUI
             request.requiresExternalPower = true
             // The simulator has none of this.
             try? BGTaskScheduler.shared.submit(request)
+            let refresh = BGAppRefreshTaskRequest(identifier: nowAndThen)
+            refresh.earliestBeginDate = Date(timeIntervalSinceNow: 15 * 60)
+            try? BGTaskScheduler.shared.submit(refresh)
         }
 
         /// Asks the system to let the app finish what the person just started,

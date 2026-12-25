@@ -84,7 +84,7 @@ targets:
         INFOPLIST_KEY_NSCameraUsageDescription: LocalGallery scans the code that your other device shows, to add this one to your library.
         INFOPLIST_KEY_NSContactsUsageDescription: LocalGallery suggests names from your contacts when you say who is on a photo. It changes nothing in them.
         INFOPLIST_KEY_NSFaceIDUsageDescription: LocalGallery makes sure that it’s you before it changes your devices or your recovery code.
-        INFOPLIST_KEY_NSPhotoLibraryUsageDescription: LocalGallery copies your photos into its own library. It changes nothing in Photos.
+        INFOPLIST_KEY_NSPhotoLibraryUsageDescription: LocalGallery copies your photos into its own library. It deletes photos in Apple Photos only when you ask it to.
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.photography
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UILaunchScreen_Generation: YES

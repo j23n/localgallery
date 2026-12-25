@@ -37,10 +37,12 @@
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
 		<string>com.j23n.localgallery.next.sync</string>
+		<string>com.j23n.localgallery.next.refresh</string>
 		<string>com.j23n.localgallery.next.upload.*</string>
 	</array>
 	<key>UIBackgroundModes</key>
 	<array>
+		<string>fetch</string>
 		<string>processing</string>
 		<string>remote-notification</string>
 	</array>

@@ -57,7 +57,7 @@ struct AddButton: View {
 }
 
 /// One fact about the photo: a symbol, the fact, and what else there is to say.
-struct Fact<Detail: View>: View {
+struct PhotoFact<Detail: View>: View {
     let symbol: String
     let title: String
     @ViewBuilder let detail: Detail

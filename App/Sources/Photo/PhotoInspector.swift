@@ -101,7 +101,7 @@ private struct PhotoFacts: View {
             isDating = true
         } label: {
             HStack(alignment: .firstTextBaseline) {
-                Fact(symbol: "calendar", title: photo.taken.map(Words.weekday) ?? "Add a Date…") {
+                PhotoFact(symbol: "calendar", title: photo.taken.map(Words.weekday) ?? "Add a Date…") {
                     if let taken = photo.taken { Text(Words.time(taken)) }
                 }
                 if photo.taken != nil {
@@ -115,7 +115,7 @@ private struct PhotoFacts: View {
     }
 
     @ViewBuilder private func spot(_ place: Place) -> some View {
-        Fact(symbol: "mappin.and.ellipse", title: Words.place(place)) {
+        PhotoFact(symbol: "mappin.and.ellipse", title: Words.place(place)) {
             if mapped != photo.id {
                 Button("Show on a Map") { mapped = photo.id }
                     .buttonStyle(.plain)
@@ -128,7 +128,7 @@ private struct PhotoFacts: View {
     }
 
     private var file: some View {
-        Fact(symbol: photo.kind == .video ? "film" : "photo", title: photo.name) {
+        PhotoFact(symbol: photo.kind == .video ? "film" : "photo", title: photo.name) {
             Text(Words.size(photo))
             if let camera = photo.camera { Text(camera) }
             if !photo.onDevice.contains(.original) {

@@ -6,6 +6,8 @@ import Foundation
 ///   album or a folder by its ID. An iPhone shows the Albums tab for those.
 /// - `-open photo:lake`: a photo, an album, a person, or a review by its ID.
 /// - `-open days/2026-10-09`: a memory by its ID, or all of them for `memories`.
+/// - `-open similar`: the groups of similar photos.
+/// - `-open similar:photo:snow`: a group by its first photo.
 /// - `-open place:DE`: the photos of a country, `places` for all places, or
 ///   `map` for the map.
 /// - `-play YES`: the memory's slideshow.
@@ -33,6 +35,7 @@ enum Launch {
         case "people": .people
         case "places": .places
         case "reviews": .reviews
+        case "similar": .similar
         case "search": .search
         default: nil
         }
@@ -44,6 +47,7 @@ enum Launch {
         if id.hasPrefix("album:") { return .album(id) }
         if id.hasPrefix("person:") { return .person(id) }
         if id.hasPrefix("review-") { return .review(id) }
+        if id.hasPrefix("similar:") { return .similarGroup(String(id.dropFirst(8))) }
         if id.hasPrefix("place:") { return .grid(.place(String(id.dropFirst(6)))) }
         if ["on/", "days/", "album/"].contains(where: id.hasPrefix) { return .memory(id) }
         return switch id {
@@ -51,6 +55,7 @@ enum Launch {
         case "sync": .sync
         case "settings": .settings
         case "memories": .memories
+        case "similar": .similar
         case "places": .places
         case "map": .photoMap(nil)
         default: nil

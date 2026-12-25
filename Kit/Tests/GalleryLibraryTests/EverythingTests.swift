@@ -21,6 +21,7 @@ import Testing
         case .saveEdit: "saveEdit"
         case .showEdit: "showEdit"
         case .trash: "trash"
+        case .chooseSimilar: "chooseSimilar"
         case .restore: "restore"
         case .erase: "erase"
         case .makeAlbum: "makeAlbum"
@@ -137,6 +138,8 @@ import Testing
         try await change(.setFindsFaces(true))
         try await change(.trash([b]))
         try await change(.restore([b]))
+        try await change(.chooseSimilar(keep: [a], trash: [b]))
+        try await change(.restore([b]))
         let cities = Album.newID()
         try await change(.makeAlbum(id: cities, name: "Cities", kind: .folder, parent: Self.trips))
         try await change(.moveAlbum(Self.rome, to: AlbumSpot(parent: cities)))
@@ -153,6 +156,6 @@ import Testing
         try await world.settle(mac, phone, pad)
         #expect(await pad.state().photos.map(\.id) == [a])
         #expect(await shared(pad) == shared(mac))
-        #expect(done.count == 39)
+        #expect(done.count == 40)
     }
 }

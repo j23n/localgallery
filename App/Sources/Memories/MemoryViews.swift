@@ -9,7 +9,7 @@ struct MemoriesView: View {
     var body: some View {
         let memories = library.memories
         ScrollView {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 240), spacing: 14)], spacing: 14) {
+            TileGrid(size: .memory) {
                 ForEach(memories.all) { memory in
                     NavigationLink(value: Route.memory(memory.id)) { MemoryCard(memory: memory) }
                 }

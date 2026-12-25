@@ -1,11 +1,14 @@
 import SwiftUI
 
-/// The tiles of a grid, which has as many next to each other as its width allows.
+/// How large the tiles of a grid are. In a wide window, they keep their size, and
+/// another one comes when there's room for it. On a narrow page, they stretch to
+/// fill the width.
 struct TileSize {
-    /// The narrowest that a tile in a grid can be.
-    let minimum: CGFloat
-    /// How wide it is in a row that scrolls sideways.
     var width: CGFloat = 124
+    /// How wide it is at least on a narrow page.
+    var narrowest: CGFloat = 104
+    /// How wide it is in a row that scrolls sideways, if not as in a wide window.
+    var scrolling: CGFloat?
     /// Nil for a square.
     var height: CGFloat?
     /// The room above its picture.
@@ -15,21 +18,16 @@ struct TileSize {
     static let gap: CGFloat = 12
     static let margin: CGFloat = 16
 
-    /// People and places on their own pages.
-    static let page = TileSize(minimum: 104)
-    /// People and places in Collections.
-    static let small = TileSize(minimum: 112)
-    static let album = TileSize(minimum: 150, width: 168)
-    static let similar = TileSize(minimum: 124, width: 140, top: 12, radius: 12)
-    static let memory = TileSize(minimum: 210, width: 264, height: 290, radius: 20)
+    /// People and places.
+    static let small = TileSize()
+    static let album = TileSize(width: 168)
+    static let similar = TileSize(width: 140, narrowest: 150, top: 12, radius: 12)
+    static let memory = TileSize(width: 220, narrowest: 240, scrolling: 264, height: 290, radius: 20)
 
     /// How many fit next to each other on a page with a margin on both sides.
-    func columns(onPage width: CGFloat) -> Int {
-        max(1, Int((width - 2 * Self.margin + Self.gap) / (minimum + Self.gap)))
-    }
-
-    static func grid(_ columns: Int) -> [GridItem] {
-        Array(repeating: GridItem(.flexible(), spacing: gap, alignment: .top), count: columns)
+    func columns(onPage page: CGFloat, isNarrow: Bool = false) -> Int {
+        let tile = isNarrow ? narrowest : width
+        return max(1, Int((page - 2 * Self.margin + Self.gap) / (tile + Self.gap)))
     }
 
     /// How many of the `ready` tiles go into the room for `room` of them. When
@@ -37,6 +35,61 @@ struct TileSize {
     static func shown(_ ready: Int, of total: Int, room: Int) -> Int {
         let fitting = min(ready, room)
         return fitting < total ? min(ready, room - 1) : fitting
+    }
+}
+
+extension View {
+    /// Keeps count of how many tiles fit next to each other on this page.
+    func countsTiles(_ size: TileSize, _ columns: Binding<Int?>) -> some View {
+        modifier(TileCounter(size: size, columns: columns))
+    }
+}
+
+private struct TileCounter: ViewModifier {
+    @Environment(\.horizontalSizeClass) private var width
+    let size: TileSize
+    @Binding var columns: Int?
+
+    func body(content: Content) -> some View {
+        let isNarrow = width == .compact
+        content
+            // Never wider than the page. Otherwise the tiles that are there would
+            // keep it wide when the window gets narrower.
+            .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+            .onGeometryChange(for: Int.self) { [size] in
+                size.columns(onPage: $0.size.width, isNarrow: isNarrow)
+            } action: {
+                columns = $0
+            }
+    }
+}
+
+/// Tiles of one size, from the left.
+struct TileGrid<Tiles: View>: View {
+    @Environment(\.horizontalSizeClass) private var width
+    var size = TileSize.small
+    /// How many are next to each other, or nil for as many as fit.
+    var columns: Int?
+    /// The room between two rows.
+    var spacing = TileSize.gap
+    @ViewBuilder let tiles: Tiles
+
+    var body: some View {
+        LazyVGrid(columns: items, alignment: .leading, spacing: spacing) { tiles }
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var items: [GridItem] {
+        let isNarrow = width == .compact
+        func item(_ size: GridItem.Size) -> GridItem { GridItem(size, spacing: TileSize.gap, alignment: .top) }
+        if let columns {
+            return Array(repeating: item(isNarrow ? .flexible() : .fixed(size.width)), count: columns)
+        }
+        return [
+            item(
+                .adaptive(
+                    minimum: isNarrow ? size.narrowest : size.width, maximum: isNarrow ? .infinity : size.width))
+        ]
     }
 }
 
@@ -92,8 +145,8 @@ struct TileRowTitle: View {
     }
 }
 
-/// One row of tiles from a page with more of them. It fills the width, and
-/// scrolls sideways where only a few would fit.
+/// One row of tiles from a page with more of them: as many as fit, or on a narrow
+/// page, where that's only a few, some that scroll sideways.
 struct TileRow<Tiles: View>: View {
     @Environment(\.horizontalSizeClass) private var width
     let title: String
@@ -121,22 +174,17 @@ struct TileRow<Tiles: View>: View {
             if scrolls {
                 ScrollView(.horizontal) {
                     LazyHStack(alignment: .top, spacing: TileSize.gap) {
-                        Group { content(shown) }.frame(width: size.width)
+                        Group { content(shown) }.frame(width: size.scrolling ?? size.width)
                     }
                     .padding(.horizontal, TileSize.margin)
                 }
                 .scrollIndicators(.never)
             } else if let columns {
-                LazyVGrid(columns: TileSize.grid(columns), spacing: TileSize.gap) { content(shown) }
+                TileGrid(size: size, columns: columns) { content(shown) }
                     .padding(.horizontal, TileSize.margin)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .onGeometryChange(for: Int.self) { [size] in
-            size.columns(onPage: $0.size.width)
-        } action: {
-            columns = $0
-        }
+        .countsTiles(size, $columns)
     }
 
     @ViewBuilder private func content(_ shown: Int) -> some View {

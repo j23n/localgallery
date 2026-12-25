@@ -13,50 +13,49 @@ struct PeopleView: View {
         let groups = library.state.faceGroups
         let finding = library.state.faceFinding
         ScrollView {
-            if library.asksAboutFaces {
-                FindPeopleCard().padding([.horizontal, .top], 16).frame(maxWidth: .infinity, alignment: .leading)
-            }
-            if finding.isOn == true, finding.waiting > 0 {
-                Text("Still looking at \(Words.photos(finding.waiting))")
-                    .font(.callout)
-                    .foregroundStyle(Design.ink2)
-                    .padding([.horizontal, .top], 16)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            if !groups.isEmpty {
-                // The largest groups first. Named ones make room for others.
-                let shown =
-                    showsAllFaces
-                    ? groups.count : TileSize.shown(groups.count, of: groups.count, room: 2 * (columns ?? 1))
-                grid {
-                    ForEach(groups.prefix(shown)) { FaceGroupCard(group: $0) }
-                    if shown < groups.count {
-                        Button { showsAllFaces = true } label: { ShowAllTile(what: "Faces") }
-                            .buttonStyle(.plain)
+            VStack {
+                if library.asksAboutFaces {
+                    FindPeopleCard().padding([.horizontal, .top], 16).frame(maxWidth: .infinity, alignment: .leading)
+                }
+                if finding.isOn == true, finding.waiting > 0 {
+                    Text("Still looking at \(Words.photos(finding.waiting))")
+                        .font(.callout)
+                        .foregroundStyle(Design.ink2)
+                        .padding([.horizontal, .top], 16)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                if !groups.isEmpty, let columns {
+                    // The largest groups first. Named ones make room for others.
+                    let count = groups.count
+                    let shown = showsAllFaces ? count : TileSize.shown(count, of: count, room: 2 * columns)
+                    TileGrid(columns: columns) {
+                        ForEach(groups.prefix(shown)) { FaceGroupCard(group: $0) }
+                        if shown < count {
+                            Button { showsAllFaces = true } label: { ShowAllTile(what: "Faces") }
+                                .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(TileSize.margin)
+                    Divider().padding(.horizontal, 16)
+                }
+                TileGrid(columns: columns) {
+                    ForEach(people) { person in
+                        NavigationLink(value: Route.person(person.id)) { PersonCard(person: person) }
                     }
                 }
-                Divider().padding(.horizontal, 16)
-            }
-            grid {
-                ForEach(people) { person in
-                    NavigationLink(value: Route.person(person.id)) { PersonCard(person: person) }
-                }
-            }
-            .buttonStyle(.plain)
-            if !hidden.isEmpty {
-                Menu("\(hidden.count) hidden") {
-                    ForEach(hidden) { person in
-                        Button("Show \(person.name)") { library.send(.setPersonHidden(person.id, false)) }
+                .padding(TileSize.margin)
+                .buttonStyle(.plain)
+                if !hidden.isEmpty {
+                    Menu("\(hidden.count) hidden") {
+                        ForEach(hidden) { person in
+                            Button("Show \(person.name)") { library.send(.setPersonHidden(person.id, false)) }
+                        }
                     }
+                    .fixedSize()
+                    .padding()
                 }
-                .fixedSize()
-                .padding()
             }
-        }
-        .onGeometryChange(for: Int.self) {
-            TileSize.page.columns(onPage: $0.size.width)
-        } action: {
-            columns = $0
+            .countsTiles(.small, $columns)
         }
         .background(Design.background)
         .overlay {
@@ -65,12 +64,6 @@ struct PeopleView: View {
             }
         }
         .navigationTitle("People")
-    }
-
-    @ViewBuilder private func grid(@ViewBuilder content: () -> some View) -> some View {
-        if let columns {
-            LazyVGrid(columns: TileSize.grid(columns), spacing: TileSize.gap) { content() }.padding(TileSize.margin)
-        }
     }
 
     private var hidden: [Person] { library.state.people.filter(\.isHidden).sorted { $0.name < $1.name } }

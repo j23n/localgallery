@@ -20,6 +20,7 @@ struct Sidebar: View {
                 row("Photos", "photo.on.rectangle", .photos)
                 row("Collections", "rectangle.stack", .collections)
                 row("People", "person.crop.circle", .people)
+                row("Places", "map", .places)
                 row("Favorites", "heart", .favorites)
                 row("To Review", "square.on.square", .reviews).badge(library.state.reviews.count)
                 row("Recently Deleted", "trash", .trash)

@@ -1,5 +1,6 @@
 import GalleryMemories
 import GalleryModel
+import GalleryPlaces
 import SwiftUI
 
 /// Where a link inside the library leads.
@@ -11,6 +12,9 @@ enum Route: Hashable {
     case people
     case memory(Memory.ID)
     case memories
+    case places
+    /// The map with all photos, around a town or a country at first.
+    case photoMap(PhotoPlace.ID?)
     case grid(PhotoSource)
     case reviews
     case review(String)
@@ -23,7 +27,7 @@ enum Route: Hashable {
 struct LibraryView: View {
     enum Section: Hashable {
         case albums, collections, photos, search
-        case people, favorites, reviews, trash
+        case people, places, favorites, reviews, trash
         case album(EntityID)
     }
 
@@ -125,12 +129,22 @@ struct LibraryView: View {
         case .photos: Screens { PhotosView() }
         case .search: Screens { SearchView() }
         case .people: Screens { PeopleView() }
+        case .places: Screens { PlacesView() }
         case .favorites: Screens { SourceView(source: .favorites) }
         case .reviews: Screens { ReviewsView() }
         case .trash: Screens { SourceView(source: .trashed) }
         case .album(let id): Screens { AlbumView(id: id) }
         }
     }
+}
+
+/// The screens that are open in a section, over its first one.
+@MainActor @Observable
+final class ScreenPath {
+    var routes = Launch.route.map { [$0] } ?? []
+
+    /// Goes to a screen from where a link can't, such as a toolbar or a map.
+    func open(_ route: Route) { routes.append(route) }
 }
 
 /// A section's own stack of screens.
@@ -143,24 +157,29 @@ struct Screens<Content: View>: View {
     /// colors: the app's text color would make their buttons hard to read.
     var hasSharedParts = false
     @ViewBuilder var content: Content
-    @State private var path = Launch.route.map { [$0] } ?? []
+    @State private var path = ScreenPath()
 
     var body: some View {
-        NavigationStack(path: $path) {
+        NavigationStack(path: $path.routes) {
             Group {
                 if hasSharedParts { content } else { content.foregroundStyle(Design.ink) }
             }
+            .environment(path)
             .navigationDestination(for: Route.self) { route in
-                switch route {
-                case .settings: SettingsView()
-                case .sync: SyncPage()
-                default: screen(for: route).foregroundStyle(Design.ink)
+                Group {
+                    switch route {
+                    case .settings: SettingsView()
+                    case .sync: SyncPage()
+                    default: screen(for: route).foregroundStyle(Design.ink)
+                    }
                 }
+                // On each screen: next to a sidebar, they don't get it from the stack.
+                .environment(path)
             }
         }
         .onChange(of: library.isLoaded ? app.link : nil, initial: true) { _, link in
             guard followsLinks, let link else { return }
-            path = library.screens(for: link)
+            path.routes = library.screens(for: link)
             app.link = nil
         }
     }
@@ -174,6 +193,8 @@ struct Screens<Content: View>: View {
         case .people: PeopleView()
         case .memory(let id): MemoryView(id: id)
         case .memories: MemoriesView()
+        case .places: PlacesView()
+        case .photoMap(let place): PhotoMapView(place: place)
         case .grid(let source): SourceView(source: source)
         case .reviews: ReviewsView()
         case .review(let id): ReviewView(id: id)

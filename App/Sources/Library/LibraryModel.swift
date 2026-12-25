@@ -17,6 +17,10 @@ enum PhotoSource: Hashable, Sendable {
     /// With the tags below it.
     case tag(String)
     case memory(Memory.ID)
+    /// A town or a country.
+    case place(PhotoPlace.ID)
+    /// A pin on the map.
+    case spot(PhotoSpot)
     case search(String)
 }
 
@@ -27,6 +31,7 @@ final class LibraryModel {
     @ObservationIgnored let pictures: PictureCache
     @ObservationIgnored let faces: FacePictures
     let memories = MemoriesModel()
+    let places = PlacesModel()
     let contacts: ContactsModel
     private(set) var index = Index(LibraryState())
     private(set) var isLoaded = false
@@ -148,10 +153,9 @@ final class LibraryModel {
             isLoaded = true
             memories.update(state)
             faces.prepare(state)
-            // So that the first search doesn't have to look up every place.
-            Task.detached(priority: .utility) {
-                for place in state.photos.compactMap(\.place) { _ = PlaceNames.shared.name(of: place) }
-            }
+            // This also looks up the name of every place, so that the first
+            // search doesn't have to.
+            places.update(index)
         }
     }
 
@@ -169,6 +173,8 @@ final class LibraryModel {
         case .person(let id): index.photosOfPerson[id] ?? []
         case .tag(let tag): index.grid.filter { $0.hasTag(tag) }
         case .memory(let id): (memories[id]?.photos ?? []).compactMap { index.photos[$0] }.browsable
+        case .place(let id): (places.found[id]?.photos ?? []).compactMap { index.photos[$0] }.browsable
+        case .spot(let spot): spot.photos.compactMap { index.photos[$0] }.browsable
         case .search(let text):
             index.grid.filter { $0.matches(text, people: index.names, placeName: PlaceNames.shared.searchText) }
         }

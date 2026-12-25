@@ -15,63 +15,21 @@ struct CollectionsView: View {
                 if !library.state.reviews.isEmpty { reviews }
                 if library.isLoaded, library.state.photos.isEmpty, app.canAdd { EmptyLibrary().padding(.top, 40) }
                 if !library.memories.today.isEmpty {
-                    row("Memories", link: .memories) {
-                        ForEach(library.memories.today) { memory in
-                            NavigationLink(value: Route.memory(memory.id)) { MemoryCard(memory: memory) }
-                                .frame(width: 264)
-                        }
-                    }
+                    memories
                 } else if library.memories.isLoaded, !recent.isEmpty {
                     // A new library has no memories yet.
-                    row("Recent Months", link: nil) {
-                        ForEach(recent) { month in
-                            NavigationLink(value: Route.grid(.month(month.id))) { MonthCard(month: month) }
-                        }
-                    }
+                    months
                 }
                 if library.asksAboutFaces { FindPeopleCard().padding(.horizontal, 16) }
                 if let newPhotos = app.newPhotos { NewPhotosCards(model: newPhotos) }
-                if !library.visiblePeople.isEmpty || !library.state.faceGroups.isEmpty {
-                    row("People", link: .people) {
-                        ForEach(library.state.faceGroups.prefix(3)) { group in
-                            FaceGroupCard(group: group).frame(width: 124)
-                        }
-                        ForEach(library.visiblePeople.prefix(12)) { person in
-                            NavigationLink(value: Route.person(person.id)) { PersonCard(person: person) }
-                                .frame(width: 124)
-                        }
-                    }
+                if !library.visiblePeople.isEmpty || !library.state.faceGroups.isEmpty { people }
+                if library.places.count > 0 { places }
+                if !library.index.albumsByNewest.isEmpty {
+                    albums
+                } else if !library.state.photos.isEmpty {
+                    noAlbums
                 }
-                if library.places.count > 0 {
-                    row("Places", link: .places) {
-                        NavigationLink(value: Route.photoMap(nil)) { MapCard() }.frame(width: 124)
-                        ForEach(library.places.found.towns.prefix(12)) { town in
-                            NavigationLink(value: Route.grid(.place(town.id))) { PlaceCard(place: town) }
-                                .frame(width: 124)
-                        }
-                    }
-                }
-                if !library.state.photos.isEmpty || !library.state.albums.isEmpty {
-                    // The sidebar has all albums, where there's one.
-                    row("Albums", link: LibraryView.hasSidebar ? nil : .albums) {
-                        if library.index.albumsByNewest.isEmpty {
-                            Button("New Album…", systemImage: "plus") { library.making = .init() }
-                                .buttonStyle(SecondButtonStyle())
-                        }
-                        ForEach(library.index.albumsByNewest) { album in
-                            NavigationLink(value: Route.album(album.id)) { AlbumCard(album: album) }
-                                .frame(width: 168)
-                        }
-                    }
-                }
-                if !library.state.similar.isEmpty {
-                    row("Similar Photos", link: .similar) {
-                        ForEach(library.state.similar.prefix(12)) { group in
-                            NavigationLink(value: Route.similarGroup(group.id)) { SimilarCard(group: group) }
-                                .frame(width: 140)
-                        }
-                    }
-                }
+                if !library.state.similar.isEmpty { similar }
                 if !library.state.photos.isEmpty { more }
             }
             .buttonStyle(.plain)
@@ -106,22 +64,85 @@ struct CollectionsView: View {
         .padding(.horizontal, 16)
     }
 
-    private func row(_ title: String, link: Route?, @ViewBuilder content: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text(title).font(.title3.bold()).accessibilityAddTraits(.isHeader)
-                Spacer()
-                if let link {
-                    NavigationLink("See All", value: link).font(.subheadline.weight(.medium))
-                        .foregroundStyle(Design.accentText)
-                }
+    private var memories: some View {
+        let today = library.memories.today
+        return TileRow(
+            title: "Memories", link: .memories, size: .memory, ready: today.count, total: library.memories.all.count
+        ) { count in
+            ForEach(today.prefix(count)) { memory in
+                NavigationLink(value: Route.memory(memory.id)) { MemoryCard(memory: memory) }
             }
-            .padding(.horizontal, 16)
+        }
+    }
+
+    private var months: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            TileRowTitle(title: "Recent Months")
             ScrollView(.horizontal) {
-                LazyHStack(alignment: .top, spacing: 12) { content() }
-                    .padding(.horizontal, 16)
+                LazyHStack(alignment: .top, spacing: TileSize.gap) {
+                    ForEach(recent) { month in
+                        NavigationLink(value: Route.grid(.month(month.id))) { MonthCard(month: month) }
+                    }
+                }
+                .padding(.horizontal, TileSize.margin)
             }
             .scrollIndicators(.never)
+        }
+    }
+
+    private var people: some View {
+        let groups = library.state.faceGroups
+        let first = groups.prefix(3)
+        let people = library.visiblePeople
+        return TileRow(
+            title: "People", link: .people, ready: first.count + people.count, total: groups.count + people.count
+        ) { count in
+            ForEach(first.prefix(count)) { FaceGroupCard(group: $0) }
+            ForEach(people.prefix(max(0, count - first.count))) { person in
+                NavigationLink(value: Route.person(person.id)) { PersonCard(person: person) }
+            }
+        }
+    }
+
+    private var places: some View {
+        let towns = library.places.found.towns
+        // The map is a tile too.
+        return TileRow(title: "Places", link: .places, ready: towns.count + 1, total: towns.count + 1) { count in
+            if count > 0 { NavigationLink(value: Route.photoMap(nil)) { MapCard() } }
+            ForEach(towns.prefix(max(0, count - 1))) { town in
+                NavigationLink(value: Route.grid(.place(town.id))) { PlaceCard(place: town) }
+            }
+        }
+    }
+
+    private var albums: some View {
+        let albums = library.index.albumsByNewest
+        return TileRow(
+            title: "Albums", link: .albums, size: .album, ready: albums.count, total: albums.count
+        ) { count in
+            ForEach(albums.prefix(count)) { album in
+                NavigationLink(value: Route.album(album.id)) { AlbumCard(album: album) }
+            }
+        }
+    }
+
+    private var noAlbums: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            TileRowTitle(title: "Albums")
+            Button("New Album…", systemImage: "plus") { library.making = .init() }
+                .buttonStyle(SecondButtonStyle())
+                .padding(.horizontal, TileSize.margin)
+        }
+    }
+
+    private var similar: some View {
+        let groups = library.state.similar
+        return TileRow(
+            title: "Similar Photos", link: .similar, size: .similar, ready: groups.count, total: groups.count
+        ) { count in
+            ForEach(groups.prefix(count)) { group in
+                NavigationLink(value: Route.similarGroup(group.id)) { SimilarCard(group: group) }
+            }
         }
     }
 

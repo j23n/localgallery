@@ -214,12 +214,12 @@ A photo's place shows the nearest town, and a search finds photos by town and co
 
 ## Memories
 
-*Collections* shows up to eight memories each day: the photos of this day in earlier years, trips, days at home with many photos, and albums. *See All* has every trip, busy day and album. A memory opens with its photos, and *Play* shows them one after the other.
+*Collections* shows up to eight memories each day: the photos of this day in earlier years, trips, days at home with many photos, and albums. *Show All* has every trip, busy day and album. A memory opens with its photos, and *Play* shows them one after the other.
 
 - **A trip** is a time away from home. Home is wherever there are photos from many days over half a year or longer, so nobody has to set it.
 - **An album** with mostly the same photos gives a trip its name. Otherwise the towns and countries do.
 - **Not in memories:** hidden photos, photos without a date, and photos of people you hid.
-- **Hide a memory** in its menu, and it's hidden on all your devices. *See All* can bring it back.
+- **Hide a memory** in its menu, and it's hidden on all your devices. *Show All* can bring it back.
 
 Each device works them out from the same library. So every device shows the same ones, and no photo or place leaves it for them. A test library with few photos has memories too, from four photos on. `-library sample -today 2027-10-10` shows those of another day.
 

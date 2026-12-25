@@ -266,6 +266,7 @@ extension SyncedLibrary {
         let library = try await world.start(configuration)
         outside.put("1", [.original: "photo dog beach"]) { $0.tags = ["Animals/Dog"] }
         try await library.bring(outside)
+        await library.looking.finish()
         let photo = try await library.photo("IMG_1.HEIC")
         #expect(photo.tags == ["Animals/Dog", "Nature/Beach"] && photo.foundTags == ["Nature/Beach"])
         #expect(await library.looks().tags.waiting == 0)
@@ -284,15 +285,60 @@ extension SyncedLibrary {
         try await library.perform(.setFindsFaces(true))
         outside.put("1", [.original: "photo ada:1 tom:1"])
         try await library.bring(outside)
+        await library.looking.finish()
         #expect(try await library.photo("IMG_1.HEIC").faces.count == 2)
         #expect(await library.catalog.prints.values.map(\.prints.count) == [2])
         // The next run doesn't look again.
         try await library.bring(outside)
+        await library.looking.finish()
         #expect(finder.count == 1)
         #expect(await library.looks().faces.waiting == 0)
     }
 
-    /// Tags come with the import. Faces wait when the person asks for them later.
+    /// Every photo is in before the first look is done.
+    @Test func bringsPhotosWithoutWaitingForALook() async throws {
+        let world = try World(), finder = HeldFinder()
+        var configuration = world.configuration("Mac")
+        configuration.faceFinder = finder
+        let library = try await world.start(configuration)
+        try await library.perform(.setFindsFaces(true))
+        for name in 1...30 { outside.put("\(name)", [.original: "photo \(name)"]) }
+        #expect(try await library.bring(outside).added == 30)
+        #expect(await library.state().photos.count == 30)
+        #expect(await library.looks().faces.waiting == 30)
+        finder.release()
+        await library.looking.finish()
+        #expect(await library.state().faceFinding.look == LookState(done: 30))
+    }
+
+    /// The faces of the first photos are there while the last is on its way.
+    @Test func looksAtPhotosDuringTheImport() async throws {
+        let world = try World(), last = DispatchSemaphore(value: 0), outside = outside
+        var configuration = world.configuration("Mac")
+        configuration.faceFinder = TextFinder()
+        configuration.tagger = TextTagger()
+        let library = try await world.start(configuration)
+        try await library.perform(.setFindsFaces(true))
+        for name in 1...3 { outside.put("\(name)", [.original: "photo dog ada:\(name)"]) }
+        outside.onCopy = { if $0.hasPrefix("3/") { last.wait() } }
+        let run = Task { try await library.bring(outside) }
+        defer { last.signal() }
+        for _ in 0..<200 where await library.looks().faces.done < 2 {
+            try await Task.sleep(for: .milliseconds(50))
+            // As the next photo of a longer import does.
+            await library.startLooking()
+        }
+        // It has caught up, and says that it goes on.
+        #expect(await library.looks().faces.progress == LookProgress(done: 2, total: 2))
+        #expect(await library.looks().tags.progress == LookProgress(done: 2, total: 2))
+        last.signal()
+        #expect(try await run.value.added == 3)
+        await library.looking.finish()
+        #expect(await library.state().faceFinding.look == LookState(done: 3))
+        #expect(await library.state().tagging.look == LookState(done: 3))
+    }
+
+    /// Faces wait when the person asks for them later.
     @Test func countsWhatWaitsForTagsAndFacesApart() async throws {
         let world = try World(), finder = HeldFinder()
         var configuration = world.configuration("Mac")
@@ -301,6 +347,7 @@ extension SyncedLibrary {
         let library = try await world.start(configuration)
         for name in ["1", "2"] { outside.put(name, [.original: "photo dog ada:\(name)"]) }
         try await library.bring(outside)
+        await library.looking.finish()
         try await library.perform(.setFindsFaces(true))
         #expect(await library.state().tagging == Tagging(isOn: true, look: LookState(done: 2)))
         #expect(await library.state().faceFinding.look.waiting == 2)

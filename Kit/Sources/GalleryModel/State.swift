@@ -63,7 +63,8 @@ public struct LookState: Hashable, Sendable {
     public var away: Int
     /// Those that a look failed on.
     public var failed: Int
-    /// Whether it looks at photos that were here before.
+    /// Whether it looks at photos. While an import runs, also when it has
+    /// caught up with that.
     public var isRunning: Bool
     /// Why it doesn't go on with those that are ready. Nil also when it's about
     /// to begin.
@@ -80,7 +81,7 @@ public struct LookState: Hashable, Sendable {
 
     /// The photos it still has to look at.
     public var waiting: Int { ready + away }
-    /// How far it is, while it looks at photos that were here before.
+    /// How far it is, while it looks at photos.
     public var progress: LookProgress? { isRunning ? LookProgress(done: done, total: done + ready) : nil }
 }
 

@@ -3,45 +3,43 @@ import GalleryModel
 import SyncKit
 
 /// What the app sees on a photo. Nil for what it didn't look for.
-struct Sight: Sendable {
+private struct Sight: Sendable {
     var tags: [String]?
     /// Nil when the photo had clues that are still good.
     var clues: Clues?
     var faces: [FoundFace]?
 }
 
-/// The app looks at a photo when it comes in, and afterwards at those that
-/// nobody has looked at. It uses their previews, so it needs no originals.
+/// The app looks at the photos that nobody has looked at. It uses their
+/// previews, so it needs no originals. That goes on beside an import, which
+/// doesn't wait for it.
 extension SyncedLibrary {
-    /// - Parameter entry: nil for a new photo.
-    private func wants(_ entry: PhotoEntry?) -> (tags: Bool, faces: Bool) {
-        let isImage = entry?.photo.kind != .video
-        let isSeen = faceRound.map { round in entry?.faced.map { FacePrints.covers($0, round) } ?? false } ?? true
-        let isOutdated = catalog.library.isOutdated(entry?.tagRound)
-        return (configuration.tagger.map { $0.version > entry?.tagged ?? 0 || isOutdated } == true && catalog.library.findsTags,
+    private func wants(_ entry: PhotoEntry) -> (tags: Bool, faces: Bool) {
+        let isImage = entry.photo.kind != .video
+        let isSeen = faceRound.map { round in entry.faced.map { FacePrints.covers($0, round) } ?? false } ?? true
+        let isOutdated = catalog.library.isOutdated(entry.tagRound)
+        return (configuration.tagger.map { $0.version > entry.tagged || isOutdated } == true && catalog.library.findsTags,
                 configuration.faceFinder != nil && !isSeen && isImage)
     }
 
-    /// - Parameters:
-    ///   - preview: nil when it isn't here. Then there may still be clues.
-    ///   - entry: nil for a new photo.
-    func look(at preview: Data?, of entry: PhotoEntry? = nil, isVideo: Bool = false) async throws -> Sight {
+    /// - Parameter preview: nil when it isn't here. Then there may still be clues.
+    private func look(at preview: Data?, of entry: PhotoEntry) async throws -> Sight {
         let wanted = wants(entry)
         var sight = Sight()
         if wanted.tags, let tagger = configuration.tagger {
             // After a reset, it looks at the photo itself again.
-            if !catalog.library.isOutdated(entry?.tagRound), let known = try await clues(of: entry) { sight.tags = try await tagger.tags(for: known) } else if let preview {
+            if !catalog.library.isOutdated(entry.tagRound), let known = try await clues(of: entry) { sight.tags = try await tagger.tags(for: known) } else if let preview {
                 let clues = try await tagger.clues(in: preview)
                 sight.tags = try await tagger.tags(for: clues)
                 sight.clues = clues
             }
         }
-        if wanted.faces, !isVideo, let preview { sight.faces = try await configuration.faceFinder?.faces(in: preview) }
+        if wanted.faces, let preview { sight.faces = try await configuration.faceFinder?.faces(in: preview) }
         return sight
     }
 
     /// The steps that write down what was seen, first the photo's own.
-    func steps(_ sight: Sight, on photo: DocumentID) throws -> [Step] {
+    private func steps(_ sight: Sight, on photo: DocumentID) throws -> [Step] {
         let faces = try sight.faces.flatMap { found in try faceRound.map { try steps(found, on: photo, round: $0) } }, tags = sight.tags
         let version = configuration.tagger?.version ?? 0, round = catalog.library.tagRound, clues = sight.clues.flatMap(step)
         let own: Step = (photo, { document in
@@ -55,6 +53,22 @@ extension SyncedLibrary {
     func startLooking() {
         guard configuration.tagger != nil || configuration.faceFinder != nil else { return }
         looking.start { [weak self] isAskedAgain in await self?.lookAtPhotos(until: isAskedAgain) }
+    }
+
+    /// Runs an import. The app looks at its photos meanwhile, and counts as
+    /// looking until the last one is in, also while it has caught up.
+    nonisolated func whileLooking(_ work: () async throws -> Void) async throws {
+        await countImport(1)
+        do { try await work() } catch {
+            await countImport(-1)
+            throw error
+        }
+        await countImport(-1)
+    }
+
+    private func countImport(_ change: Int) {
+        imports += change
+        startLooking()
     }
 
     public func resumeLooking() {
@@ -92,6 +106,8 @@ extension SyncedLibrary {
         let before = (isSearching: searching != nil, pause: lookPause), waiting = looks()
         let hasTags = waiting.tags.ready > 0, hasFaces = waiting.faces.ready > 0
         guard hasTags || hasFaces else {
+            // More is about to come in.
+            if imports > 0, before.isSearching { return }
             // What was asked for while it looked was nothing new.
             searching = nil
             lookPause = nil
@@ -105,7 +121,6 @@ extension SyncedLibrary {
         guard lookPause == nil else { return }
         // The newest first.
         var open = catalog.photos.values.filter(isOpen).map(\.photo).sorted { ($0.sortDate, $0.id) > ($1.sortDate, $1.id) }.map(\.id)[...]
-        var lastPublished = ContinuousClock.now
         while !open.isEmpty, !isAskedAgain(), !Task.isCancelled, lookPause == nil {
             var batch: [Seen] = []
             while batch.count < 20, let id = open.popFirst() {
@@ -122,15 +137,12 @@ extension SyncedLibrary {
             lookPause = reasonToPause()
             guard !batch.isEmpty else { continue }
             await write(batch)
-            if lastPublished.duration(to: .now) > .seconds(3) {
-                await publish()
-                lastPublished = .now
-            }
+            await publishSometimes()
         }
-        // Otherwise it goes on right away.
-        if !isAskedAgain() || lookPause != nil { searching = nil }
-        if open.isEmpty { looksAnyway = false }
-        await publish()
+        // Otherwise it goes on right away, or with the next photos of an import.
+        if lookPause != nil || !isAskedAgain() && imports == 0 { searching = nil }
+        if open.isEmpty, imports == 0 { looksAnyway = false }
+        if searching == nil { await publish() } else { await publishSometimes() }
     }
 
     /// What to write down about one photo, all of it or nothing.

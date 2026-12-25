@@ -15,7 +15,6 @@ actor OutsideImport {
     private var toFile: [(photo: String, id: String)] = []
     /// Originals that some task works on. Others with the same one wait.
     private var busy: [String: [CheckedContinuation<Void, Never>]] = [:]
-    private var published = ContinuousClock.now, pause = Duration.seconds(2)
 
     /// Where the albums' photos go.
     private struct AlbumPlan: Sendable {
@@ -66,14 +65,12 @@ actor OutsideImport {
             // What was copied still gets into its albums.
             try? await fileAlbums()
             await library.publish()
-            await library.startLooking()
             throw error
         }
         try await fileAlbums()
         try await library.sortAlbums(contents.albums.filter { albums.ids[$0.id] != nil }, photos: known)
         await library.publish()
         await library.wake()
-        await library.startLooking()
         report(progress)
     }
 
@@ -118,7 +115,8 @@ actor OutsideImport {
                 progress.doneBytes += photo.bytes
                 progress.date = photo.taken ?? progress.date
                 if toFile.count >= 50 { try await fileAlbums() }
-                await publish()
+                // What's in by now can be looked at.
+                if await library.publishSometimes() { await library.startLooking() }
                 report(progress)
                 next()
             }
@@ -154,16 +152,6 @@ actor OutsideImport {
     private func fail(_ photo: OutsidePhoto, _ reason: String) {
         progress.failed.append(.init(name: photo.name, reason: reason))
         progress.failedPhotos.insert(photo.id)
-    }
-
-    /// Shows what's new, seldom enough that a large library has time for more
-    /// than that.
-    private func publish() async {
-        guard ContinuousClock.now - published > pause else { return }
-        let start = ContinuousClock.now
-        await library.publish()
-        published = .now
-        pause = max(.seconds(2), (published - start) * 10)
     }
 
     private func fileAlbums() async throws {

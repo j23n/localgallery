@@ -9,7 +9,7 @@ extension SyncedLibrary {
         AsyncThrowingStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
             let task = Task {
                 do {
-                    try await self.bringIn(urls) { continuation.yield($0) }
+                    try await self.whileLooking { try await self.bringIn(urls) { continuation.yield($0) } }
                     continuation.finish()
                 } catch { continuation.finish(throwing: error) }
             }
@@ -38,13 +38,12 @@ extension SyncedLibrary {
                 case .known: break
                 case .failed(let reason): progress.failed.append(.init(name: item.original.lastPathComponent, reason: reason))
                 }
-                if progress.done % 20 == 0 || progress.done == progress.total { await publish() }
+                if progress.done == progress.total { await publish() } else if await publishSometimes() { await startLooking() }
                 report(progress)
                 next()
             }
         }
         await wake()
-        await startLooking()
     }
 
     private nonisolated func bringIn(_ item: ImportItem) async throws -> Outcome {
@@ -59,8 +58,6 @@ extension SyncedLibrary {
         let hash = try Self.hash(of: item.original)
         guard let id = try await freeID(hash) else { return .known }
         let facts = try await configuration.reader.read(item.original)
-        // The photo comes in all the same. The library looks at it again later.
-        let sight = try? await look(at: facts.preview, isVideo: facts.duration != nil)
         // Thumbnails go up before what takes longer. The fields come last: a
         // photo without them isn't complete, and importing it again goes on.
         try await engine.attach(facts.thumb, to: id, as: "thumb")
@@ -71,8 +68,7 @@ extension SyncedLibrary {
         let sidecar = item.sidecar.flatMap { try? Data(contentsOf: $0) }.map(Sidecar.init) ?? Sidecar()
         let people = await peopleIDs(sidecar.people), added = Stamp.text(configuration.now()), name = item.original.lastPathComponent
         let rawName = item.raw?.lastPathComponent
-        let seen = try await steps(sight ?? Sight(), on: id)
-        let own: Step = (id, { document in
+        try await engine.edit(id) { document in
             try document.put("name", name)
             try document.put("type", facts.type)
             try document.put("added", added)
@@ -85,12 +81,10 @@ extension SyncedLibrary {
             try document.set("place", facts.place?.text)
             try document.set("caption", sidecar.caption ?? facts.caption)
             for tag in sidecar.tags { try document.put(tag, in: "tags", Mark.me) }
-            for step in seen.prefix(1) { try step.change(document) }
             for person in people { try document.put(person, in: "people", StoredPerson(person: person, by: Mark.me).text()) }
             try document.put("hash", hash)
-        })
-        try await engine.edit([own] + seen.dropFirst())
-        for step in [own] + seen.dropFirst() { try await readAgain(step.id) }
+        }
+        try await readAgain(id)
         return .added(id)
     }
 

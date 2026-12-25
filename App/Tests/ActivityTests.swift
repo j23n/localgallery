@@ -30,21 +30,31 @@ import Testing
         #expect(activities(tags: LookProgress(done: 3, total: 9)).title == "Finding tags, 3 of 9")
     }
 
-    @Test func severalThingsShowHowFarTheyAreTogether() {
+    @Test func severalThingsShowHowFarTheSlowestIs() {
         let photos = OutsideProgress(done: 10, total: 100)
         let faces = LookProgress(done: 20, total: 50)
         let tags = LookProgress(done: 30, total: 50)
         let all = activities(photos: photos, faces: faces, tags: tags)
         #expect(all.list.map(\.kind) == [.applePhotos, .faces, .tags])
-        #expect(all.fraction == 0.3 && all.title == "Importing, finding faces and tags, 30%")
-        #expect(activities(photos: photos, faces: faces).title == "Importing and finding faces, 20%")
-        #expect(activities(faces: faces, tags: tags).title == "Finding faces and tags, 50%")
+        #expect(all.fraction == 0.1 && all.title == "Importing, finding faces and tags, 10%")
+        #expect(activities(photos: photos, faces: faces).title == "Importing and finding faces, 10%")
+        #expect(activities(faces: faces, tags: tags).title == "Finding faces and tags, 40%")
     }
 
     @Test func whatIsDoneLeavesTheTitle() {
         let done = activities(faces: LookProgress(done: 5, total: 5), tags: LookProgress(done: 1, total: 5))
         #expect(done.title == "Finding tags, 1 of 5" && done.list.count == 2)
         #expect(activities(files: ImportProgress(done: 8, total: 8)).title == "Importing 8 of 8")
+    }
+
+    /// Or it would come and go with every photo.
+    @Test func whatHasCaughtUpWithAnImportStays() {
+        let faces = LookProgress(done: 20, total: 20)
+        let photos = OutsideProgress(done: 20, total: 100)
+        #expect(activities(photos: photos, faces: faces).title == "Importing and finding faces, 20%")
+        let done = OutsideProgress(done: 100, total: 100)
+        let tags = LookProgress(done: 90, total: 100)
+        #expect(activities(photos: done, tags: tags).title == "Finding tags, 90 of 100")
     }
 
     @Test func whatThePersonTurnedOffIsLeftOut() {
@@ -63,6 +73,8 @@ import Testing
         // It's about to begin.
         #expect(look(LookState(done: 2, ready: 8)).brief == "2 of 10")
         #expect(look(LookState(done: 2, ready: 8, pause: .lowPower)).brief == "Stopped at 2")
+        // It has caught up with an import.
+        #expect(look(LookState(done: 2, isRunning: true)).brief == "2 of 2")
         #expect(look(LookState(done: 2, failed: 1)).status == .failed)
         #expect(look(LookState(done: 2, away: 3)).brief == "Waiting for 3 photos")
     }

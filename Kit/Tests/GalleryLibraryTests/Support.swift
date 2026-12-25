@@ -153,9 +153,11 @@ extension SyncedLibrary {
         try await transferFiles()
     }
     func state() async -> LibraryState { broadcast.current ?? LibraryState() }
+    /// Adds files, and waits until the library has looked at them.
     func add(_ urls: URL...) async throws -> ImportProgress {
         var last = ImportProgress(done: 0, total: 0)
         for try await progress in importFiles(urls) { last = progress }
+        await looking.finish()
         return last
     }
     func text(_ photo: String, _ edit: EditID? = nil, _ size: PictureSize = .thumb) async throws -> String {

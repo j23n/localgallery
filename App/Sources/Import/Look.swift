@@ -45,7 +45,7 @@ struct Look {
     var status: Status {
         guard isOn else { return .off }
         if let pause = state.pause { return .paused(pause) }
-        if state.ready > 0 { return .running }
+        if state.ready > 0 || state.isRunning { return .running }
         if state.failed > 0 { return .failed }
         return state.away > 0 ? .away : .done
     }

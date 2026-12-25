@@ -2,7 +2,7 @@ import GalleryModel
 import GalleryPlaces
 import SwiftUI
 
-/// The way to the map, and all towns by country.
+/// All towns by country, under a small map that opens the large one.
 struct PlacesView: View {
     @Environment(LibraryModel.self) private var library
     /// The countries that show all their towns.
@@ -14,12 +14,11 @@ struct PlacesView: View {
         let places = library.places
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 28) {
-                if places.count > 0 { map }
-                ForEach(places.found.countries) { country in section(country) }
+                if places.count > 0 { PlacesHeader() }
+                ForEach(places.found.countries) { country in section(country).padding(.horizontal, TileSize.margin) }
             }
             .buttonStyle(.plain)
-            .padding(.horizontal, TileSize.margin)
-            .padding(.vertical, 12)
+            .padding(.bottom, 24)
         }
         .onGeometryChange(for: Int.self) {
             TileSize.page.columns(onPage: $0.size.width)
@@ -31,28 +30,7 @@ struct PlacesView: View {
             if places.isLoaded, places.count == 0 { NoPlaces() }
         }
         .navigationTitle("Places")
-    }
-
-    private var map: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            NavigationLink(value: Route.photoMap(nil)) {
-                HStack(spacing: 14) {
-                    Image(systemName: "map").font(.title2).foregroundStyle(Design.accentText)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Map").font(.headline)
-                        Text(Words.photos(library.places.count)).font(.subheadline).foregroundStyle(Design.ink2)
-                    }
-                    Spacer()
-                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Design.ink3)
-                }
-                .padding(14)
-                .background(Design.soft, in: .rect(cornerRadius: Design.cardRadius))
-                .contentShape(.rect)
-            }
-            Text("Apple sends the map and learns which area you look at. It doesn’t get your photos.")
-                .font(.footnote)
-                .foregroundStyle(Design.ink2)
-        }
+        .inlineTitle()
     }
 
     private func section(_ country: PhotoCountry) -> some View {

@@ -2,8 +2,8 @@ import GalleryModel
 import SwiftUI
 import SyncKitUI
 
-/// The start page: what needs an answer, memories, people, albums, similar photos, and
-/// the rest.
+/// The start page: what needs an answer, memories, people, places, albums, similar
+/// photos, and the rest.
 struct CollectionsView: View {
     @Environment(AppModel.self) private var app
     @Environment(LibraryModel.self) private var library
@@ -41,9 +41,18 @@ struct CollectionsView: View {
                         }
                     }
                 }
+                if library.places.count > 0 {
+                    row("Places", link: .places) {
+                        NavigationLink(value: Route.photoMap(nil)) { MapCard() }.frame(width: 124)
+                        ForEach(library.places.found.towns.prefix(12)) { town in
+                            NavigationLink(value: Route.grid(.place(town.id))) { PlaceCard(place: town) }
+                                .frame(width: 124)
+                        }
+                    }
+                }
                 if !library.state.photos.isEmpty || !library.state.albums.isEmpty {
-                    // The way to new albums and to folders in a wide window.
-                    row("Albums", link: .albums) {
+                    // The sidebar has all albums, where there's one.
+                    row("Albums", link: LibraryView.hasSidebar ? nil : .albums) {
                         if albums.isEmpty {
                             Button("New Album…", systemImage: "plus") { library.making = .init() }
                                 .buttonStyle(SecondButtonStyle())

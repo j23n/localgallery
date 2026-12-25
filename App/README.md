@@ -106,9 +106,10 @@ With a team, the app and its widgets share the app group `group.com.j23n.localga
 
 ## Albums and folders
 
-An album holds photos, and a folder holds albums and other folders. On the Mac and iPad, the sidebar shows them as a tree:
+An album holds photos, and a folder holds albums and other folders. The sidebar shows them as a tree on the Mac and iPad, and the *Albums* tab on an iPhone:
 
-- **Move:** drag an album or a folder between two others, or onto a folder to put it inside. Hold it over a closed folder, and the folder opens. *Move To* in the menu does the same, also on an iPhone.
+- **Look at a folder:** choose it, and you see the photos of all albums in it, also of those in folders inside. The newest are first, and each photo is there once. The arrow next to a folder opens it in the tree.
+- **Move:** on the Mac and iPad, drag an album or a folder between two others, or onto a folder to put it inside. Hold it over a closed folder, and the folder opens. *Move To* in the menu does the same, also on an iPhone.
 - **Rename:** choose *Rename* in the menu. Right-click for it on the Mac, or hold the album on an iPhone or iPad.
 - **Remove a folder:** choose *Remove Folder, Keep Albums*, and what's in it moves to where the folder was. *Delete Folder and Albums* deletes the albums too. The photos stay in the library either way.
 
@@ -156,9 +157,13 @@ A group you're done with doesn't come back, on any of your devices, unless anoth
 
 The app compares the 768 numbers that it keeps for each photo's tags, so photos it hasn't looked at yet are in no group. A photo joins a group when it looks like the others and was taken at most two minutes after the last of them. The frames of a burst from Apple Photos always belong together, also those that the grid leaves out. A frame you keep shows in the grid. Videos, hidden photos and photos without a date are in no group. Each device works the groups out itself. `Kit/Sources/GalleryLibrary/SimilarPhotos.swift` has the limits.
 
-## Place names
+## Places
 
-A photo's place shows the nearest town, and a search finds photos by town and country. A larger town is found by its names in other languages too, such as Köln by *Cologne*. The names come from a list of 170,000 towns in the app, made from [GeoNames](https://www.geonames.org) data (`Kit/tools/towns.py`), so no place leaves the device for them. A map does need Apple's map service, which learns the area. That's why a photo's details show it only after a click on *Show on a Map*.
+*Places* in *Collections*, and in the sidebar on the Mac and iPad, sorts the photos by town and country. A photo belongs to its nearest town, up to 50 km away. *Map* shows all photos on a map. Photos close together share a pin with their number, and come apart as you zoom in. A click on a pin opens its photos.
+
+### Place names
+
+A photo's place shows the nearest town, and a search finds photos by town and country. A larger town is found by its names in other languages too, such as Köln by *Cologne*. The names come from a list of 170,000 towns in the app, made from [GeoNames](https://www.geonames.org) data (`Kit/tools/towns.py`), so no place leaves the device for them. A map does need Apple's map service, which learns the area but gets no photos. That's why the app shows one only after a click on *Map* or *Show on Map*, or on *Show on a Map* in a photo's details.
 
 ## Memories
 

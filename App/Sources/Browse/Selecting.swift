@@ -62,7 +62,7 @@ private struct Selecting: ViewModifier {
             } else {
                 button("Favorite", "heart") { finish(.setFavorite(ids, true)) }
                 button("Add to Album", "rectangle.stack.badge.plus") { isPickingAlbum = true }
-                if case .album(let album) = source {
+                if case .album(let album) = source, library.index.albums[album]?.kind == .album {
                     button("Remove from Album", "rectangle.stack.badge.minus") {
                         finish(.removeFromAlbum(album, ids))
                     }

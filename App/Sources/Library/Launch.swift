@@ -2,11 +2,14 @@ import Foundation
 
 /// Launch arguments that open a screen right away, for trying the app out and
 /// for screenshots:
-/// - `-show photos`: a section, by its name in `LibraryView.Section`.
+/// - `-show photos`: a section, by its name in `LibraryView.Section`, or an
+///   album or a folder by its ID. An iPhone shows the Albums tab for those.
 /// - `-open photo:lake`: a photo, an album, a person, or a review by its ID.
 /// - `-open days/2026-10-09`: a memory by its ID, or all of them for `memories`.
 /// - `-open similar`: the groups of similar photos.
 /// - `-open similar:photo:snow`: a group by its first photo.
+/// - `-open place:DE`: the photos of a country, `places` for all places, or
+///   `map` for the map.
 /// - `-play YES`: the memory's slideshow.
 /// - `-today 2027-10-10`: the memories of that day.
 /// - `-edit YES`: the photo's editor.
@@ -25,9 +28,10 @@ import Foundation
 enum Launch {
     static var section: LibraryView.Section? {
         switch text("show") {
-        case "albums": .albums
+        case let id? where id.hasPrefix("album:"): .album(id)
         case "photos": .photos
         case "people": .people
+        case "places": .places
         case "reviews": .reviews
         case "similar": .similar
         case "search": .search
@@ -42,6 +46,7 @@ enum Launch {
         if id.hasPrefix("person:") { return .person(id) }
         if id.hasPrefix("review-") { return .review(id) }
         if id.hasPrefix("similar:") { return .similarGroup(String(id.dropFirst(8))) }
+        if id.hasPrefix("place:") { return .grid(.place(String(id.dropFirst(6)))) }
         if ["on/", "days/", "album/"].contains(where: id.hasPrefix) { return .memory(id) }
         return switch id {
         case "reviews": .reviews
@@ -49,6 +54,8 @@ enum Launch {
         case "settings": .settings
         case "memories": .memories
         case "similar": .similar
+        case "places": .places
+        case "map": .photoMap(nil)
         default: nil
         }
     }

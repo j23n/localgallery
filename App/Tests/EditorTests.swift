@@ -48,6 +48,15 @@ import Testing
     #expect(library.cover(of: trips)?.id == "photo:lakepink")
 }
 
+@MainActor @Test func aFolderShowsThePhotosOfAllAlbumsInIt() async throws {
+    let library = try await openSample()
+    let albums = ["album:eibsee", "album:north-sea"].flatMap { library.photos(in: .album($0)) }
+    let photos = library.photos(in: .album("album:trips"))
+    #expect(!photos.isEmpty)
+    #expect(photos == library.index.grid.filter(albums.contains))
+    #expect(library.photos(in: .album("album:coast")).count == library.photos(in: .album("album:north-sea")).count)
+}
+
 /// A file with this many pixels.
 private func file(width: Int, height: Int) throws -> URL {
     let url = URL.temporaryDirectory.appending(path: "\(UUID().uuidString).jpg")

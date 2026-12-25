@@ -44,6 +44,25 @@ extension LibraryState {
         return nodes(in: nil)
     }
 
+    /// The photos of all albums in each folder, also of those in folders in it.
+    /// Each photo is there once, and folders without photos are missing.
+    /// - Parameter grid: the photos to show. The result has their order.
+    public func photosOfFolders(_ grid: [Photo]) -> [EntityID: [Photo]] {
+        let parents = Dictionary(albums.map { ($0.id, $0.parent) }, uniquingKeysWith: { first, _ in first })
+        let places = Dictionary(zip(grid.map(\.id), grid.indices), uniquingKeysWith: { first, _ in first })
+        var found: [EntityID: Set<Int>] = [:]
+        for album in albums where album.kind == .album {
+            let photos = album.photos.compactMap { places[$0] }
+            // Two devices can move two folders into each other, so it stops at a circle.
+            var seen: Set<EntityID> = [], next = album.parent
+            while let folder = next, seen.insert(folder).inserted {
+                found[folder, default: []].formUnion(photos)
+                next = parents[folder] ?? nil
+            }
+        }
+        return found.filter { !$0.value.isEmpty }.mapValues { $0.sorted().map { grid[$0] } }
+    }
+
     /// Where something goes that's dropped on a row of the tree, or nil when
     /// it can't go there or is there already.
     /// - Parameter isOpen: whether the row is a folder that shows what's in it.

@@ -2,43 +2,98 @@ import GalleryModel
 import SwiftUI
 
 /// Who is on a photo, in its details.
-struct PeopleSection: View {
+struct PeoplePart: View {
     @Environment(LibraryModel.self) private var library
     let photo: Photo
     let markFaces: () -> Void
+    let open: (Route) -> Void
+    @State private var isAdding = false
 
     var body: some View {
-        Section("People") {
-            ForEach(people) { person in
-                HStack(spacing: 10) {
-                    PersonPicture(person: person, photo: photo).frame(width: 32, height: 32)
-                    let isGuess = photo.faces.contains { $0.person == person.id && $0.isGuess }
-                    Text(person.name)
-                        .foregroundStyle(isGuess ? Design.ink2 : Design.ink)
-                        .accessibilityLabel(isGuess ? "\(person.name), recognized by LocalGallery" : person.name)
-                    Spacer()
-                    if isGuess {
-                        Image(systemName: "sparkles")
-                            .foregroundStyle(Design.ink2)
-                            .help(
-                                "LocalGallery recognized them. Remove the name if it’s wrong, and it won’t come back."
-                            )
-                            .accessibilityHidden(true)
-                    }
-                    Button("Remove \(person.name)", systemImage: "xmark") {
-                        library.send(.removePerson([photo.id], person.id))
-                    }
-                    .labelStyle(.iconOnly)
-                    .buttonStyle(.borderless)
-                }
-                .contextMenu { CoverButton(person: person, photo: photo) }
+        DetailsPart(title: "People") {
+            AddButton("Add a Person") { isAdding = true }
+                .popover(isPresented: $isAdding) { sheet }
+        } content: {
+            if !people.isEmpty {
+                Flow(spacing: 8) { ForEach(people, content: face) }
             }
-            PersonField(prompt: "Add a person", without: photo.people) { library.send(.addPerson([photo.id], $0)) }
-            if photo.canMarkFaces { Button("Name Faces on the Photo", action: markFaces).formButton() }
+            let unnamed = photo.unnamedFaces
+            if photo.canMarkFaces, unnamed > 0 {
+                Button(unnamed == 1 ? "Name 1 Face" : "Name \(unnamed) Faces", action: markFaces)
+                    .buttonStyle(.plain)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(Design.accentText)
+            }
         }
     }
 
     private var people: [Person] { photo.people.compactMap { library.index.people[$0] }.filter { !$0.isHidden } }
+
+    private var sheet: some View {
+        NamingSheet(title: "Add a Person", without: photo.people) {
+            library.send(.addPerson([photo.id], $0))
+            isAdding = false
+        } more: {
+            if photo.canMarkFaces {
+                Button("Show the Faces on the Photo", systemImage: "person.crop.square") {
+                    isAdding = false
+                    markFaces()
+                }
+            }
+        }
+    }
+
+    private func face(_ person: Person) -> some View {
+        let guesses = photo.guesses(of: person.id)
+        return Menu {
+            if !guesses.isEmpty {
+                Button("Yes, This Is \(person.name)", systemImage: "checkmark") {
+                    library.send(.checkFaces(person.id, are: guesses, areNot: []))
+                }
+            }
+            Button("Show Photos of \(person.name)", systemImage: "photo.on.rectangle") { open(.person(person.id)) }
+            CoverButton(person: person, photo: photo)
+            Button(
+                guesses.isEmpty ? "Remove \(person.name)" : "Not \(person.name)",
+                systemImage: "person.crop.circle.badge.xmark", role: .destructive
+            ) { library.send(.removePerson([photo.id], person.id)) }
+        } label: {
+            VStack(spacing: 5) {
+                PersonPicture(person: person, photo: photo)
+                    .frame(width: DetailsStyle.face, height: DetailsStyle.face)
+                    .overlay(alignment: .bottomTrailing) { if !guesses.isEmpty { mark } }
+                Text(person.name)
+                    .font(.callout)
+                    .foregroundStyle(guesses.isEmpty ? Design.ink : Design.ink2)
+                    .lineLimit(1)
+            }
+            .frame(width: DetailsStyle.face + 14)
+            .contentShape(.rect)
+        }
+        .menuStyle(.button)
+        .menuIndicator(.hidden)
+        .buttonStyle(.plain)
+        .accessibilityLabel(guesses.isEmpty ? person.name : "\(person.name), recognized by LocalGallery")
+    }
+
+    /// Says that the app recognized the person, and nobody has confirmed it.
+    private var mark: some View {
+        Image(systemName: "sparkles")
+            .font(.caption)
+            .foregroundStyle(Design.accentText)
+            .padding(4)
+            .background(Design.background, in: .circle)
+            .offset(x: 3, y: 1)
+    }
+}
+
+extension Photo {
+    /// The faces that the app gave this person's name, and nobody has confirmed.
+    func guesses(of person: EntityID) -> [FaceRef] {
+        faces.filter { $0.isGuess && $0.person == person }.map { FaceRef(photo: id, face: $0.id) }
+    }
+
+    var unnamedFaces: Int { faces.count { $0.person == nil } }
 }
 
 /// Shows a person with this photo in the list of people.

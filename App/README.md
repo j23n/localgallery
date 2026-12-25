@@ -117,9 +117,9 @@ Which folders are open is up to each device. Another import from Apple Photos le
 
 ## People
 
-A photo's details list who is on it. Type a name there to add someone, whether or not their face shows. *Name Faces* in the photo's menu shows the marked faces: click one to name it, change the name or say who it isn't. To mark another, drag a box around it or click it. Then the person's picture in *People* shows that face.
+A photo's details show who is on it. Click *+* beside *People* to add someone, whether or not their face shows. Click a face there to see that person's photos, make this photo their picture, or take their name off. *Name Faces* in the photo's menu shows the marked faces: click one to name it, change the name or say who it isn't. To mark another, drag a box around it or click it. Then the person's picture in *People* shows that face.
 
-The app can find faces itself. It asks once, in *People*, and a switch in *Settings* changes the answer. Then it looks at each photo once, on the device that imports it or while the app is open, and puts faces that look alike together. *People* asks who they are. From then on it names that person on other photos too: such a name has a question mark in *Name Faces* and lighter text in the details. A person's page has a button to check them all. A no stays, and the app doesn't name that face the same way again.
+The app can find faces itself. It asks once, in *People*, and a switch in *Settings* changes the answer. Then it looks at each photo once, on the device that imports it or while the app is open, and puts faces that look alike together. *People* asks who they are. From then on it names that person on other photos too: such a name has a question mark in *Name Faces*. In the details, it's lighter and has a small sparkle, and a click on it lets you say yes or no. A person's page has a button to check them all. A no stays, and the app doesn't name that face the same way again.
 
 To fix wrong photos on a person's page, choose *Fix Wrong Photos* in its menu, pick them and choose *Not Lena*, or whoever it is. That takes the name off, or puts somebody else's in its place. *Choose Picture* in the same menu sets the photo that stands for the person. Both are also in the menu of each photo there: hold it, or right-click on the Mac.
 
@@ -137,7 +137,7 @@ The app changes nothing in your contacts. The library keeps only the name and th
 
 ## Tags
 
-The app finds tags such as *Animals › Dog* or *Places › Historic › Aqueduct*. Two models look at each photo on your device: [SigLIP 2](https://github.com/google-research/big_vision/blob/main/big_vision/configs/proj/image_text/README_siglip2.md), which is part of the app, and the image classifier that's part of the system. Nothing leaves the device for them. The device that imports a photo looks at it once, and the tags sync. Photos that nobody has looked at get their tags while the app is open. The settings show how many are left, for tags and for faces. In a photo's details, found tags are lighter than your own. Remove one, and it doesn't come back.
+The app finds tags such as *Animals › Dog* or *Places › Historic › Aqueduct*. Two models look at each photo on your device: [SigLIP 2](https://github.com/google-research/big_vision/blob/main/big_vision/configs/proj/image_text/README_siglip2.md), which is part of the app, and the image classifier that's part of the system. Nothing leaves the device for them. The device that imports a photo looks at it once, and the tags sync. Photos that nobody has looked at get their tags while the app is open. The settings show how many are left, for tags and for faces. In a photo's details, found tags are lighter than your own and have a small sparkle. Click one to keep it or remove it. A removed one doesn't come back.
 
 A photo gets a tag only when the app is fairly sure, so some photos get none. *Clouds*, *Blue Sky*, *Grass* and *Tree* show only on photos where it found nothing else.
 

@@ -51,6 +51,20 @@ enum Words {
         return taken.date.formatted(style)
     }
 
+    /// Such as "Sunday, October 11, 2026", where the photo was taken.
+    static func weekday(_ taken: CaptureDate) -> String {
+        var style = Date.FormatStyle(date: .complete, time: .omitted)
+        style.timeZone = taken.timeZone
+        return taken.date.formatted(style)
+    }
+
+    /// The time on the clock where the photo was taken.
+    static func time(_ taken: CaptureDate) -> String {
+        var style = Date.FormatStyle(date: .omitted, time: .shortened)
+        style.timeZone = taken.timeZone
+        return taken.date.formatted(style)
+    }
+
     static func day(_ taken: CaptureDate) -> String {
         var style = Date.FormatStyle(date: .long, time: .omitted)
         style.timeZone = taken.timeZone
@@ -71,6 +85,15 @@ enum Words {
     static func coordinates(_ place: Place) -> String {
         let style = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(4))
         return "\(place.latitude.formatted(style)), \(place.longitude.formatted(style))"
+    }
+
+    /// Such as "Nature › Lake".
+    static func tag(_ tag: String) -> String { tag.replacing("/", with: " › ") }
+
+    /// Such as "4032 × 3024, 4.2 MB".
+    static func size(_ photo: Photo) -> String {
+        let pixels = photo.width > 0 ? "\(photo.width) × \(photo.height)" : nil
+        return [pixels, bytes(photo.originalBytes)].compactMap(\.self).joined(separator: ", ")
     }
 
     /// Such as "Crop, light, color".

@@ -2,10 +2,11 @@ import AVKit
 import GalleryModel
 import SwiftUI
 
-/// One photo at a time, with its details, its versions and the editor.
+/// One photo at a time, with its details and the editor.
 struct PhotoView: View {
     @Environment(AppModel.self) private var app
     @Environment(LibraryModel.self) private var library
+    @Environment(ScreenPath.self) private var path
     @Environment(\.dismiss) private var dismiss
     @Environment(\.horizontalSizeClass) private var width
     let source: PhotoSource
@@ -13,7 +14,8 @@ struct PhotoView: View {
     @State private var isZoomed = false
     @State private var isEditing = Launch.edits
     @State private var showsDetails = Self.detailsAtStart
-    @State private var detailsPage = PhotoInspector.Page.details
+    /// Brings the versions in the details into view.
+    @State private var showsVersions = false
     @State private var isPickingAlbum = false
     /// Shows the faces on the photo, to name them.
     @State private var isMarking = Launch.marksFaces
@@ -104,7 +106,10 @@ struct PhotoView: View {
         }
         .inspector(isPresented: $showsDetails) {
             Group {
-                if let photo { PhotoInspector(photo: photo, page: $detailsPage, markFaces: markFaces).id(photo.id) }
+                if let photo {
+                    PhotoInspector(photo: photo, showsVersions: $showsVersions, markFaces: markFaces, open: open)
+                        .id(photo.id)
+                }
             }
             .inspectorColumnWidth(min: 260, ideal: 320, max: 420)
         }
@@ -115,6 +120,12 @@ struct PhotoView: View {
         isMarking = true
         // On an iPhone, the details cover the photo.
         if width == .compact { showsDetails = false }
+    }
+
+    private func open(_ route: Route) {
+        // On an iPhone, the details would cover the new screen too.
+        if width == .compact { showsDetails = false }
+        path.open(route)
     }
 
     private func move(_ step: Int, in photos: [Photo]) -> KeyPress.Result {
@@ -146,9 +157,10 @@ struct PhotoView: View {
                     #if os(iOS)
                         // The Mac has them beside the photo.
                         Button("Versions", systemImage: "clock.arrow.circlepath") {
-                            detailsPage = .versions
+                            showsVersions = true
                             showsDetails = true
                         }
+                        .disabled(photo.edits.isEmpty)
                     #endif
                     Button("Delete", systemImage: "trash") { library.send(.trash([photo.id])) }
                         .keyboardShortcut(.delete, modifiers: .command)
@@ -172,12 +184,7 @@ struct PhotoView: View {
                 }
             }
             .tint(Self.actionTint)
-            Button("Details", systemImage: "info.circle") {
-                #if os(iOS)
-                    detailsPage = .details
-                #endif
-                showsDetails.toggle()
-            }
+            Button("Details", systemImage: "info.circle") { showsDetails.toggle() }
             .tint(Self.actionTint)
             .keyboardShortcut("i")
         }

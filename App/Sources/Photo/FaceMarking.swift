@@ -177,7 +177,7 @@ private struct FaceSheet: View {
 }
 
 /// A popover, or a sheet on an iPhone, that asks for a name.
-private struct NamingSheet<More: View>: View {
+struct NamingSheet<More: View>: View {
     let title: String
     var without: [EntityID] = []
     let pick: (PersonChoice) -> Void

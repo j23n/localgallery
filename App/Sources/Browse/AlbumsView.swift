@@ -1,7 +1,8 @@
 import GalleryModel
 import SwiftUI
 
-/// All albums and folders as a tree, for an iPhone, which has no sidebar.
+/// All albums and folders as a tree: a tab on iPhone, which has no sidebar, and
+/// the page behind the albums in Collections.
 struct AlbumsView: View {
     @Environment(LibraryModel.self) private var library
     @AppStorage(OpenFolders.key) private var open = OpenFolders()

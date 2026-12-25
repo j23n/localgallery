@@ -8,6 +8,7 @@ import GalleryModel
 ///   `search` is the start of a search, over the photos on iPad and Mac.
 /// - `-open photo:lake`: a photo, an album, a person, or a review by its ID.
 /// - `-open days/2026-10-09`: a memory by its ID, or all of them for `memories`.
+/// - `-open people` or `albums`: all of them.
 /// - `-open similar`: the groups of similar photos.
 /// - `-open similar:photo:snow`: a group by its first photo.
 /// - `-open place:DE`: the photos of a country, `places` for all places, or
@@ -63,6 +64,8 @@ enum Launch {
         case "settings": .settings
         case "memories": .memories
         case "similar": .similar
+        case "people": .people
+        case "albums": .albums
         case "places": .places
         case "map": .photoMap(nil)
         default: nil

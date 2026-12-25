@@ -2,7 +2,8 @@ import Foundation
 
 /// Launch arguments that open a screen right away, for trying the app out and
 /// for screenshots:
-/// - `-show photos`: a section, by its name in `LibraryView.Section`.
+/// - `-show photos`: a section, by its name in `LibraryView.Section`, or an
+///   album or a folder by its ID. An iPhone shows the Albums tab for those.
 /// - `-open photo:lake`: a photo, an album, a person, or a review by its ID.
 /// - `-open days/2026-10-09`: a memory by its ID, or all of them for `memories`.
 /// - `-play YES`: the memory's slideshow.
@@ -23,7 +24,7 @@ import Foundation
 enum Launch {
     static var section: LibraryView.Section? {
         switch text("show") {
-        case "albums": .albums
+        case let id? where id.hasPrefix("album:"): .album(id)
         case "photos": .photos
         case "people": .people
         case "reviews": .reviews

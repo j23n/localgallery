@@ -11,6 +11,7 @@ enum PhotoSource: Hashable, Sendable {
     case hidden
     case trashed
     case month(PhotoMonth.ID)
+    /// An album, or a folder with everything in it.
     case album(EntityID)
     case person(EntityID)
     /// With the tags below it.
@@ -109,6 +110,8 @@ final class LibraryModel {
         let months: [PhotoMonth]
         /// Browsable photos of each person, newest first.
         let photosOfPerson: [EntityID: [Photo]]
+        /// Browsable photos of all albums in each folder, newest first.
+        let photosOfFolder: [EntityID: [Photo]]
         /// Faces that the app gave each person's name, in the same order.
         let guessesOfPerson: [EntityID: [FaceRef]]
 
@@ -120,6 +123,7 @@ final class LibraryModel {
             names = people.mapValues { [$0.name, $0.contact?.name].compactMap(\.self).joined(separator: " ") }
             grid = state.photos.browsable
             months = grid.byMonth()
+            photosOfFolder = state.photosOfFolders(grid)
             var ofPerson: [EntityID: [Photo]] = [:]
             var guesses: [EntityID: [FaceRef]] = [:]
             for photo in grid {
@@ -157,7 +161,8 @@ final class LibraryModel {
         case .favorites: index.grid.filter(\.isFavorite)
         case .hidden: state.photos.filter { $0.isHidden && $0.trashed == nil }
         case .trashed: state.photos.filter { $0.trashed != nil }
-        case .album(let id): (index.albums[id]?.photos ?? []).compactMap { index.photos[$0] }.browsable
+        case .album(let id):
+            index.photosOfFolder[id] ?? (index.albums[id]?.photos ?? []).compactMap { index.photos[$0] }.browsable
         case .person(let id): index.photosOfPerson[id] ?? []
         case .tag(let tag): index.grid.filter { $0.hasTag(tag) }
         case .memory(let id): (memories[id]?.photos ?? []).compactMap { index.photos[$0] }.browsable
@@ -184,7 +189,7 @@ final class LibraryModel {
 
     private func cover(of album: Album, depth: Int) -> Photo? {
         if let cover = album.cover, let photo = index.photos[cover], photo.trashed == nil { return photo }
-        if let first = photos(in: .album(album.id)).first { return first }
+        if album.kind == .album, let first = photos(in: .album(album.id)).first { return first }
         // Folders can contain each other after two devices moved them.
         guard depth < 8 else { return nil }
         for child in state.albums(in: album.id) {

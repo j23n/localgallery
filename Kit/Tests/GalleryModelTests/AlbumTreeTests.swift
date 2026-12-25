@@ -1,3 +1,4 @@
+import Foundation
 import GalleryModel
 import Testing
 
@@ -17,6 +18,19 @@ private func library() -> LibraryState {
     #expect(tree.map(\.id) == ["trips", "cats", "empty"])
     #expect(tree[0].children.map(\.id) == ["rome", "2025"])
     #expect(tree[0].children[1].children.map(\.id) == ["oslo"])
+}
+
+@Test func aFolderHasThePhotosOfAllAlbumsInIt() {
+    var state = library()
+    let photos = ["1", "2", "3", "4"].map { Photo(id: $0, name: $0, width: 4, height: 3, added: .distantPast) }
+    for (album, ids) in ["rome": ["3", "1", "hidden"], "oslo": ["2", "3"], "cats": ["4"]] {
+        state.albums[state.albums.firstIndex { $0.id == album }!].photos = ids
+    }
+    let folders = state.photosOfFolders(photos).mapValues { $0.map(\.id) }
+    #expect(folders == ["trips": ["1", "2", "3"], "2025": ["2", "3"]])
+    // After two devices moved them into each other.
+    state.albums[state.albums.firstIndex { $0.id == "trips" }!].parent = "2025"
+    #expect(state.photosOfFolders(photos)["2025"]?.map(\.id) == ["1", "2", "3"])
 }
 
 @Test func aFoldersRowHasThreeParts() {

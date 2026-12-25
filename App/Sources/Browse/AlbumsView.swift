@@ -1,71 +1,119 @@
 import GalleryModel
 import SwiftUI
 
-/// The albums and folders at the top, or in one folder.
+/// All albums and folders as a tree, for an iPhone, which has no sidebar.
 struct AlbumsView: View {
     @Environment(LibraryModel.self) private var library
-    let folder: EntityID?
+    @AppStorage(OpenFolders.key) private var open = OpenFolders()
 
     var body: some View {
-        let albums = library.state.albums(in: folder)
-        let single = albums.filter { $0.kind == .album }
+        let tree = library.state.albumTree()
+        let single = tree.filter { $0.album.kind == .album }
         List {
-            // Every folder is a card with what's in it.
-            ForEach(albums.filter { $0.kind == .folder }) { folder in
-                Section {
-                    row(folder)
-                    ForEach(library.state.albums(in: folder.id)) { row($0).padding(.leading, 18) }
-                }
+            // Every folder at the top is a card with what's in it.
+            ForEach(tree.filter { $0.album.kind == .folder }) { node in
+                Section { ForEach(rows(node, depth: 0)) { row($0) } }
             }
-            if !single.isEmpty { Section { ForEach(single) { row($0) } } }
+            if !single.isEmpty {
+                Section { ForEach(single) { row(AlbumTreeRow(node: $0, depth: 0)) } }
+            }
         }
         #if os(iOS)
             .listSectionSpacing(12)
-        #else
-            // Otherwise the Mac often cuts the rows off when the page opens.
-            .environment(\.defaultMinListRowHeight, 68)
         #endif
         .scrollContentBackground(.hidden)
         .background(Design.background)
         .overlay {
-            if albums.isEmpty {
+            if tree.isEmpty {
                 ContentUnavailableView(
                     "No albums yet", systemImage: "rectangle.stack",
                     description: Text("An album holds photos, and a folder holds albums."))
             }
         }
-        .navigationTitle(folder.flatMap { library.index.albums[$0]?.name } ?? "Albums")
+        .navigationTitle("Albums")
         .toolbar {
             ToolbarItem {
-                Menu("New", systemImage: "plus") { NewAlbumButtons(folder: folder) }
+                Menu("New", systemImage: "plus") { NewAlbumButtons(folder: nil) }
             }
         }
-        .settingsButton(isShown: folder == nil)
+        .settingsButton()
     }
 
-    private func row(_ album: Album) -> some View {
-        NavigationLink(value: Route.album(album.id)) { AlbumRow(album: album) }
-            .listRowBackground(Design.card)
-            .contextMenu { AlbumActions(album: album) }
+    private func rows(_ node: AlbumNode, depth: Int) -> [AlbumTreeRow] {
+        [AlbumTreeRow(node: node, depth: depth)]
+            + (open.contains(node.id) ? node.children.flatMap { rows($0, depth: depth + 1) } : [])
+    }
+
+    private func row(_ row: AlbumTreeRow) -> some View {
+        HStack(spacing: 8) {
+            NavigationLink(value: Route.album(row.id)) { AlbumRow(album: row.album) }
+                .navigationLinkIndicatorVisibility(row.isEmpty ? .automatic : .hidden)
+            if !row.isEmpty { FolderArrow(id: row.id, open: $open) }
+        }
+        .padding(.leading, CGFloat(row.depth) * 18)
+        .listRowBackground(Design.card)
+        .contextMenu { AlbumActions(album: row.album) }
     }
 }
 
-/// An album's photos, or what's in a folder.
+/// An album or a folder where it stands in the tree.
+struct AlbumTreeRow: Identifiable {
+    let album: Album
+    let depth: Int
+    /// Whether nothing is in it, as in every album.
+    let isEmpty: Bool
+
+    var id: EntityID { album.id }
+
+    init(node: AlbumNode, depth: Int) {
+        album = node.album
+        self.depth = depth
+        isEmpty = node.children.isEmpty
+    }
+}
+
+/// Opens and closes a folder in the tree.
+struct FolderArrow: View {
+    let id: EntityID
+    @Binding var open: OpenFolders
+
+    var body: some View {
+        let isOpen = open.contains(id)
+        Button {
+            withAnimation { open.set(id, !isOpen) }
+        } label: {
+            Label(isOpen ? "Close Folder" : "Open Folder", systemImage: "chevron.right")
+                .labelStyle(.iconOnly)
+                .rotationEffect(.degrees(isOpen ? 90 : 0))
+                #if os(iOS)
+                    // Large enough for a finger, without making the row higher.
+                    .frame(width: 36, height: 36)
+                    .contentShape(.rect)
+                    .padding(.vertical, -8)
+                #endif
+        }
+        // Without a style of its own, a tap anywhere on the row would press it.
+        .buttonStyle(.plain)
+        .font(.caption.weight(.semibold))
+        .foregroundStyle(.secondary)
+    }
+}
+
+/// An album's photos, or those of all albums in a folder.
 struct AlbumView: View {
     @Environment(LibraryModel.self) private var library
     let id: EntityID
 
     var body: some View {
         if let album = library.index.albums[id] {
-            Group {
-                switch album.kind {
-                case .album: SourceView(source: .album(id))
-                case .folder: AlbumsView(folder: id)
+            SourceView(source: .album(id))
+                .toolbar {
+                    ToolbarItem {
+                        Menu(album.kind == .folder ? "Folder" : "Album", systemImage: "ellipsis") {
+                            AlbumActions(album: album)
+                        }
+                    }
                 }
-            }
-            .toolbar {
-                ToolbarItem { Menu("Album", systemImage: "ellipsis") { AlbumActions(album: album) } }
-            }
         } else {
             ContentUnavailableView("This album was deleted", systemImage: "rectangle.stack")
         }
@@ -91,9 +139,10 @@ struct AlbumRow: View {
     }
 
     private var count: String {
-        guard album.kind == .folder else { return Words.photos(library.photos(in: .album(album.id)).count) }
+        let photos = Words.photos(library.photos(in: .album(album.id)).count)
+        guard album.kind == .folder else { return photos }
         let inside = library.state.albums(in: album.id).count
-        return inside == 1 ? "1 album" : "\(inside) albums"
+        return "\(inside == 1 ? "1 album" : "\(inside) albums"), \(photos)"
     }
 }
 
@@ -136,7 +185,7 @@ struct NewAlbumButtons: View {
     @Environment(LibraryModel.self) private var library
     /// Where it goes, or nil for the top.
     let folder: EntityID?
-    var willMake: () -> Void = {}
+    @AppStorage(OpenFolders.key) private var open = OpenFolders()
 
     var body: some View {
         Button("New Album…", systemImage: "rectangle.stack") { make(.album) }
@@ -144,17 +193,22 @@ struct NewAlbumButtons: View {
     }
 
     private func make(_ kind: Album.Kind) {
-        willMake()
+        // So that the new one shows in the tree.
+        if let folder { open.set(folder, true) }
         library.making = .init(kind: kind, parent: folder)
     }
 }
 
-/// Move, rename, export and delete, for menus.
+/// Move, rename, export and delete, for menus. A folder can get new albums.
 struct AlbumActions: View {
     @Environment(LibraryModel.self) private var library
     let album: Album
 
     var body: some View {
+        if album.kind == .folder {
+            NewAlbumButtons(folder: album.id)
+            Divider()
+        }
         Menu("Move To", systemImage: "folder") {
             Button("Top Level") { library.send(.moveAlbum(album.id, to: AlbumSpot())) }
                 .disabled(album.parent == nil)

@@ -28,9 +28,12 @@ struct SlideshowView: View {
 private struct Player: View {
     /// A change of these starts the time for the photo.
     private struct Step: Equatable {
-        var index: Int
+        var turn: Slides.Turn?
         var isPaused: Bool
     }
+
+    /// How long a photo takes to fade in, in seconds.
+    private static let fade = 0.55
 
     @Environment(LibraryModel.self) private var library
     @Environment(\.dismiss) private var dismiss
@@ -73,7 +76,7 @@ private struct Player: View {
             awake.isOn = true
         }
         .onDisappear { awake.isOn = false }
-        .task(id: Step(index: slides.index, isPaused: slides.isPaused)) { await play() }
+        .task(id: Step(turn: slides.shown.last, isPaused: slides.isPaused)) { await play() }
     }
 
     private func play() async {
@@ -83,7 +86,9 @@ private struct Player: View {
         _ = try? await library.pictures.bitmap(PictureKey(photos[slides.index], size: .preview))
         guard !Task.isCancelled else { return }
         slides.begin(.now)
-        _ = try? await library.pictures.bitmap(PictureKey(photos[slides.next], size: .preview))
+        for size in [PictureSize.thumb, .preview] {
+            _ = try? await library.pictures.bitmap(PictureKey(photos[slides.next], size: size))
+        }
         try? await Task.sleep(for: .seconds(slides.left(.now)))
         guard !Task.isCancelled else { return }
         go(1)
@@ -91,7 +96,7 @@ private struct Player: View {
 
     @discardableResult
     private func go(_ step: Int) -> KeyPress.Result {
-        withAnimation(.easeInOut(duration: 0.55)) { slides.go(step) }
+        withAnimation(.easeInOut(duration: Self.fade)) { slides.go(step) }
         return .handled
     }
 
@@ -105,15 +110,19 @@ private struct Player: View {
 
     private var pictures: some View {
         ZStack {
-            // Stays under the next one while that fades in.
-            if let previous = slides.previous, photos.indices.contains(previous) {
-                SlidePicture(photo: photos[previous])
-                    .accessibilityHidden(true)
-            }
-            if photos.indices.contains(slides.index) {
-                SlidePicture(photo: photos[slides.index])
-                    .id(slides.index)
-                    .transition(.opacity)
+            // Each photo has a view of its own, which stays under the next one
+            // while that fades in. A view that took on another photo would
+            // show the old one for a moment.
+            ForEach(slides.shown) { turn in
+                SlidePicture(photo: photos[turn.index])
+                    .accessibilityHidden(turn != slides.shown.last)
+                    .zIndex(Double(turn.id))
+                    .transition(
+                        .asymmetric(
+                            insertion: .opacity,
+                            // Goes once the photo over it hides it, even when
+                            // that one is still fading in.
+                            removal: .opacity.animation(.linear(duration: 0.1).delay(Self.fade))))
             }
         }
     }

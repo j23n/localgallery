@@ -202,6 +202,29 @@ import Testing
 }
 
 @Suite struct PictureTests {
+    /// Every state costs a large library a lot of time, and the pictures wait.
+    @Test func picturesThatArriveTogetherMakeOneState() async throws {
+        let world = try World(), mac = try await world.first()
+        for number in 0..<20 { _ = try await mac.add(world.file("\(number).jpg", "photo \(number)")) }
+        try await mac.sync()
+        let phone = try await world.join("Phone", to: mac)
+        #expect(await phone.state().photos.count { $0.onDevice.isEmpty } == 20)
+        let counting = Task {
+            var states = 0
+            for await state in phone.updates() {
+                states += 1
+                if state.photos.allSatisfy({ $0.onDevice == .thumb }) { break }
+            }
+            return states
+        }
+        try await withThrowingTaskGroup(of: String.self) { group in
+            for photo in await phone.state().photos { group.addTask { try await phone.text(photo.id) } }
+            for try await text in group { #expect(text.hasPrefix("thumb of")) }
+        }
+        // One is the state from before.
+        #expect(await counting.value < 8)
+    }
+
     @Test func editsOfflineWithoutTheOriginal() async throws {
         let world = try World(), mac = try await world.first(), phone = try await world.join("Phone", to: mac)
         let id = try #require(try await mac.add(world.file("a.jpg", "photo a")).added.first)

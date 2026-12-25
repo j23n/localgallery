@@ -12,7 +12,7 @@ struct SimilarView: View {
                 if !groups.isEmpty {
                     Text(summary(groups)).font(.callout).foregroundStyle(Design.ink2)
                 }
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 14)], spacing: 18) {
+                TileGrid(size: .similar, spacing: 18) {
                     ForEach(groups) { group in
                         NavigationLink(value: Route.similarGroup(group.id)) { SimilarCard(group: group) }
                     }

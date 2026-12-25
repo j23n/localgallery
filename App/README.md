@@ -30,6 +30,8 @@ The script can do more:
 
 A change goes out after a few seconds. The other device looks for it once a minute, when you come back to the app, and when you choose *Sync Now*.
 
+To stop, choose *Turn Off Sync* at the end of the *Sync* page. That device first fetches the files that are only in iCloud and keeps its photos. It syncs again after you join it to another device, or with the recovery code when it was the only one.
+
 Other conflicts to try: a different date or caption on each device, a photo deleted on one and edited on the other, an album deleted on one and renamed on the other, or a photo erased from *Recently Deleted* on one and restored on the other.
 
 ## Import from Apple Photos

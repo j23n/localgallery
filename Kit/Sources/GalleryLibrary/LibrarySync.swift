@@ -41,13 +41,17 @@ public struct LibrarySync: SyncService {
         await library.letGo()
     }
 
+    public func turnOff() async throws {
+        try await engine.turnOff()
+        await library.leaveSync()
+    }
+
     public func cancelJoining() async {
         await engine.cancelJoining()
         await library.letGo()
     }
 
-    /// None: To Review asks about photos and albums that came back. The answer
-    /// there is in the library, so one device asks for all of them.
+    /// None: To Review asks about photos and albums that came back.
     public func returned() async throws -> Set<SyncKit.EntityID> { [] }
 }
 

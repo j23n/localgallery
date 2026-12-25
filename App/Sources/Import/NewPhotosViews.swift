@@ -123,7 +123,12 @@ struct NewPhotosCards: View {
         VStack(alignment: .leading, spacing: 10) {
             Text(title).font(.headline)
             Text(text).font(.subheadline).foregroundStyle(Design.ink2).fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: 10) { buttons() }.padding(.top, 4)
+            // Below each other on a narrow iPhone, so that no title breaks.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) { buttons() }
+                VStack(alignment: .leading, spacing: 10) { buttons() }
+            }
+            .padding(.top, 4)
         }
         .padding(16)
         .frame(maxWidth: 560, alignment: .leading)

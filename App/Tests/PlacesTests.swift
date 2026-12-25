@@ -3,6 +3,7 @@ import Foundation
 import GalleryModel
 import GalleryPlaces
 import GallerySample
+import MapKit
 import Testing
 
 @testable import LocalGallery
@@ -41,6 +42,33 @@ import Testing
     try await wait { library.places.version > version }
     #expect(library.places.found[town.id]?.photos.contains("photo:lake") == false)
     #expect(library.photos(in: .spot(spots[0])).count == library.places.count)
+}
+
+/// What a click on a pin does, as MapKit tells it.
+@MainActor @Test func aPinOpensItsPhotos() async throws {
+    let photos = [("a", 47.4565), ("b", 47.4566), ("c", 52.52)].map { id, latitude in
+        Photo(
+            id: id, name: "", width: 1, height: 1, added: .distantPast,
+            place: Place(latitude: latitude, longitude: 10.9919))
+    }
+    var opened: [PhotoSpot] = []
+    let places = photos.compactMap(\.place)
+    let library = SampleLibrary(filled: true, render: Renderer.jpeg)
+    let keeper = PinMap(
+        area: try #require(MapArea(around: places)), places: { places }, map: PhotoMap(photos), version: 0,
+        photos: Dictionary(uniqueKeysWithValues: photos.map { ($0.id, $0) }), pictures: PictureCache(library),
+        scale: 2, open: { opened.append($0) }
+    ).makeCoordinator()
+    let view = MKMapView(frame: CGRect(x: 0, y: 0, width: 800, height: 600))
+    view.delegate = keeper
+    keeper.begin(view)
+    let end = Date.now.addingTimeInterval(20)
+    while view.annotations.count < 2, Date.now < end { try await Task.sleep(for: .milliseconds(5)) }
+    #expect(view.annotations.count == 2)
+
+    for annotation in view.annotations { keeper.mapView(view, didSelect: annotation) }
+    #expect(Set(opened.map(\.photos)) == [["a", "b"], ["c"]])
+    #expect(view.selectedAnnotations.isEmpty)
 }
 
 @Test func aPinShowsItsPhotoAndHowManyThereAre() throws {

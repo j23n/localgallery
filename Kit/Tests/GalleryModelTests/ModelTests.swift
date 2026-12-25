@@ -85,3 +85,19 @@ import Testing
     photo.place = Place(latitude: 52.5, longitude: 13.4)
     #expect(photo.matches("ruth berlin", people: names) { $0.latitude > 0 ? "Berlin, Germany" : nil })
 }
+
+@Test func countsWhatThereIsAboutFacesAndTags() {
+    let area = FaceArea(x: 0, y: 0, width: 1, height: 1)
+    var one = Photo(id: "photo:1", name: "1", width: 1, height: 1, originalBytes: 1, added: .distantPast, tags: ["Dog", "Trips"])
+    one.foundTags = ["Dog"]
+    one.faces = [Face(id: "a", area: area, person: "person:ada"), Face(id: "b", area: area)]
+    var two = one.copy(id: "photo:2")
+    two.tags = ["Dog"]
+    two.faces = []
+    var gone = one.copy(id: "photo:3")
+    gone.tags = ["Cat"]
+    gone.trashed = .distantPast
+    let state = LibraryState(photos: [one, two, gone], people: [Person(id: "person:ada", name: "Ada")])
+    #expect(state.faceNumbers == FaceNumbers(faces: 2, unnamed: 1, people: 1))
+    #expect(state.tagNumbers == TagNumbers(photos: 2, tags: 2, own: 1))
+}

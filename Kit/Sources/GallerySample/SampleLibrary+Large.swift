@@ -43,7 +43,7 @@ extension SampleContent {
             content.state.albums.append(
                 Album(id: id("album", "large-\(number)"), name: "Album \(number + 1)", order: order, photos: photos))
         }
-        content.state.tagging.waiting = count
+        content.state.tagging.look = LookState(done: drawn.count, ready: count)
         content.state.photos.sort { ($0.sortDate, $0.id) > ($1.sortDate, $1.id) }
         return content
     }

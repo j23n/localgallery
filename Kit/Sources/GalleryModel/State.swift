@@ -45,23 +45,58 @@ public struct Tagging: Hashable, Sendable {
     /// The person's choice, for the whole library. When it's off, the tags the
     /// app found before don't show.
     public var isOn: Bool
-    /// The photos it still has to look at.
-    public var waiting: Int
-    /// How far it is, while it looks at photos that were here before.
-    public var progress: LookProgress?
+    public var look: LookState
 
-    public init(isOn: Bool = true, waiting: Int = 0, progress: LookProgress? = nil) {
+    public init(isOn: Bool = true, look: LookState = LookState()) {
         self.isOn = isOn
-        self.waiting = waiting
-        self.progress = progress
+        self.look = look
     }
+}
+
+/// How far the app is with looking at all photos, for tags or for faces.
+public struct LookState: Hashable, Sendable {
+    /// The photos it has looked at.
+    public var done: Int
+    /// Those that it can look at now.
+    public var ready: Int
+    /// Those whose pictures aren't on this device yet.
+    public var away: Int
+    /// Those that a look failed on.
+    public var failed: Int
+    /// Whether it looks at photos that were here before.
+    public var isRunning: Bool
+    /// Why it doesn't go on with those that are ready. Nil also when it's about
+    /// to begin.
+    public var pause: LookPause?
+
+    public init(done: Int = 0, ready: Int = 0, away: Int = 0, failed: Int = 0, isRunning: Bool = false, pause: LookPause? = nil) {
+        self.done = done
+        self.ready = ready
+        self.away = away
+        self.failed = failed
+        self.isRunning = isRunning
+        self.pause = pause
+    }
+
+    /// The photos it still has to look at.
+    public var waiting: Int { ready + away }
+    /// How far it is, while it looks at photos that were here before.
+    public var progress: LookProgress? { isRunning ? LookProgress(done: done, total: done + ready) : nil }
+}
+
+/// Why the app doesn't look at photos for now. It goes on by itself once that's
+/// over.
+public enum LookPause: Hashable, Sendable {
+    case lowPower
+    case hot
+    /// Nobody can have it go on now.
+    case tooHot
 }
 
 /// How far the app is with looking at photos, for tags or for faces.
 public struct LookProgress: Hashable, Sendable {
-    /// The photos it has looked at since it began.
     public var done: Int
-    /// Those, and the ones that it can still look at. Photos whose pictures
+    /// Those, and the ones that it can look at now. Photos whose pictures
     /// aren't on this device don't count.
     public var total: Int
 

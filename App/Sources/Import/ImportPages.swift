@@ -3,36 +3,7 @@
     import SwiftUI
     import SyncKitUI
 
-    /// Brings an Apple Photos library over, step by step. It also shows what
-    /// else the app works on.
-    struct ImportWindow: View {
-        static let id = "photos-import"
-
-        @Environment(AppModel.self) private var app
-
-        var body: some View {
-            Group {
-                if let model = app.photosImport {
-                    HStack(spacing: 0) {
-                        ImportSteps(model: model)
-                        ImportPage(model: model)
-                    }
-                } else if let library = app.library {
-                    ActivityPage(library: library)
-                } else {
-                    ContentUnavailableView(
-                        "Open your library first", systemImage: "photo.stack",
-                        description: Text("Then the import can copy your photos into it."))
-                }
-            }
-            .frame(minWidth: 820, idealWidth: 880, minHeight: 560, idealHeight: 640)
-            .background(Design.background)
-            .containerBackground(Design.background, for: .window)
-            .foregroundStyle(Design.ink)
-        }
-    }
-
-    /// Opens the window. Only a Mac with macOS 27 has it.
+    /// Opens the import in the activity window. Only a Mac with macOS 27 has it.
     struct ImportPhotosButton: View {
         @Environment(AppModel.self) private var app
         @Environment(\.openWindow) private var openWindow
@@ -41,15 +12,16 @@
             if Libraries.canImportPhotos {
                 Button("Import from Apple Photos…", systemImage: "photo.on.rectangle.angled") {
                     app.photosImport?.open()
-                    openWindow(id: ImportWindow.id)
+                    app.activityTopic = .applePhotos
+                    openWindow(id: ActivityWindow.id)
                 }
                 .disabled(!app.canAdd)
             }
         }
     }
 
-    /// The steps on the left, with a mark for those that are done.
-    private struct ImportSteps: View {
+    /// The steps, with a mark for those that are done.
+    struct ImportSteps: View {
         let model: PhotosImport
 
         var body: some View {
@@ -68,19 +40,11 @@
                         Text(Self.name(step)).fontWeight(step == model.step ? .semibold : .regular)
                     }
                     .foregroundStyle(step > model.step ? Design.ink2 : Design.ink)
-                    .padding(.vertical, 6)
+                    .padding(.vertical, 4)
                     .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(step == model.step ? .isSelected : [])
                 }
-                Spacer()
-                Text("Apple Photos stays as it is. The import only copies.")
-                    .font(.callout)
-                    .foregroundStyle(Design.ink2)
             }
-            .padding(24)
-            .frame(width: 220, alignment: .leading)
-            .frame(maxHeight: .infinity)
-            .background(Design.grouped)
         }
 
         private static func name(_ step: PhotosImport.Step) -> String {
@@ -93,7 +57,8 @@
         }
     }
 
-    private struct ImportPage: View {
+    /// Brings an Apple Photos library over, step by step.
+    struct ImportPage: View {
         let model: PhotosImport
 
         var body: some View {
@@ -109,7 +74,7 @@
     // MARK: Parts
 
     /// A title, what the step shows, and its buttons at the bottom.
-    private struct StepPage<Content: View, Buttons: View>: View {
+    struct StepPage<Content: View, Buttons: View>: View {
         let title: String
         let text: String
         @ViewBuilder var content: Content
@@ -140,7 +105,7 @@
     }
 
     /// One thing to know, with a sentence about it.
-    private struct Fact<Accessory: View>: View {
+    struct Fact<Accessory: View>: View {
         let symbol: String
         var isWarning = false
         let title: String
@@ -170,8 +135,24 @@
     }
 
     extension Fact where Accessory == EmptyView {
-        fileprivate init(_ symbol: String, _ title: String, _ text: String? = nil, isWarning: Bool = false) {
+        init(_ symbol: String, _ title: String, _ text: String? = nil, isWarning: Bool = false) {
             self.init(symbol: symbol, isWarning: isWarning, title: title, text: text) { EmptyView() }
+        }
+    }
+
+    struct NumberCard: View {
+        let value: String
+        let name: String
+
+        var body: some View {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(value).font(.title2.bold()).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+                Text(name).font(.callout).foregroundStyle(Design.ink2)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(14)
+            .card()
+            .accessibilityElement(children: .combine)
         }
     }
 
@@ -208,17 +189,6 @@
         }
     }
 
-    /// What the app works on besides the import from Apple Photos.
-    private struct OtherWork: View {
-        @Environment(AppModel.self) private var app
-
-        var body: some View {
-            if let library = app.library {
-                ActivityCard(activities: Activities(app, library), without: .applePhotos)
-            }
-        }
-    }
-
     private struct FailureFact: View {
         let text: String?
         var body: some View {
@@ -238,7 +208,6 @@
                 text: hasLooked ? "Nothing is copied yet." : "LocalGallery looks first, and copies nothing yet."
             ) {
                 FailureFact(text: model.failure)
-                OtherWork()
                 if let contents = model.contents {
                     numbers(contents)
                     warnings(contents)
@@ -275,22 +244,11 @@
             let albums = contents.albums.count { $0.kind == .album }
             let bytes = contents.photos.reduce(Int64(0)) { $0 + $1.bytes }
             return HStack(spacing: 12) {
-                number((contents.photos.count - videos).formatted(), "photos")
-                number(videos.formatted(), "videos")
-                number(albums.formatted(), "albums")
-                number(Words.bytes(bytes), model.room.unknown > 0 ? "at least" : "in all")
+                NumberCard(value: (contents.photos.count - videos).formatted(), name: "photos")
+                NumberCard(value: videos.formatted(), name: "videos")
+                NumberCard(value: albums.formatted(), name: "albums")
+                NumberCard(value: Words.bytes(bytes), name: model.room.unknown > 0 ? "at least" : "in all")
             }
-        }
-
-        private func number(_ value: String, _ name: String) -> some View {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(value).font(.title2.bold()).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
-                Text(name).font(.callout).foregroundStyle(Design.ink2)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(14)
-            .card()
-            .accessibilityElement(children: .combine)
         }
 
         @ViewBuilder private func warnings(_ contents: OutsideContents) -> some View {
@@ -378,7 +336,6 @@
                 title: "Try one album first",
                 text: "Look at the result in LocalGallery before you copy the rest."
             ) {
-                OtherWork()
                 TextField("Search \(albums.count.formatted()) albums", text: $search)
                     .textFieldStyle(.roundedBorder)
                 LazyVStack(spacing: 0) {
@@ -445,11 +402,13 @@
                 FailureFact(text: model.failure)
                 if let progress = model.progress {
                     bar(progress)
-                    OtherWork()
                     ImportNotes(progress: progress)
-                } else {
-                    if model.isRunning { ProgressView().frame(maxWidth: .infinity).padding(.vertical, 40) }
-                    OtherWork()
+                } else if model.isRunning {
+                    ProgressView().frame(maxWidth: .infinity).padding(.vertical, 40)
+                } else if let left = model.left {
+                    bar(
+                        OutsideProgress(
+                            done: left.done, total: left.total, doneBytes: left.doneBytes, totalBytes: left.totalBytes))
                 }
                 if model.isRunning {
                     Fact(
@@ -461,7 +420,10 @@
                 if model.isRunning {
                     Button("Pause") { model.pause() }.buttonStyle(SecondButtonStyle())
                 } else if !model.isCopied {
-                    Button("Resume") { model.copy(album: model.copied) }
+                    if model.contents == nil {
+                        Button("Start Over") { model.startOver() }.buttonStyle(SecondButtonStyle())
+                    }
+                    Button("Resume") { model.resume() }
                         .buttonStyle(MainButtonStyle())
                         .keyboardShortcut(.defaultAction)
                 } else if model.copied != nil {
@@ -480,13 +442,17 @@
         private var album: String? { model.contents?.albums.first { $0.id == model.copied }?.name }
 
         private var title: String {
-            if model.isRunning { return "Copying \(album ?? "your library")" }
+            // After a restart, the album has no name before the first look.
+            if model.isRunning { return "Copying \(album ?? (model.copied == nil ? "your library" : "the album"))" }
             return model.isCopied ? "\(album ?? "Your library") is copied" : "The copy has stopped"
         }
 
         private var text: String {
             if model.isRunning { return "You can start using LocalGallery during the import." }
-            guard model.isCopied else { return "What’s copied so far is in your library." }
+            guard model.isCopied else {
+                let start = model.contents == nil ? "LocalGallery was closed before it was done. " : ""
+                return start + "What’s copied so far is in your library."
+            }
             return album == nil
                 ? "Now compare it with Apple Photos." : "Look at it in LocalGallery, then copy the rest."
         }
@@ -559,7 +525,6 @@
         var body: some View {
             StepPage(title: title, text: text) {
                 FailureFact(text: model.failure)
-                OtherWork()
                 if model.isRunning {
                     if let check = model.check, check.total > 0 {
                         ProgressView(value: Double(check.done), total: Double(check.total))

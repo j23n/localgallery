@@ -28,7 +28,8 @@ struct SampleContent: Sendable {
         content.addAlbums()
         content.addEdits()
         content.addReviews()
-        content.state.faceFinding = FaceFinding(isOn: true, isPossible: true)
+        content.state.faceFinding = FaceFinding(isOn: true, isPossible: true, look: LookState(done: content.state.photos.count))
+        content.state.tagging.look.done = content.state.photos.count
         let bytes = content.state.photos.reduce(0) { $0 + $1.originalBytes }
         content.state.sync = SyncStatus(
             phase: .idle, lastSync: Date().addingTimeInterval(-120), libraryBytes: bytes, localBytes: bytes)
@@ -38,12 +39,10 @@ struct SampleContent: Sendable {
     }
 
     /// The numbers are those of a larger library.
-    mutating func addLooks() {
-        let faces = LookProgress(done: 1240, total: 5310), tags = LookProgress(done: 3480, total: 5310)
-        state.faceFinding.waiting = faces.total - faces.done
-        state.faceFinding.progress = faces
-        state.tagging.waiting = tags.total - tags.done
-        state.tagging.progress = tags
+    /// - Parameter pause: why it doesn't go on.
+    mutating func addLooks(pause: LookPause? = nil) {
+        state.faceFinding.look = LookState(done: 1240, ready: 4070, isRunning: pause == nil, pause: pause)
+        state.tagging.look = LookState(done: 3480, ready: 1830, isRunning: pause == nil, pause: pause)
     }
 
     static func id(_ kind: String, _ name: String) -> EntityID { "\(kind):\(name)" }

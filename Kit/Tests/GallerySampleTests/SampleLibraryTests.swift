@@ -190,3 +190,18 @@ private func state(of library: SampleLibrary) async throws -> LibraryState {
     #expect(Set(state.similar.map(\.id)).count == 500)
     #expect(Set(state.photos.map(\.id)).count == state.photos.count)
 }
+
+@Test func aResetKeepsWhatThePersonDidOrForgetsItToo() async throws {
+    let library = filled(), before = try await state(of: library)
+    try await library.perform(.resetTags(.found))
+    try await library.perform(.resetFaces(.found))
+    let kept = try await state(of: library)
+    #expect(kept.people == before.people && kept.photos.allSatisfy(\.foundTags.isEmpty))
+    #expect(kept.photos.map { Set($0.tags) } == before.photos.map { Set($0.tags).subtracting($0.foundTags) })
+    #expect(kept.tagging.look.isRunning && kept.faceFinding.look.isRunning)
+
+    try await library.perform(.resetTags(.everything))
+    try await library.perform(.resetFaces(.everything))
+    let empty = try await state(of: library)
+    #expect(empty.people.isEmpty && empty.photos.allSatisfy { $0.tags.isEmpty && $0.people.isEmpty && $0.faces.isEmpty })
+}

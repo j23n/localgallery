@@ -13,6 +13,7 @@ A photo library for iPhone, iPad and Mac. The library is in the app, encrypted, 
   - `Sources/Library/Libraries.swift` is the one place that decides which library the app opens. `Launch.swift` has the launch arguments.
   - The sync screens are SyncKit's (`SyncKitUI`). `AppModel` runs them with a `SyncModel`, and `Sources/Settings/SyncPage.swift` adds what this app has to say there. Change what they say or do in SyncKit, not here.
   - `Sources/Import/ApplePhotos.swift` reads Apple Photos. It's the only file that knows PhotoKit; `OutsideLibrary` in `GalleryModel` is what the import sees. `NewPhotos.swift` next to it copies new photos on iPhone and iPad.
+  - `Sources/Import/Look.swift` says how the app is doing with faces and tags. `ActivityWindow.swift` shows it on the Mac, `ActivityPage.swift` on iPhone and iPad.
   - `Sources/Edit/Renderer.swift` applies an edit's steps with Core Image.
   - `Widgets/` is the widgets' own target. `Widgets/Shared/` is in the app too. `Sources/Library/WidgetPublisher.swift` leaves the photos for them.
   - `Files/` is the extension that shows photos in the Files app, on iPhone and iPad. `Sources/Files/PhotosInFiles.swift` leaves the copies for it.

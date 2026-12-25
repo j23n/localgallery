@@ -17,8 +17,8 @@ struct PeopleView: View {
                 if library.asksAboutFaces {
                     FindPeopleCard().padding([.horizontal, .top], 16).frame(maxWidth: .infinity, alignment: .leading)
                 }
-                if finding.isOn == true, finding.waiting > 0 {
-                    Text("Still looking at \(Words.photos(finding.waiting))")
+                if finding.isOn == true, finding.look.waiting > 0 {
+                    Text("Still looking at \(Words.photos(finding.look.waiting))")
                         .font(.callout)
                         .foregroundStyle(Design.ink2)
                         .padding([.horizontal, .top], 16)

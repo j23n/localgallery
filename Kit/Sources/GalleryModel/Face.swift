@@ -50,18 +50,14 @@ public struct FaceGroup: Identifiable, Hashable, Sendable {
 public struct FaceFinding: Hashable, Sendable {
     /// The person's choice, for the whole library. Nil until they're asked.
     public var isOn: Bool?
-    /// The photos it still has to look at.
-    public var waiting: Int
     /// Whether this device can look at all.
     public var isPossible: Bool
-    /// How far it is, while it looks at photos that were here before.
-    public var progress: LookProgress?
+    public var look: LookState
 
-    public init(isOn: Bool? = nil, waiting: Int = 0, isPossible: Bool = false, progress: LookProgress? = nil) {
+    public init(isOn: Bool? = nil, isPossible: Bool = false, look: LookState = LookState()) {
         self.isOn = isOn
-        self.waiting = waiting
         self.isPossible = isPossible
-        self.progress = progress
+        self.look = look
     }
 }
 

@@ -11,12 +11,17 @@ import Testing
         tags: LookProgress? = nil, findsFaces: Bool? = true
     ) -> Activities {
         Activities(
-            files: files, applePhotos: photos, tagging: Tagging(progress: tags),
-            faces: FaceFinding(isOn: findsFaces, isPossible: true, progress: faces))
+            files: files, applePhotos: photos, tagging: Tagging(look: state(tags)),
+            faces: FaceFinding(isOn: findsFaces, isPossible: true, look: state(faces)))
+    }
+
+    private func state(_ progress: LookProgress?) -> LookState {
+        guard let progress else { return LookState() }
+        return LookState(done: progress.done, ready: progress.total - progress.done, isRunning: true)
     }
 
     @Test func nothingShowsWhileNothingHappens() {
-        #expect(activities().list.isEmpty && activities().alongside.isEmpty)
+        #expect(activities().list.isEmpty)
     }
 
     @Test func oneThingShowsItsNumbers() {
@@ -42,20 +47,47 @@ import Testing
         #expect(activities(files: ImportProgress(done: 8, total: 8)).title == "Importing 8 of 8")
     }
 
-    /// An import looks at each photo itself, so there's nothing to count.
-    @Test func anImportFindsFacesAndTagsAlongside() {
-        let photos = OutsideProgress(done: 1, total: 4)
-        #expect(activities(photos: photos).alongside == [.faces, .tags])
-        #expect(activities(photos: photos, findsFaces: nil).alongside == [.tags])
-        #expect(activities(photos: photos, faces: LookProgress(done: 1, total: 2)).alongside == [.tags])
+    @Test func whatThePersonTurnedOffIsLeftOut() {
+        #expect(activities(faces: LookProgress(done: 1, total: 2), findsFaces: nil).list.isEmpty)
     }
 }
 
-/// A click on the bar opens the import window, and only the person's own choice
+@MainActor @Suite struct LookTests {
+    private func look(_ state: LookState, isOn: Bool = true) -> Look {
+        Look(.tags, LibraryState(tagging: Tagging(isOn: isOn, look: state)))
+    }
+
+    @Test func saysHowItIsDoing() {
+        #expect(look(LookState(done: 9)).brief == "Up to date")
+        #expect(look(LookState(done: 9, ready: 1), isOn: false).brief == "Off")
+        // It's about to begin.
+        #expect(look(LookState(done: 2, ready: 8)).brief == "2 of 10")
+        #expect(look(LookState(done: 2, ready: 8, pause: .lowPower)).brief == "Stopped at 2")
+        #expect(look(LookState(done: 2, failed: 1)).status == .failed)
+        #expect(look(LookState(done: 2, away: 3)).brief == "Waiting for 3 photos")
+    }
+
+    @Test func offersToResumeWhereThatHelps() {
+        #expect(look(LookState(ready: 8, pause: .lowPower)).canResume)
+        #expect(look(LookState(ready: 8, pause: .hot)).canResume)
+        #expect(look(LookState(done: 2, failed: 1)).canResume)
+        #expect(!look(LookState(ready: 8, pause: .tooHot)).canResume)
+        #expect(!look(LookState(done: 2, away: 3)).canResume && !look(LookState(done: 2, ready: 3)).canResume)
+        #expect(!look(LookState(ready: 8, pause: .lowPower), isOn: false).canResume)
+    }
+
+    @Test func onlyDevicesThatCanFindFacesShowThem() {
+        #expect(Look.all(LibraryState()).map(\.kind) == [.tags])
+        #expect(Look.all(LibraryState(faceFinding: FaceFinding(isPossible: true))).map(\.kind) == [.faces, .tags])
+    }
+}
+
+/// A click on the bar opens the activity window, and only the person's own choice
 /// of the import calls `open()`.
 @MainActor @Test func anImportLooksOnlyWhenItIsAskedTo() async throws {
     let photos = CountingPhotos()
-    let photosImport = PhotosImport(from: photos, into: SampleLibrary(filled: false, render: Renderer.jpeg))
+    let photosImport = PhotosImport(
+        from: photos, into: SampleLibrary(filled: false, render: Renderer.jpeg), defaults: try freshDefaults())
     #expect(!photosImport.isRunning && photosImport.contents == nil)
     #expect(await photos.looks == 0)
 
@@ -69,6 +101,42 @@ import Testing
     #expect(!photosImport.isRunning)
     #expect(await photos.looks == 1)
 }
+
+/// The app was closed in the middle of a copy.
+@MainActor @Test func aCopyGoesOnAfterARestart() async throws {
+    let library = SampleLibrary(filled: false, render: Renderer.jpeg)
+    let defaults = try freshDefaults()
+    func open() -> PhotosImport { PhotosImport(from: SampleOutsideLibrary(), into: library, defaults: defaults) }
+    func wait(_ model: PhotosImport) async throws {
+        for _ in 0..<600 where model.isRunning { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(!model.isRunning && model.failure == nil)
+    }
+    let first = open()
+    first.look()
+    try await wait(first)
+    let album = try #require(first.contents?.albums.first { $0.kind == .album && $0.photos.count > 1 })
+    first.copy(album: album.id)
+    for _ in 0..<600 where (first.progress?.done ?? 0) < 1 { try await Task.sleep(for: .milliseconds(5)) }
+    first.pause()
+    try await wait(first)
+    let left = try #require(first.left)
+    #expect(left.album == album.id && left.done >= 1 && left.total == album.photos.count)
+
+    let second = open()
+    #expect(second.step == .copy && second.left == left && second.contents == nil)
+    // Nothing starts by itself.
+    second.open()
+    #expect(!second.isRunning)
+    second.resume()
+    for _ in 0..<600 where !second.isCopied { try await Task.sleep(for: .milliseconds(50)) }
+    #expect(second.isCopied && second.left == nil && second.known.count == album.photos.count)
+
+    let third = open()
+    #expect(third.step == .look && third.left == nil)
+}
+
+/// Settings that no other test sees.
+private func freshDefaults() throws -> UserDefaults { try #require(UserDefaults(suiteName: "test-\(UUID().uuidString)")) }
 
 /// Has nothing, and counts how often it's asked.
 private actor CountingPhotos: OutsideLibrary {

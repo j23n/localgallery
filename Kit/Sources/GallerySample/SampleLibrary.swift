@@ -13,6 +13,9 @@ public actor SampleLibrary: Library {
     private var outside: [OutsidePhoto.ID: EntityID] = [:]
     /// The tags that the app found, while they don't show.
     private var hiddenTags: [EntityID: Set<String>] = [:]
+    /// The faces that a reset forgot, until it has looked at their photos again.
+    private var forgottenFaces: [EntityID: [Face]] = [:]
+    private var looking: Task<Void, Never>?
     private var watchers: [UUID: AsyncStream<LibraryState>.Continuation] = [:]
 
     enum Picture: Sendable {
@@ -33,14 +36,15 @@ public actor SampleLibrary: Library {
     /// - Parameter findsFaces: Adds faces that wait for a name.
     /// - Parameter similar: How many groups of photos of nearly the same thing to add.
     /// - Parameter isLooking: Is halfway through looking for faces and tags, and stays there.
+    /// - Parameter pause: Why it doesn't go on with that.
     public init(
-        filled: Bool, findsFaces: Bool = false, similar: Int = 0, isLooking: Bool = false,
+        filled: Bool, findsFaces: Bool = false, similar: Int = 0, isLooking: Bool = false, pause: LookPause? = nil,
         render: @escaping PictureRenderer
     ) {
         var content = filled ? SampleContent.drawn() : .empty()
         if findsFaces { content.addFaces() }
         if similar > 0 { content.addSimilar(similar) }
-        if isLooking { content.addLooks() }
+        if isLooking { content.addLooks(pause: pause) }
         self.init(content: content, render: render)
     }
 
@@ -60,7 +64,9 @@ public actor SampleLibrary: Library {
     }
 
     func countDown() {
-        state.tagging.waiting = max(0, state.tagging.waiting - 20)
+        let step = min(20, state.tagging.look.ready)
+        state.tagging.look.ready -= step
+        state.tagging.look.done += step
         publish()
     }
 
@@ -272,6 +278,8 @@ public actor SampleLibrary: Library {
                     state.photos[index].foundTags = []
                 }
             }
+        case .resetTags(let reset): resetTags(reset)
+        case .resetFaces(let reset): resetFaces(reset)
         case .setTaken(let id, let date): try edit([id]) { $0.taken = date }
         case .setPlace(let id, let place): try edit([id]) { $0.place = place }
         case .setCaption(let id, let text): try edit([id]) { $0.caption = text }
@@ -489,6 +497,81 @@ public actor SampleLibrary: Library {
         default: throw LibraryError.failed("That doesn’t answer this question.")
         }
         state.reviews.removeAll { $0.id == id }
+    }
+
+    // MARK: Looking again
+
+    private func resetTags(_ reset: LookReset) {
+        for index in state.photos.indices {
+            let photo = state.photos[index]
+            hiddenTags[photo.id, default: []].formUnion(photo.foundTags)
+            state.photos[index].tags.removeAll { reset == .everything || photo.foundTags.contains($0) }
+            state.photos[index].foundTags = []
+        }
+        guard state.tagging.isOn else { return }
+        state.tagging.look = LookState(ready: state.photos.count, isRunning: true)
+        lookAgain()
+    }
+
+    private func resetFaces(_ reset: LookReset) {
+        for index in state.photos.indices {
+            let faces = state.photos[index].faces, gone = faces.filter { reset == .everything || $0.person == nil || $0.isGuess }
+            let named = Set(gone.compactMap(\.person))
+            forgottenFaces[state.photos[index].id, default: []] += gone.map { Face(id: $0.id, area: $0.area) }
+            state.photos[index].faces.removeAll { face in gone.contains { $0.id == face.id } }
+            state.photos[index].people.removeAll { reset == .everything || named.contains($0) }
+        }
+        state.faceGroups = []
+        if reset == .everything {
+            state.people = []
+            state.reviews.removeAll {
+                switch $0.question {
+                case .personName, .samePerson: true
+                default: false
+                }
+            }
+        }
+        guard state.faceFinding.isOn == true else { return }
+        state.faceFinding.look = LookState(ready: state.photos.count, isRunning: true)
+        lookAgain()
+    }
+
+    public func resumeLooking() {
+        state.tagging.look.pause = nil
+        state.faceFinding.look.pause = nil
+        state.tagging.look.isRunning = state.tagging.look.ready > 0
+        state.faceFinding.look.isRunning = state.faceFinding.look.ready > 0
+        publish()
+    }
+
+    /// Finds the same again, a photo at a time.
+    private func lookAgain() {
+        looking?.cancel()
+        looking = Task {
+            for id in state.photos.map(\.id) {
+                guard (try? await Task.sleep(for: .milliseconds(300))) != nil else { return }
+                seeAgain(id)
+            }
+            state.tagging.look.isRunning = false
+            state.faceFinding.look.isRunning = false
+            publish()
+        }
+    }
+
+    private func seeAgain(_ id: EntityID) {
+        guard let index = state.photos.firstIndex(where: { $0.id == id }) else { return }
+        func step(_ look: inout LookState) -> Bool {
+            guard look.isRunning, look.ready > 0 else { return false }
+            look.ready -= 1
+            look.done += 1
+            return true
+        }
+        if step(&state.tagging.look), let found = hiddenTags.removeValue(forKey: id)?.subtracting(state.photos[index].tags) {
+            state.photos[index].foundTags = found
+            state.photos[index].tags += found.sorted()
+        }
+        if step(&state.faceFinding.look) { state.photos[index].faces += forgottenFaces.removeValue(forKey: id) ?? [] }
+        publish()
     }
 
     // MARK: This device's space

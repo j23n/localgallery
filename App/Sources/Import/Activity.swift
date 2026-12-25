@@ -3,7 +3,29 @@ import GalleryModel
 /// Something that the app works on for a while.
 struct Activity: Identifiable, Equatable {
     /// In the order in which they show.
-    enum Kind { case files, applePhotos, faces, tags }
+    enum Kind: String {
+        case files, applePhotos, faces, tags
+
+        var name: String {
+            switch self {
+            case .files: "Files"
+            case .applePhotos: "Apple Photos"
+            case .faces: LookKind.faces.name
+            case .tags: LookKind.tags.name
+            }
+        }
+
+        var symbol: String {
+            switch self {
+            case .files: "folder"
+            case .applePhotos: "photo.on.rectangle.angled"
+            case .faces: LookKind.faces.symbol
+            case .tags: LookKind.tags.symbol
+            }
+        }
+
+        var look: LookKind? { LookKind(rawValue: rawValue) }
+    }
 
     let kind: Kind
     let done: Int
@@ -16,9 +38,6 @@ struct Activity: Identifiable, Equatable {
 /// All that the app works on now.
 struct Activities: Equatable {
     let list: [Activity]
-    /// What an import looks for on each photo that it brings, so that it has no
-    /// number of its own.
-    let alongside: [Activity.Kind]
 
     init(files: ImportProgress?, applePhotos: OutsideProgress?, tagging: Tagging, faces: FaceFinding) {
         var list: [Activity] = []
@@ -26,20 +45,15 @@ struct Activities: Equatable {
         if let applePhotos {
             list.append(Activity(kind: .applePhotos, done: applePhotos.done, total: applePhotos.total))
         }
-        var alongside: [Activity.Kind] = []
-        let isImporting = !list.isEmpty
+        // An import looks at each photo that it brings itself, and there's no
+        // number for that.
         func look(_ kind: Activity.Kind, _ isOn: Bool, _ progress: LookProgress?) {
-            guard isOn else { return }
-            if let progress {
-                list.append(Activity(kind: kind, done: progress.done, total: progress.total))
-            } else if isImporting {
-                alongside.append(kind)
-            }
+            guard isOn, let progress else { return }
+            list.append(Activity(kind: kind, done: progress.done, total: progress.total))
         }
-        look(.faces, faces.isOn == true && faces.isPossible, faces.progress)
-        look(.tags, tagging.isOn, tagging.progress)
+        look(.faces, faces.isOn == true && faces.isPossible, faces.look.progress)
+        look(.tags, tagging.isOn, tagging.look.progress)
         self.list = list
-        self.alongside = alongside
     }
 
     @MainActor init(_ app: AppModel, _ library: LibraryModel) {

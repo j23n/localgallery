@@ -29,6 +29,16 @@ final class TextTagger: PhotoTagger, @unchecked Sendable {
     func tags(for clues: Clues) async throws -> [String] { Set(clues.labels.compactMap { list[$0] }).sorted() }
 }
 
+/// Why a device shouldn't look, as a test says.
+final class Rest: @unchecked Sendable {
+    private let lock = NSLock()
+    private var current: LookPause? = .lowPower
+    var pause: LookPause? {
+        get { lock.withLock { current } }
+        set { lock.withLock { current = newValue } }
+    }
+}
+
 @Suite struct TagTests {
     private let world: World
     init() throws { world = try World() }
@@ -54,7 +64,7 @@ final class TextTagger: PhotoTagger, @unchecked Sendable {
         let photo = try #require(await mac.state().photos.first)
         #expect(photo.tags == [Self.dog, Self.beach] && photo.foundTags == [Self.dog, Self.beach])
         #expect(tagger.count == 1)
-        #expect(await mac.state().tagging == Tagging(isOn: true, waiting: 0))
+        #expect(await mac.state().tagging == Tagging(isOn: true, look: LookState(done: 1)))
 
         // The other device gets them, and doesn't look itself.
         try await world.settle(mac, phone)
@@ -79,7 +89,7 @@ final class TextTagger: PhotoTagger, @unchecked Sendable {
             _ = try await mac.add(world.file(name, text))
         }
         #expect(await mac.state().photos.allSatisfy { $0.tags.isEmpty })
-        #expect(await mac.state().tagging.waiting == 0)
+        #expect(await mac.state().tagging.look.waiting == 0)
         let tagger = TextTagger()
         let phone = try await world.join(device("Phone", .phone, tagger), to: mac)
         try await world.settle(mac, phone)
@@ -90,7 +100,7 @@ final class TextTagger: PhotoTagger, @unchecked Sendable {
         }
         let wanted = ["a.jpg": [Self.dog], "b.jpg": [Self.cat], "c.jpg": [], "d.jpg": []]
         #expect(await tags(phone) == wanted)
-        #expect(await phone.state().tagging.waiting == 0)
+        #expect(await phone.state().tagging.look.waiting == 0)
         #expect(tagger.count == 4)
         try await world.settle(phone, mac)
         #expect(await tags(mac) == wanted)
@@ -132,10 +142,91 @@ final class TextTagger: PhotoTagger, @unchecked Sendable {
         await mac.looking.finish()
         #expect(tagger.count == 1)
         #expect(await Set(mac.state().photos.flatMap(\.tags)) == ["Trips"])
-        #expect(await mac.state().tagging == Tagging(isOn: false, waiting: 0))
+        #expect(await mac.state().tagging == Tagging(isOn: false, look: LookState(done: 1)))
         try await mac.perform(.setFindsTags(true))
         await mac.looking.finish()
         #expect(await Set(mac.state().photos.flatMap(\.tags)) == ["Trips", Self.dog, Self.cat])
+    }
+
+    @Test func aResetFindsTagsAnewAndKeepsThePersonsOwn() async throws {
+        let tagger = TextTagger(), mac = try await first(tagger), phone = try await world.join(device("Phone", .phone, nil), to: mac)
+        let id = try #require(try await mac.add(world.file("a.jpg", "photo dog cat")).added.first)
+        try await mac.perform(.removeTag([id], Self.cat))
+        try await mac.perform(.addTag([id], "Trips"))
+        try await world.settle(mac, phone)
+        // A device that can't look forgets them too.
+        try await phone.perform(.resetTags(.found))
+        #expect(await phone.state().photos.first?.tags == ["Trips"])
+        #expect(tagger.count == 1)
+
+        try await world.settle(phone, mac)
+        await mac.startLooking()
+        await mac.looking.finish()
+        #expect(tagger.count == 2)
+        #expect(try await clues(mac) == 1)
+        try await world.settle(mac, phone)
+        for library in [mac, phone] {
+            let photo = try #require(await library.state().photos.first)
+            #expect(photo.tags == [Self.dog, "Trips"] && photo.foundTags == [Self.dog])
+            #expect(await library.state().tagging.look == LookState(done: 1))
+        }
+        // A new photo is of the same round.
+        _ = try await mac.add(world.file("b.jpg", "photo beach"))
+        await mac.looking.finish()
+        #expect(tagger.count == 3)
+        #expect(await mac.state().photos.first { $0.name == "b.jpg" }?.tags == [Self.beach])
+    }
+
+    @Test func aFullResetForgetsThePersonsTagsToo() async throws {
+        let mac = try await first(TextTagger())
+        let id = try #require(try await mac.add(world.file("a.jpg", "photo dog cat")).added.first)
+        try await mac.perform(.removeTag([id], Self.cat))
+        try await mac.perform(.addTag([id], "Trips"))
+        try await mac.perform(.resetTags(.everything))
+        await mac.looking.finish()
+        #expect(await mac.state().photos.first?.tags == [Self.cat, Self.dog])
+        #expect(await mac.state().photos.first?.foundTags == [Self.cat, Self.dog])
+
+        // Turned off, it finds nothing until it's on again.
+        try await mac.perform(.setFindsTags(false))
+        try await mac.perform(.resetTags(.found))
+        try await mac.perform(.setFindsTags(true))
+        #expect(await mac.state().photos.first?.tags == [])
+        await mac.looking.finish()
+        #expect(await mac.state().photos.first?.tags == [Self.cat, Self.dog])
+    }
+
+    /// The device decides, until the person wants it to go on.
+    @Test func waitsWhileTheDeviceRests() async throws {
+        let rest = Rest(), tagger = TextTagger()
+        let mac = try await first(nil)
+        for name in ["a", "b"] { _ = try await mac.add(world.file("\(name).jpg", "photo dog \(name)")) }
+        _ = try await mac.add(world.file("c.jpg", "photo broken"))
+        var configuration = device("Phone", .phone, tagger)
+        configuration.lookPause = { rest.pause }
+        let phone = try await world.join(configuration, to: mac)
+        try await world.settle(mac, phone)
+        func look() async -> LookState {
+            await phone.startLooking()
+            await phone.looking.finish()
+            return await phone.state().tagging.look
+        }
+
+        #expect(await look() == LookState(ready: 3, pause: .lowPower))
+        rest.pause = .tooHot
+        await phone.resumeLooking()
+        #expect(await look() == LookState(ready: 3, pause: .tooHot))
+        #expect(tagger.count == 0)
+
+        rest.pause = .hot
+        await phone.resumeLooking()
+        #expect(await look() == LookState(done: 2, failed: 1))
+        #expect(tagger.count == 3)
+        // A look that failed is tried again only when the person asks for it.
+        #expect(await look().failed == 1 && tagger.count == 3)
+        rest.pause = nil
+        await phone.resumeLooking()
+        #expect(await look().failed == 1 && tagger.count == 4)
     }
 
     @Test func aBetterListReplacesOnlyWhatTheAppFound() async throws {
@@ -173,7 +264,7 @@ final class TextTagger: PhotoTagger, @unchecked Sendable {
         await mac.startLooking()
         await mac.looking.finish()
         #expect(await mac.state().photos.first?.foundTags == [Self.dog, "Places/Historic/Castle"])
-        #expect(await mac.state().tagging.waiting == 0)
+        #expect(await mac.state().tagging.look.waiting == 0)
     }
 
     @Test func aBetterModelLooksAgain() async throws {

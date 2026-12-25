@@ -36,7 +36,7 @@ Other conflicts to try: a different date or caption on each device, a photo dele
 
 ## Import from Apple Photos
 
-Needs a Mac with macOS 27, and Xcode 27 to build it. Choose *Import from Apple Photos* in the *File* menu, in *Settings*, or where the library is still empty. The import only reads the Photos library of this Mac.
+Needs a Mac with macOS 27, and Xcode 27 to build it. Choose *Import from Apple Photos* in the *File* menu, in *Settings*, or where the library is still empty. It opens in the *Activity* window. The import only reads the Photos library of this Mac.
 
 1. **Look first** counts what's there and says what comes over. Nothing is copied yet.
 2. **Try one album** copies one album. Look at it in LocalGallery before you go on.
@@ -91,7 +91,12 @@ An app from Xcode uses the container's development environment. Apps from TestFl
 
 ## What the app works on
 
-While photos come in, or the app looks for faces and tags on photos that were here before, a bar floats low over the photos. It says how far that is, for several things as one percentage. Click it for a line about each: on the Mac in the import window, on an iPhone or iPad in a sheet. Photos that come in are looked at one by one with the import, so faces and tags have no number of their own then. The bar leaves out photos whose pictures aren't on this device yet, and goes away while the device is hot or saves power. A photo that's open shows without it. The settings show how many photos are still left.
+While photos come in, or the app looks for faces and tags on photos that were here before, a bar floats low over the photos. It says how far that is, for several things as one percentage. Photos that come in are looked at one by one with the import, so faces and tags have no number of their own then. The bar leaves out photos whose pictures aren't on this device yet, and goes away while the device is hot or saves power. A photo that's open shows without it.
+
+*Activity* shows all of it, also while nothing happens: the imports, and for faces and tags how many photos were looked at and what was found. Click the bar to open it. On the Mac, it's also in the *Window* menu, and on an iPhone or iPad in the settings.
+
+- **Resume:** when faces or tags haven't gone through every photo, it says why. They go on by themselves once the device has cooled down or no longer saves power. *Resume* has them go on right away, unless the device is too hot, and tries again where a look failed. An import from Apple Photos that stopped, also because the app was closed, goes on with *Resume* too. It looks at Apple Photos first, then copies what's missing.
+- **Reset:** *Reset Faces* and *Reset Tags* have the app look at every photo again, on all your devices. *Keep what I did* only forgets what the app found itself. *Delete everything* also removes your people and the names you gave, or the tags you added. That can't be undone.
 
 `App/tools/run.sh mac main -library sample-looking` shows the bar with made-up numbers.
 

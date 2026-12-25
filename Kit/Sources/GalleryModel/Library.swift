@@ -62,6 +62,10 @@ public protocol Library: Sendable {
     /// Deletes the originals on this device that are in iCloud. They come back
     /// when they're opened. Returns how many bytes that freed.
     func freeUpSpace() async throws -> Int64
+
+    /// Goes on looking for faces and tags, also while the device saves power or
+    /// is warm, and tries again where a look failed.
+    func resumeLooking() async
 }
 
 extension Library {
@@ -100,6 +104,9 @@ public enum LibraryChange: Hashable, Sendable {
     case removeTag([EntityID], String)
     /// Has the app find tags itself, or not, on all devices.
     case setFindsTags(Bool)
+    /// Forgets tags on all devices, and looks at every photo again while the app
+    /// finds tags.
+    case resetTags(LookReset)
     case setTaken(EntityID, CaptureDate?)
     case setPlace(EntityID, Place?)
     case setCaption(EntityID, String)
@@ -151,6 +158,9 @@ public enum LibraryChange: Hashable, Sendable {
     /// Has the app find faces itself, or not, on all devices. Turned off, it
     /// forgets what the faces look like. The names stay.
     case setFindsFaces(Bool)
+    /// Forgets faces on all devices, and looks at every photo again while the
+    /// app finds faces.
+    case resetFaces(LookReset)
 
     case renamePerson(EntityID, String)
     case setPersonHidden(EntityID, Bool)
@@ -165,6 +175,14 @@ public enum LibraryChange: Hashable, Sendable {
     case setMemoriesHidden([String], Bool)
 
     case answer(reviewID: String, ReviewAnswer)
+}
+
+/// What a reset of faces or tags forgets.
+public enum LookReset: String, Hashable, Sendable {
+    /// What the app found itself.
+    case found
+    /// Also what the person did: their people, or the tags they added.
+    case everything
 }
 
 public enum LibraryError: Error, Hashable, Sendable {

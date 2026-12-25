@@ -55,7 +55,11 @@ screens=(
     "similar-group|-library sample-similar -open similar:photo:mist"
     "collections-similar|-library sample-similar"
     "working|-library sample-looking -show photos"
-    "working-all|-library sample-looking -show photos -activity YES"
+    "activity|-library sample -show photos -activity faces"
+    "activity-running|-library sample-looking -show photos -activity faces"
+    "activity-stopped|-library sample-paused -show photos -activity tags"
+    "activity-reset|-library sample -show photos -activity faces -reset found"
+    "activity-reset-all|-library sample -show photos -activity tags -reset everything"
     "sync-notices|-library sample-notices -open sync"
     "settings|-library sample -open settings"
     "new-photos|-library sample -open settings -newPhotos YES"
@@ -94,14 +98,20 @@ print(next((d["udid"] for d in reversed(devices) if d["name"].startswith(kind) a
 mac() {
     local app="$products/Debug/LocalGallery.app/Contents/MacOS/LocalGallery"
     for screen in "${screens[@]}"; do
-        local name="${screen%%|*}" arguments=() pid window
+        local name="${screen%%|*}" arguments=() pid window title=""
         [[ "$screen" == *"|"* ]] && read -r -a arguments <<<"${screen#*|}"
+        [[ "$screen" == *"-activity "* ]] && title="Activity"
         "$app" -ApplePersistenceIgnoreState YES ${arguments[@]+"${arguments[@]}"} >"$out/mac-$name.log" 2>&1 &
         pid=$!
         sleep 5
-        # The window alone, or all of the screen when it isn't found.
-        window="$(swift tools/window.swift "$pid" || true)"
-        screencapture -x ${window:+-o -l "$window"} "$out/mac-$name.png" || echo "no screenshot of $name"
+        # The window alone. When it isn't found, only GitHub's runners take all
+        # of the screen, because on another Mac it can show someone's own things.
+        window="$(swift tools/window.swift "$pid" ${title:+"$title"} || true)"
+        if [[ -n "$window" || -n "${GITHUB_ACTIONS:-}" ]]; then
+            screencapture -x ${window:+-o -l "$window"} "$out/mac-$name.png" || echo "no screenshot of $name"
+        else
+            echo "no window for $name"
+        fi
         if ! kill "$pid" 2>/dev/null; then
             echo "the app had quit on $name:"
             head -c 1500 "$out/mac-$name.log"

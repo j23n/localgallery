@@ -37,8 +37,8 @@ struct SimilarView: View {
         let text =
             if !tagging.isOn {
                 "To compare photos, LocalGallery has to look at them. Turn on “Find tags in photos” in the settings."
-            } else if tagging.waiting > 0 {
-                "LocalGallery still has to look at \(Words.photos(tagging.waiting))."
+            } else if tagging.look.waiting > 0 {
+                "LocalGallery still has to look at \(Words.photos(tagging.look.waiting))."
             } else {
                 "When you take several photos of the same thing in a row, you can choose the best ones here."
             }

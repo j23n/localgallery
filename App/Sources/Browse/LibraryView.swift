@@ -39,6 +39,7 @@ struct LibraryView: View {
     @State private var section: Section? = Launch.section ?? .collections
     @State private var column = NavigationSplitViewColumn.detail
     @State private var columns = NavigationSplitViewVisibility.automatic
+    @State private var room = BottomRoom()
 
     var body: some View {
         #if os(iOS)
@@ -48,13 +49,7 @@ struct LibraryView: View {
             if Self.hasSidebar { split } else { tabs }
         }
         .onChange(of: app.link, initial: true) { if app.link != nil { section = .collections } }
-        .overlay(alignment: .bottom) {
-            VStack(spacing: 8) {
-                ExportBanner()
-                ImportBanner()
-            }
-            .padding(.bottom, 72)
-        }
+        .environment(room)
         .alert(
             "That didn’t work",
             isPresented: Binding {
@@ -93,7 +88,8 @@ struct LibraryView: View {
                 .navigationSplitViewColumnWidth(min: 180, ideal: 240, max: 400)
         } detail: {
             let section = section ?? .collections
-            screens(of: section).id(section)
+            // In the middle of this column, not of the window.
+            screens(of: section).id(section).modifier(FloatingBars())
         }
         #if os(iOS)
             // An upright iPad has no room for the sidebar next to a screen.
@@ -122,6 +118,7 @@ struct LibraryView: View {
                 screens(of: .search)
             }
         }
+        .modifier(FloatingBars(bottom: 56))
     }
 
     @ViewBuilder private func screens(of section: Section) -> some View {
@@ -205,33 +202,6 @@ struct Screens<Content: View>: View {
         case .review(let id): ReviewView(id: id)
         case .settings, .sync: EmptyView()
         }
-    }
-}
-
-/// How far an import is.
-struct ImportBanner: View {
-    @Environment(AppModel.self) private var app
-    @Environment(LibraryModel.self) private var library
-
-    var body: some View {
-        if let progress = library.importing { banner(progress.done, progress.total) }
-        if let photos = app.photosImport, photos.isCopying, let progress = photos.progress {
-            banner(progress.done, progress.total)
-        }
-    }
-
-    private func banner(_ done: Int, _ total: Int) -> some View {
-        HStack(spacing: 12) {
-            ProgressView(value: Double(done), total: Double(max(1, total)))
-                .progressViewStyle(.circular)
-                .controlSize(.small)
-            Text("Importing \(done.formatted()) of \(total.formatted())")
-                .font(.callout.weight(.medium))
-                .monospacedDigit()
-        }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 12)
-        .glassEffect()
     }
 }
 

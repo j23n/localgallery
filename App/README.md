@@ -74,6 +74,12 @@ An app from Xcode uses the container's development environment. Apps from TestFl
 
 `run.sh` ignores the team, so its test libraries never get to iCloud.
 
+## What the app works on
+
+While photos come in, or the app looks for faces and tags on photos that were here before, a bar floats low over the photos. It says how far that is, for several things as one percentage. Click it for a line about each: on the Mac in the import window, on an iPhone or iPad in a sheet. Photos that come in are looked at one by one with the import, so faces and tags have no number of their own then. The bar leaves out photos whose pictures aren't on this device yet, and goes away while the device is hot or saves power. The settings show how many photos are still left.
+
+`App/tools/run.sh mac main -library sample-looking` shows the bar with made-up numbers.
+
 ## Uploads and space
 
 An iPhone or iPad goes on with an upload after you leave the app: for some seconds to send your last change, after an import until it's done, and at times while it charges and you don't use it. The system shows the upload after an import and lets you stop it. It can end any of these early; then the upload goes on later where it stopped. If you swipe the app away in the app switcher, it uploads nothing until you open it again. A Mac uploads while the app is running, also without a window, and doesn't go to sleep by itself meanwhile.

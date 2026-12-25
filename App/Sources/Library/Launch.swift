@@ -22,6 +22,7 @@ import Foundation
 /// - `-select YES`: an album with its first photos picked.
 /// - `-search lake`: the search for a text.
 /// - `-end YES`: the end of the settings.
+/// - `-activity YES`: on iPhone and iPad, all that the app works on.
 /// - `-import look`: the import from Apple Photos, at a step by its name in
 ///   `PhotosImport.Step`.
 @MainActor
@@ -76,6 +77,7 @@ enum Launch {
     }
     static var search: String { text("search") ?? "" }
     static var showsEnd: Bool { isOn("end") }
+    static var showsActivity: Bool { isOn("activity") }
 
     static var importStep: PhotosImport.Step? { text("import").flatMap { PhotosImport.Step(rawValue: $0) } }
 

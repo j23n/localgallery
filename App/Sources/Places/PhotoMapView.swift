@@ -9,13 +9,13 @@ import SwiftUI
 /// before the person asks for it.
 struct PhotoMapView: View {
     @Environment(LibraryModel.self) private var library
-    /// Where the map starts; nil shows all photos.
+    /// Whose photos the map starts with; nil for all.
     let place: PhotoPlace.ID?
 
     var body: some View {
         Group {
-            if let start {
-                PinMap(start: MKCoordinateRegion(start.padded()))
+            if let area {
+                PinMap(area: area, places: { places })
             } else if library.places.isLoaded {
                 NoPlaces().frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
@@ -27,10 +27,16 @@ struct PhotoMapView: View {
         .inlineTitle()
     }
 
-    private var start: MapArea? {
-        guard let place else { return library.places.area }
-        let photos = library.places.found[place]?.photos ?? []
-        return MapArea(around: photos.compactMap { library.index.photos[$0]?.place }) ?? library.places.area
+    private var area: MapArea? {
+        // The one around all photos is there already.
+        place.flatMap { library.places.found[$0] } == nil ? library.places.area : MapArea(around: places)
+    }
+
+    private var places: [Place] {
+        if let photos = place.flatMap({ library.places.found[$0] })?.photos {
+            return photos.compactMap { library.index.photos[$0]?.place }
+        }
+        return library.index.grid.compactMap(\.place).filter(PhotoMap.isOnMap)
     }
 }
 
@@ -49,14 +55,25 @@ private struct PinMap: View {
 
     @Environment(LibraryModel.self) private var library
     @Environment(ScreenPath.self) private var path
-    let start: MKCoordinateRegion
+    /// What to show at first, and the places in it.
+    let area: MapArea
+    let places: () -> [Place]
+    @State private var camera: MapCameraPosition
+    /// Whether the map is where it starts. After that, only the person moves it.
+    @State private var hasStarted = false
     @State private var wanted: Wanted?
     @State private var spots: [PhotoSpot] = []
+
+    init(area: MapArea, places: @escaping () -> [Place]) {
+        self.area = area
+        self.places = places
+        _camera = State(initialValue: .region(MKCoordinateRegion(area.padded())))
+    }
 
     var body: some View {
         GeometryReader { space in
             // North stays up and the map flat, so that its width says how far it's zoomed in.
-            Map(initialPosition: .region(start), interactionModes: [.pan, .zoom]) {
+            Map(position: $camera, interactionModes: [.pan, .zoom]) {
                 ForEach(spots) { spot in
                     Annotation("", coordinate: CLLocationCoordinate2D(spot.place)) {
                         // The map hosts its pins apart from the views around it.
@@ -72,12 +89,35 @@ private struct PinMap: View {
                     MapZoomStepper()
                 #endif
             }
-            .onMapCameraChange(frequency: .continuous) { look(at: MapArea($0.region), width: space.size.width) }
+            .onMapCameraChange(frequency: .continuous) { context in
+                look(at: MapArea(context.region), width: space.size.width)
+                start(from: MapArea(context.region), in: space)
+            }
+            .onMapCameraChange(frequency: .onEnd) { context in
+                start(from: MapArea(context.region), in: space)
+                hasStarted = true
+            }
         }
         .task(id: Work(wanted: wanted, version: library.places.version)) {
             guard let wanted else { return }
             let found = await library.places.map.spots(level: wanted.level, in: wanted.area)
             if !Task.isCancelled { spots = found }
+        }
+    }
+
+    /// MapKit doesn't zoom out to the whole world. When the photos are too far
+    /// apart for it, the map would start between them, on an ocean maybe. It
+    /// goes to where most of them are instead.
+    private func start(from shown: MapArea, in space: GeometryProxy) {
+        guard !hasStarted, space.size.width > 0, space.size.height > 0 else { return }
+        // The map goes on behind the sidebar and the bars.
+        let insets = space.safeAreaInsets
+        let width = shown.width * space.size.width / (space.size.width + insets.leading + insets.trailing)
+        let height = shown.height * space.size.height / (space.size.height + insets.top + insets.bottom)
+        guard !MapArea(center: shown.center, height: height, width: width).fits(area) else { return }
+        hasStarted = true
+        if let most = MapArea(aroundMost: places(), height: height * 0.75, width: width * 0.75) {
+            camera = .region(MKCoordinateRegion(most.padded()))
         }
     }
 

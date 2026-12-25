@@ -79,6 +79,23 @@ private let world = MapArea(center: Place(latitude: 0, longitude: 0), height: 18
         #expect(pacific.allSatisfy { area.contains($0) } && !area.contains(Place(latitude: -16, longitude: 170)))
     }
 
+    @Test func aMapThatIsTooSmallShowsMostPlaces() throws {
+        // San Francisco, Frankfurt, Sylt, Grainau and Cappadocia.
+        let places = [(37.82, -122.48), (50.11, 8.68), (54.91, 8.31), (47.46, 10.99), (38.64, 34.83)].map {
+            Place(latitude: $0.0, longitude: $0.1)
+        }
+        let all = try #require(MapArea(around: places))
+        #expect(!MapArea(center: all.center, height: 90, width: 160).fits(all))
+        #expect(MapArea(center: all.center, height: 90, width: 180).fits(all))
+        let most = try #require(MapArea(aroundMost: places, height: 60, width: 60))
+        #expect(most == MapArea(around: Array(places.dropFirst())))
+        #expect(MapArea(aroundMost: [], height: 60, width: 60) == nil)
+
+        // Across the date line.
+        let pacific = [Place(latitude: -18, longitude: 178), Place(latitude: -14, longitude: -172), Place(latitude: 50, longitude: 0)]
+        #expect(MapArea(aroundMost: pacific, height: 60, width: 60) == MapArea(around: Array(pacific.prefix(2))))
+    }
+
     @Test func anAreaKnowsWhatIsInIt() {
         let area = MapArea(center: Place(latitude: 0, longitude: 179), height: 10, width: 20)
         #expect(area.widened().contains(area) && !area.contains(area.widened()))

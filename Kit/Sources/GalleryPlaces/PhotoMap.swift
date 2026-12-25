@@ -45,6 +45,32 @@ public struct MapArea: Hashable, Sendable {
             height: north - south, width: 360 - gap)
     }
 
+    /// Around as many of the places as fit into this height and width. Nil without any.
+    public init?(aroundMost places: [Place], height: Double, width: Double) {
+        struct Cell: Hashable {
+            var row: Int
+            var column: Int
+        }
+        // Counting in cells of 5 degrees is exact enough, and quick for a large library.
+        let cells = Dictionary(grouping: places) {
+            Cell(row: Int(($0.latitude / 5).rounded(.down)), column: Int(($0.longitude / 5).rounded(.down)))
+        }
+        let groups = cells.values.map { (place: $0[0], count: $0.count) }.sorted {
+            ($0.place.latitude, $0.place.longitude) < ($1.place.latitude, $1.place.longitude)
+        }
+        var best: (area: MapArea, count: Int)?
+        for group in groups {
+            let area = MapArea(center: group.place, height: height, width: width)
+            let count = groups.reduce(0) { $0 + (area.contains($1.place) ? $1.count : 0) }
+            if count > best?.count ?? 0 { best = (area, count) }
+        }
+        guard let best else { return nil }
+        self.init(around: places.filter(best.area.contains))
+    }
+
+    /// Whether an area of this one's size has room for the other, wherever that is.
+    public func fits(_ other: MapArea) -> Bool { other.height * 1.1 <= height && other.width * 1.1 <= width }
+
     /// With room at the edges, and not closer than a few streets.
     public func padded() -> MapArea {
         MapArea(center: center, height: min(170, max(0.02, height * 1.3)), width: min(360, max(0.02, width * 1.3)))

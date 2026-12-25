@@ -79,6 +79,14 @@ public struct MapArea: Hashable, Sendable {
     /// With half as much again around it.
     public func widened() -> MapArea { MapArea(center: center, height: height * 1.5, width: min(360, width * 1.5)) }
 
+    var corners: [Place] {
+        [-0.5, 0.5].flatMap { up in
+            [-0.5, 0.5].map { right in
+                Place(latitude: center.latitude + up * height, longitude: center.longitude + right * width)
+            }
+        }
+    }
+
     public func contains(_ place: Place) -> Bool {
         abs(place.latitude - center.latitude) <= height / 2
             && abs(Self.turned(place.longitude - center.longitude)) <= width / 2
@@ -145,7 +153,7 @@ public actor PhotoMap {
     public init(_ photos: [Photo]) {
         points = photos.compactMap { photo in
             guard let place = photo.place, Self.isOnMap(place) else { return nil }
-            return Point(x: (place.longitude + 180) / 360, y: Self.y(place.latitude), photo: photo.id)
+            return Point(x: (place.longitude + 180) / 360, y: Mercator.y(place.latitude), photo: photo.id)
         }
     }
 
@@ -157,6 +165,30 @@ public actor PhotoMap {
     /// The spots in a part of the map. At any level, two of them are at least
     /// `1 / 2^level` of the world's width apart.
     public func spots(level: Int, in area: MapArea) -> [PhotoSpot] { spots(level: level).filter { area.contains($0.place) } }
+
+    /// The spots on a small map that doesn't move, with all photos if they fit
+    /// on it, or else most of them. Nil without any.
+    /// - Parameter distance: the least one between two spots, in points.
+    public func overview(width: Double, height: Double, margins: MapFrame.Margins, distance: Double) -> Overview? {
+        let places = points.map { Place(latitude: Mercator.latitude($0.y), longitude: $0.x * 360 - 180) }
+        guard let area = MapArea(around: places) else { return nil }
+        var frame = MapFrame(area, width: width, height: height, margins: margins)
+        if !area.corners.allSatisfy(frame.hasRoom) {
+            let degree = frame.world / 360
+            // In the middle of Europe, a degree of latitude is half as much again.
+            let most = MapArea(
+                aroundMost: places, height: (height - margins.top - margins.bottom) / degree / 1.5,
+                width: (width - 2 * margins.sides) / degree)
+            if let most { frame = MapFrame(most, width: width, height: height, margins: margins) }
+        }
+        let level = Int(log2(frame.world / distance).rounded(.down))
+        return Overview(frame: frame, spots: spots(level: level).filter { frame.hasRoom(for: $0.place) })
+    }
+
+    public struct Overview: Sendable {
+        public var frame: MapFrame
+        public var spots: [PhotoSpot]
+    }
 
     /// All of them, those with the most photos first. They don't depend on the
     /// part that shows, so none changes while the map moves.
@@ -185,18 +217,10 @@ public actor PhotoMap {
                     cells[near] = nil
                 }
             }
-            let place = Place(latitude: Self.latitude(group.y / scale), longitude: group.x / scale * 360 - 180)
+            let place = Place(latitude: Mercator.latitude(group.y / scale), longitude: group.x / scale * 360 - 180)
             spots.append(PhotoSpot(place: place, photos: members.sorted().map { points[$0].photo }))
         }
         known[level] = spots
         return spots
     }
-
-    /// Web maps are Mercator maps, which end at 85 degrees.
-    private static func y(_ latitude: Double) -> Double {
-        let sine = sin(min(85.05, max(-85.05, latitude)) * .pi / 180)
-        return 0.5 - log((1 + sine) / (1 - sine)) / (4 * .pi)
-    }
-
-    private static func latitude(_ y: Double) -> Double { atan(sinh((0.5 - y) * 2 * .pi)) * 180 / .pi }
 }

@@ -69,7 +69,8 @@ struct PhotoView: View {
                     PhotoPage(
                         photo: photo, isZoomed: photo.id == current ? $isZoomed : .constant(false), isMarking: isMarking
                     )
-                    .containerRelativeFrame([.horizontal, .vertical])
+                    .containerRelativeFrame(.horizontal)
+                    .frame(maxHeight: .infinity)
                 }
             }
             .scrollTargetLayout()

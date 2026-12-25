@@ -6,10 +6,16 @@ import Foundation
 struct Slides: Equatable {
     static let duration = 5.0
 
+    /// A photo's time on the screen. One that comes again has another turn.
+    struct Turn: Identifiable, Equatable {
+        let id: Int
+        let index: Int
+    }
+
     let count: Int
-    private(set) var index = 0
-    /// The photo that the current one fades in over.
-    private(set) var previous: Int?
+    /// The current photo, after the one it fades in over. A photo keeps its
+    /// turn when the next one comes, so its view can stay as it is.
+    private(set) var shown: [Turn]
     private(set) var isPaused = false
     /// When the photo began to show, less the time it was paused. Nil while
     /// it's still loading.
@@ -17,14 +23,18 @@ struct Slides: Equatable {
     /// How long it had been there when it was paused.
     private var spent = 0.0
 
-    init(count: Int) { self.count = count }
+    init(count: Int) {
+        self.count = count
+        shown = count > 0 ? [Turn(id: 0, index: 0)] : []
+    }
+
+    var index: Int { shown.last?.index ?? 0 }
 
     var next: Int { count > 0 ? (index + 1) % count : 0 }
 
     mutating func go(_ step: Int) {
-        guard count > 0 else { return }
-        previous = index
-        index = ((index + step) % count + count) % count
+        guard let current = shown.last else { return }
+        shown = [current, Turn(id: current.id + 1, index: ((current.index + step) % count + count) % count)]
         began = nil
         spent = 0
     }

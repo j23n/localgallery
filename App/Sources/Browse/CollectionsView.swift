@@ -2,7 +2,8 @@ import GalleryModel
 import SwiftUI
 import SyncKitUI
 
-/// The start page: what needs an answer, memories, people, places, albums, and the rest.
+/// The start page: what needs an answer, memories, people, places, albums, similar
+/// photos, and the rest.
 struct CollectionsView: View {
     @Environment(AppModel.self) private var app
     @Environment(LibraryModel.self) private var library
@@ -60,6 +61,14 @@ struct CollectionsView: View {
                         ForEach(albums) { album in
                             NavigationLink(value: Route.album(album.id)) { AlbumCard(album: album) }
                                 .frame(width: 168)
+                        }
+                    }
+                }
+                if !library.state.similar.isEmpty {
+                    row("Similar Photos", link: .similar) {
+                        ForEach(library.state.similar.prefix(12)) { group in
+                            NavigationLink(value: Route.similarGroup(group.id)) { SimilarCard(group: group) }
+                                .frame(width: 140)
                         }
                     }
                 }

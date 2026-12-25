@@ -12,6 +12,8 @@ enum Route: Hashable {
     case people
     case memory(Memory.ID)
     case memories
+    case similar
+    case similarGroup(SimilarGroup.ID)
     case places
     /// The map with all photos, around a town or a country at first.
     case photoMap(PhotoPlace.ID?)
@@ -27,7 +29,7 @@ enum Route: Hashable {
 struct LibraryView: View {
     enum Section: Hashable {
         case albums, collections, photos, search
-        case people, places, favorites, reviews, trash
+        case people, places, favorites, similar, reviews, trash
         case album(EntityID)
     }
 
@@ -131,6 +133,7 @@ struct LibraryView: View {
         case .people: Screens { PeopleView() }
         case .places: Screens { PlacesView() }
         case .favorites: Screens { SourceView(source: .favorites) }
+        case .similar: Screens { SimilarView() }
         case .reviews: Screens { ReviewsView() }
         case .trash: Screens { SourceView(source: .trashed) }
         case .album(let id): Screens { AlbumView(id: id) }
@@ -193,6 +196,8 @@ struct Screens<Content: View>: View {
         case .people: PeopleView()
         case .memory(let id): MemoryView(id: id)
         case .memories: MemoriesView()
+        case .similar: SimilarView()
+        case .similarGroup(let id): SimilarChooser(group: id)
         case .places: PlacesView()
         case .photoMap(let place): PhotoMapView(place: place)
         case .grid(let source): SourceView(source: source)

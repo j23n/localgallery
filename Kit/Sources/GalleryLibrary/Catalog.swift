@@ -12,6 +12,8 @@ struct Catalog: Sendable {
     var prints: [String: FacePrints] = [:]
     /// Who the faces without a name are, as far as the app can tell.
     var sorted = FaceSorter.Result()
+    /// Photos of nearly the same thing, also those that the person chose from.
+    var similar: [[String]] = []
 
     /// - Parameter author: turns a device's ID into the name to show.
     func state(author: (Writer) -> Author) -> LibraryState {
@@ -47,11 +49,22 @@ struct Catalog: Sendable {
         state.hiddenMemories = library.hiddenMemories
         state.reviews = reviews(living, author: author)
         state.faceGroups = groups(roots)
+        state.similar = similarGroups()
         return state
     }
 
     private func shows(_ person: String, _ entry: PhotoEntry, _ roots: [String: String]) -> Bool {
         entry.people.all { roots[$0] }.contains(person) || guesses(entry, roots).values.contains(person)
+    }
+
+    /// The groups with a photo that the person hasn't chosen from, without the
+    /// photos that went since they were found.
+    private func similarGroups() -> [SimilarGroup] {
+        similar.reversed().compactMap { group in
+            let here = group.filter { photos[$0].map { $0.photo.trashed == nil && !$0.photo.isHidden } ?? false }
+            let isOpen = here.contains { photos[$0]?.isChosen == false }
+            return here.count > 1 && isOpen ? SimilarGroup(photos: here) : nil
+        }
     }
 
     // MARK: Faces

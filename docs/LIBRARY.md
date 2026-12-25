@@ -13,7 +13,7 @@ The library is a [SyncKit](https://github.com/j23n/synckit) vault with the app I
 | `clues` | Look at what's on one photo | Random, for the same reason |
 | `library` | The whole library | `library:main` |
 
-**A photo** has its file's name, type, size and hash, when it was added, and what the person can change: `taken`, `place`, `caption`, `favorite`, `hidden`, `edit` (the version that shows), and the maps `tags`, `faces`, `people` and `edits`. `tagged` and `faced` say which version of the app's models looked at it. An entry in `edits` never changes. It has the edit's steps, or says that there's a finished picture, and what the edit started from. `trashed` says that the photo is in Recently Deleted, and `restored` that it was taken out again.
+**A photo** has its file's name, type, size and hash, when it was added, and what the person can change: `taken`, `place`, `caption`, `favorite`, `hidden`, `edit` (the version that shows), and the maps `tags`, `faces`, `people` and `edits`. `chosen` says that the person chose from the photo and similar ones, so the app doesn't ask again. `tagged` and `faced` say which version of the app's models looked at it. An entry in `edits` never changes. It has the edit's steps, or says that there's a finished picture, and what the edit started from. `trashed` says that the photo is in Recently Deleted, and `restored` that it was taken out again.
 
 **An album** has a `name`, a `kind`, a `parent` folder, an `order` among its neighbors, a `cover`, and the map `photos` from each photo's ID to its place in the album. Neighbors sort by `order` as text, so a move writes only what was moved, and another neighbor when there's no text between two of them. When a folder is removed, the albums in it move to where it was. One that another device put there meanwhile goes to the top.
 
@@ -21,7 +21,7 @@ The library is a [SyncKit](https://github.com/j23n/synckit) vault with the app I
 
 **Prints** hold numbers that say what the faces on one photo look like. They're erased with the photo, and all of them when finding people is turned off.
 
-**Clues** say what the app's models saw on one photo: the words of the system's classifier, and 768 numbers from SigLIP 2. The app works the tags out from them, so a better list of tags needs no other look at the photo. The photo's `clues` names them. They're erased with the photo.
+**Clues** say what the app's models saw on one photo: the words of the system's classifier, and 768 numbers from SigLIP 2. The app works the tags out from them, so a better list of tags needs no other look at the photo. It also compares the numbers to find similar photos, which each device does itself. The photo's `clues` names them. They're erased with the photo.
 
 **The library** has the people that the person keeps apart (`apart`), the hidden memories, and whether the app finds tags and faces (`findsTags`, `faceRound`).
 

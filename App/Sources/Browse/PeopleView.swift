@@ -3,6 +3,10 @@ import SwiftUI
 
 struct PeopleView: View {
     @Environment(LibraryModel.self) private var library
+    /// How many tiles fit next to each other, or nil until the width is known.
+    @State private var columns: Int?
+    /// Whether all faces without a name show, not only two rows of them.
+    @State private var showsAllFaces = false
 
     var body: some View {
         let people = library.visiblePeople
@@ -21,7 +25,16 @@ struct PeopleView: View {
             }
             if !groups.isEmpty {
                 // The largest groups first. Named ones make room for others.
-                grid { ForEach(groups.prefix(12)) { FaceGroupCard(group: $0) } }
+                let shown =
+                    showsAllFaces
+                    ? groups.count : TileSize.shown(groups.count, of: groups.count, room: 2 * (columns ?? 1))
+                grid {
+                    ForEach(groups.prefix(shown)) { FaceGroupCard(group: $0) }
+                    if shown < groups.count {
+                        Button { showsAllFaces = true } label: { ShowAllTile(what: "Faces") }
+                            .buttonStyle(.plain)
+                    }
+                }
                 Divider().padding(.horizontal, 16)
             }
             grid {
@@ -40,6 +53,11 @@ struct PeopleView: View {
                 .padding()
             }
         }
+        .onGeometryChange(for: Int.self) {
+            TileSize.page.columns(onPage: $0.size.width)
+        } action: {
+            columns = $0
+        }
         .background(Design.background)
         .overlay {
             if people.isEmpty, groups.isEmpty, !library.asksAboutFaces {
@@ -49,8 +67,10 @@ struct PeopleView: View {
         .navigationTitle("People")
     }
 
-    private func grid(@ViewBuilder content: () -> some View) -> some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 104), spacing: 12)], spacing: 12) { content() }.padding(16)
+    @ViewBuilder private func grid(@ViewBuilder content: () -> some View) -> some View {
+        if let columns {
+            LazyVGrid(columns: TileSize.grid(columns), spacing: TileSize.gap) { content() }.padding(TileSize.margin)
+        }
     }
 
     private var hidden: [Person] { library.state.people.filter(\.isHidden).sorted { $0.name < $1.name } }

@@ -29,7 +29,9 @@
             }
             .frame(minWidth: 820, idealWidth: 880, minHeight: 560, idealHeight: 640)
             .background(Design.background)
+            // Otherwise the title bar is white over the off-white page.
             .containerBackground(Design.background, for: .window)
+            .toolbarBackground(.hidden, for: .windowToolbar)
             .foregroundStyle(Design.ink)
         }
 

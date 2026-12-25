@@ -266,6 +266,7 @@ extension SyncedLibrary {
         let library = try await world.start(configuration)
         outside.put("1", [.original: "photo dog beach"]) { $0.tags = ["Animals/Dog"] }
         try await library.bring(outside)
+        await library.looking.finish()
         let photo = try await library.photo("IMG_1.HEIC")
         #expect(photo.tags == ["Animals/Dog", "Nature/Beach"] && photo.foundTags == ["Nature/Beach"])
         #expect(await library.looks().tags.waiting == 0)
@@ -284,15 +285,85 @@ extension SyncedLibrary {
         try await library.perform(.setFindsFaces(true))
         outside.put("1", [.original: "photo ada:1 tom:1"])
         try await library.bring(outside)
+        await library.looking.finish()
         #expect(try await library.photo("IMG_1.HEIC").faces.count == 2)
         #expect(await library.catalog.prints.values.map(\.prints.count) == [2])
         // The next run doesn't look again.
         try await library.bring(outside)
+        await library.looking.finish()
         #expect(finder.count == 1)
         #expect(await library.looks().faces.waiting == 0)
     }
 
-    /// Tags come with the import. Faces wait when the person asks for them later.
+    /// Every photo is in before the first look is done.
+    @Test func bringsPhotosWithoutWaitingForALook() async throws {
+        let world = try World(), finder = HeldFinder()
+        var configuration = world.configuration("Mac")
+        configuration.faceFinder = finder
+        let library = try await world.start(configuration)
+        try await library.perform(.setFindsFaces(true))
+        for name in 1...30 { outside.put("\(name)", [.original: "photo \(name)"]) }
+        #expect(try await library.bring(outside).added == 30)
+        #expect(await library.state().photos.count == 30)
+        #expect(await library.looks().faces.waiting == 30)
+        finder.release()
+        await library.looking.finish()
+        #expect(await library.state().faceFinding.look == LookState(done: 30))
+    }
+
+    /// The faces of the first photos are there while the last is on its way.
+    @Test func looksAtPhotosDuringTheImport() async throws {
+        let world = try World(), last = DispatchSemaphore(value: 0), outside = outside
+        var configuration = world.configuration("Mac")
+        configuration.faceFinder = TextFinder()
+        configuration.tagger = TextTagger()
+        let library = try await world.start(configuration)
+        try await library.perform(.setFindsFaces(true))
+        for name in 1...3 { outside.put("\(name)", [.original: "photo dog ada:\(name)"]) }
+        outside.onCopy = { if $0.hasPrefix("3/") { last.wait() } }
+        let run = Task { try await library.bring(outside) }
+        defer { last.signal() }
+        for _ in 0..<200 where await library.looks().faces.done < 2 {
+            try await Task.sleep(for: .milliseconds(50))
+            // As the next photo of a longer import does.
+            await library.startLooking()
+        }
+        // It has caught up, and says that it goes on.
+        #expect(await library.looks().faces.progress == LookProgress(done: 2, total: 2))
+        #expect(await library.looks().tags.progress == LookProgress(done: 2, total: 2))
+        last.signal()
+        #expect(try await run.value.added == 3)
+        await library.looking.finish()
+        #expect(await library.state().faceFinding.look == LookState(done: 3))
+        #expect(await library.state().tagging.look == LookState(done: 3))
+    }
+
+    /// What an import brought before it stopped or failed is looked at too.
+    @Test(arguments: [true, false]) func looksAtWhatAnImportLeft(isStopped: Bool) async throws {
+        let world = try World(), outside = outside
+        var configuration = world.configuration("Mac")
+        configuration.faceFinder = TextFinder()
+        configuration.tagger = TextTagger()
+        let library = try await world.start(configuration)
+        try await library.perform(.setFindsFaces(true))
+        for name in 1...110 { outside.put("\(name)", [.original: "photo dog ada:\(name)"]) }
+        // From the 31st on, every download fails, and 20 of those in a row end
+        // the import. Up to three that take longer can come in between.
+        if !isStopped { for name in 31...110 { outside.failures["\(name)/L0/001" + OutsideFile.Part.original.rawValue] = LibraryError.notReachable } }
+        let run = Task {
+            for try await progress in library.importPhotos(outside.contents, from: outside, album: nil) where isStopped && progress.done >= 5 { return }
+        }
+        if isStopped { try await run.value } else { await #expect(throws: LibraryError.self) { try await run.value } }
+        // One that was stopped still puts away what it was at.
+        await library.lastImport?.value
+        await library.looking.finish()
+        let state = await library.state()
+        #expect(state.photos.count >= 5 && state.photos.count < 110)
+        #expect(state.photos.allSatisfy { $0.faces.count == 1 && $0.tags == ["Animals/Dog"] })
+        #expect(state.faceFinding.look == LookState(done: state.photos.count) && state.tagging.look == LookState(done: state.photos.count))
+    }
+
+    /// Faces wait when the person asks for them later.
     @Test func countsWhatWaitsForTagsAndFacesApart() async throws {
         let world = try World(), finder = HeldFinder()
         var configuration = world.configuration("Mac")
@@ -301,6 +372,7 @@ extension SyncedLibrary {
         let library = try await world.start(configuration)
         for name in ["1", "2"] { outside.put(name, [.original: "photo dog ada:\(name)"]) }
         try await library.bring(outside)
+        await library.looking.finish()
         try await library.perform(.setFindsFaces(true))
         #expect(await library.state().tagging == Tagging(isOn: true, look: LookState(done: 2)))
         #expect(await library.state().faceFinding.look.waiting == 2)

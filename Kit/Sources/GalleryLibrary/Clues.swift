@@ -42,8 +42,8 @@ extension Clues {
 
 extension SyncedLibrary {
     /// Clues about a photo that the tagger of this app can use.
-    func clues(of entry: PhotoEntry?) async throws -> Clues? {
-        for id in entry?.clues ?? [] {
+    func clues(of entry: PhotoEntry) async throws -> Clues? {
+        for id in entry.clues {
             guard let id = DocumentID(id), let clues = try await engine.read(id, { Clues($0) }) ?? nil else { continue }
             if clues.version == configuration.tagger?.cluesVersion { return clues }
         }

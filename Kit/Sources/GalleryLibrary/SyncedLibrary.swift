@@ -35,6 +35,11 @@ public actor SyncedLibrary: Library {
     var searching: (tags: Bool, faces: Bool)?
     /// Why it doesn't look at those that are ready.
     var lookPause: LookPause?
+    /// How many imports run now.
+    var imports = 0
+    /// When something that goes on for a while last showed how far it is, and
+    /// how long it waits before it does again.
+    private var published = ContinuousClock.now, publishPause = Duration.seconds(2)
     /// The person wants it to go on although the device should rest.
     var looksAnyway = false
     /// Photos that a look failed on, until the app starts again.
@@ -175,6 +180,20 @@ public actor SyncedLibrary: Library {
         broadcast.send(state)
         startSorting()
         startGrouping()
+    }
+
+    /// Shows what's new, seldom enough that a large library has time for more
+    /// than that.
+    /// - Returns: whether it did.
+    @discardableResult
+    func publishSometimes() async -> Bool {
+        let start = ContinuousClock.now
+        guard start - published > publishPause else { return false }
+        published = start
+        await publish()
+        published = .now
+        publishPause = max(.seconds(2), (published - start) * 10)
+        return true
     }
 
     private func learnNames() async {

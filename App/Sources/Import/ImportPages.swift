@@ -94,6 +94,10 @@
                     .padding(28)
                 }
                 .scrollBounceBehavior(.basedOnSize)
+                // Or the page shows through the title bar when it scrolls.
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    Color.clear.frame(height: 0).background(Design.background, ignoresSafeAreaEdges: .top)
+                }
                 HStack(spacing: 10) {
                     Spacer()
                     buttons

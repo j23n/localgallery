@@ -26,8 +26,10 @@ extension SyncedLibrary {
             let task = Task {
                 do {
                     try await self.importAfterTheLast {
-                        let run = try await OutsideImport(contents, from: outside, album: album, into: self)
-                        try await run.run { continuation.yield($0) }
+                        try await self.whileLooking {
+                            let run = try await OutsideImport(contents, from: outside, album: album, into: self)
+                            try await run.run { continuation.yield($0) }
+                        }
                     }
                     continuation.finish()
                 } catch { continuation.finish(throwing: error) }
@@ -132,8 +134,6 @@ extension SyncedLibrary {
 
     nonisolated func add(_ photo: OutsidePhoto, _ files: OutsideFiles, _ edit: OutsideImport.FinishedEdit?, as id: DocumentID) async throws {
         let facts = try await configuration.reader.read(files.original)
-        // A photo without them gets its turn after the import.
-        let sight = try? await look(at: facts.preview, isVideo: facts.duration != nil)
         try await engine.attach(facts.thumb, to: id, as: "thumb")
         try await engine.attach(facts.preview, to: id, as: "preview")
         try await engine.attach(files.original, to: id, as: "original")
@@ -144,10 +144,9 @@ extension SyncedLibrary {
         var source = StoredSource(photo)
         source.edit = edit?.id
         if edit == nil { source.edited = nil }
-        let seen = try await steps(sight ?? Sight(), on: id)
         // The fields come last: a photo without them isn't complete, and the
         // next run brings it again.
-        let own: Step = (id, { [source] document in
+        try await engine.edit(id) { [source] document in
             try document.put("name", photo.name)
             try document.put("type", facts.type)
             try document.put("added", added)
@@ -164,12 +163,10 @@ extension SyncedLibrary {
                 try document.put(edit.id, in: "edits", stored)
                 try document.put("edit", edit.id)
             }
-            for step in seen.prefix(1) { try step.change(document) }
             try source.write(to: document, as: photo.id)
             try document.put("hash", files.hash)
-        })
-        try await engine.edit([own] + seen.dropFirst())
-        for step in [own] + seen.dropFirst() { try await readAgain(step.id) }
+        }
+        try await readAgain(id)
     }
 
     /// Adds a finished picture's files, before anything shows it.

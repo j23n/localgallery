@@ -45,8 +45,6 @@ struct Activities: Equatable {
         if let applePhotos {
             list.append(Activity(kind: .applePhotos, done: applePhotos.done, total: applePhotos.total))
         }
-        // An import looks at each photo that it brings itself, and there's no
-        // number for that.
         func look(_ kind: Activity.Kind, _ isOn: Bool, _ progress: LookProgress?) {
             guard isOn, let progress else { return }
             list.append(Activity(kind: kind, done: progress.done, total: progress.total))
@@ -64,15 +62,16 @@ struct Activities: Equatable {
             faces: library.state.faceFinding)
     }
 
-    /// How much of everything together is done.
-    var fraction: Double {
-        let total = list.reduce(0) { $0 + $1.total }
-        return total > 0 ? Double(list.reduce(0) { $0 + $1.done }) / Double(total) : 0
-    }
+    /// How much is done of what has the most left to do. Together they would
+    /// say little: faces and tags count the whole library, an import only its
+    /// own photos.
+    var fraction: Double { list.map { Double($0.done) / Double(max(1, $0.total)) }.min() ?? 0 }
 
-    /// One line about all of it. What's done already is left out.
+    /// One line about all of it. What's done already is left out, unless an
+    /// import is about to bring more.
     var title: String {
-        let open = list.filter { $0.done < $0.total }
+        let isImporting = list.contains { $0.isImport && $0.done < $0.total }
+        let open = list.filter { $0.done < $0.total || isImporting && !$0.isImport }
         let shown = open.isEmpty ? list : open
         let finds = shown.filter { !$0.isImport }.map { $0.kind == .faces ? "faces" : "tags" }
         let imports = shown.count - finds.count

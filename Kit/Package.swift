@@ -11,6 +11,10 @@ let synckit: Package.Dependency = if let path = ProcessInfo.processInfo.environm
     .package(url: "https://github.com/j23n/synckit.git", revision: "d256df7776f861ead257b9488229593c62f5d9e7")
 }
 
+// Also in a debug build, such as one from Xcode. Without it, one photo takes
+// seconds to look at, and comparing the faces of a large library takes an hour.
+let fast: [SwiftSetting] = [.unsafeFlags(["-O"], .when(configuration: .debug))]
+
 let package = Package(
     name: "Kit",
     platforms: [.iOS("26.0"), .macOS("26.0")],
@@ -51,14 +55,15 @@ let package = Package(
                 .product(name: "SyncKitUI", package: "synckit"),
                 .product(name: "Automerge", package: "automerge-swift"),
                 .product(name: "Crypto", package: "swift-crypto"),
-            ]
+            ],
+            swiftSettings: fast
         ),
         .testTarget(name: "GalleryLibraryTests", dependencies: ["GalleryLibrary"]),
         // Finds faces, with two Core ML models that the README names.
-        .target(name: "GalleryFaces", dependencies: ["GalleryModel", "GalleryLibrary"], exclude: ["README.md"], resources: [.copy("Models")]),
+        .target(name: "GalleryFaces", dependencies: ["GalleryModel", "GalleryLibrary"], exclude: ["README.md"], resources: [.copy("Models")], swiftSettings: fast),
         .testTarget(name: "GalleryFacesTests", dependencies: ["GalleryFaces", "GalleryLibrary", "GalleryModel", "GallerySample"]),
         // Finds tags, with a Core ML model that the app brings and a list of tags.
-        .target(name: "GalleryTags", dependencies: ["GalleryLibrary"], exclude: ["README.md"], resources: [.copy("Tags")]),
+        .target(name: "GalleryTags", dependencies: ["GalleryLibrary"], exclude: ["README.md"], resources: [.copy("Tags")], swiftSettings: fast),
         .testTarget(name: "GalleryTagsTests", dependencies: ["GalleryLibrary", "GallerySample", "GalleryTags"], resources: [.copy("Numbers")]),
         // A folder with a key of its own, for what the app hands to its
         // extensions. They don't use SyncKit, because they get little memory.

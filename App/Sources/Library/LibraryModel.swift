@@ -28,6 +28,7 @@ enum PhotoSource: Hashable, Sendable {
 final class LibraryModel {
     @ObservationIgnored let library: any Library
     @ObservationIgnored let pictures: PictureCache
+    @ObservationIgnored let faces: FacePictures
     let memories = MemoriesModel()
     let places = PlacesModel()
     let contacts: ContactsModel
@@ -100,6 +101,7 @@ final class LibraryModel {
         self.library = library
         contacts = ContactsModel(addressBook)
         pictures = PictureCache(library)
+        faces = FacePictures(library)
     }
 
     /// What the screens look up often.
@@ -146,6 +148,7 @@ final class LibraryModel {
             index = await Task.detached { Index(state) }.value
             isLoaded = true
             memories.update(state)
+            faces.prepare(state)
             // This also looks up the name of every place, so that the first
             // search doesn't have to.
             places.update(index)

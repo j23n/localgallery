@@ -116,31 +116,42 @@ struct Portrait: View {
     var hasText = false
 
     var body: some View {
-        if let (part, aspect) = part {
-            GeometryReader { space in
-                let width = space.size.width / part.width
-                let height = space.size.width / part.height
-                PictureView(key: PictureKey(photo, size: size(part, aspect)), placeholder: .thumb)
-                    .frame(width: width, height: height)
-                    .offset(x: -part.x * width, y: -part.y * height)
-            }
-            // The picture is larger than what shows of it.
-            .allowsHitTesting(false)
+        if let part = face.flatMap({ FacePart(photo, $0, hasText: hasText) }) {
+            FacePartView(part: part, isHere: part.size == .thumb || photo.onDevice.contains(.preview))
         } else {
             PictureView(key: PictureKey(photo, size: .thumb))
         }
     }
+}
 
-    private var part: (FaceArea, aspect: Double)? {
-        guard let frame = photo.frame, let face, let area = frame.shown(face.area)
-        else { return nil }
-        return (area.portrait(aspect: frame.aspect, hasText: hasText), frame.aspect)
+private struct FacePartView: View {
+    @Environment(LibraryModel.self) private var library
+    let part: FacePart
+    /// Whether the picture that it's cut from is on this device.
+    let isHere: Bool
+
+    @State private var loaded: (part: FacePart, bitmap: Bitmap)?
+
+    var body: some View {
+        ZStack {
+            if let bitmap = library.faces.cached(part) ?? (loaded?.part == part ? loaded?.bitmap : nil) {
+                Image(decorative: bitmap.image, scale: 1).resizable().aspectRatio(contentMode: .fill)
+            } else {
+                Design.grouped
+            }
+        }
+        .task(id: part) { await load() }
+        // A lazy grid keeps the state of what has scrolled away.
+        .onDisappear { loaded = nil }
     }
 
-    /// A small face needs the large picture.
-    private func size(_ part: FaceArea, _ aspect: Double) -> PictureSize {
-        let width = Double(PictureSize.thumb.longestSide) * min(1, aspect)
-        return part.width * width >= 160 ? .thumb : .preview
+    private func load() async {
+        if !isHere, library.library.shelf?.has(part.name) != true, let sketch = try? await library.faces.sketch(part) {
+            loaded = (part, sketch)
+        }
+        // Without it, the sketch stays, or an empty square.
+        guard let bitmap = try? await library.faces.bitmap(part), !Task.isCancelled else { return }
+        loaded = (part, bitmap)
     }
 }
 

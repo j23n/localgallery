@@ -138,6 +138,13 @@ extension SyncedLibrary {
         case .nameFaces(let faces, let choice):
             let person = try person(choice)
             try await run(person.steps + each(faces) { try PhotoPeople.name($0, person.id, same: person.same, in: $1) })
+        case .checkFaces(let who, let are, let areNot):
+            let person = try person(.known(who)), wrong = Set(areNot.map(\.face))
+            try await run(each(are + areNot) { marks, document in
+                if marks.ids.contains(where: wrong.contains) { try PhotoPeople.unname(marks, person.id, in: document) } else {
+                    try PhotoPeople.name(marks, person.id, same: person.same, in: document)
+                }
+            })
         case .removeFaces(let faces): try await run(each(faces) { try PhotoPeople.erase($0, in: $1) })
         case .setFindsFaces(let value):
             guard let main = Layout.main else { throw LibraryError.notFound }

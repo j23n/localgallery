@@ -232,6 +232,8 @@ private struct SlidePicture: View {
             PictureView(key: PictureKey(photo, size: .preview), contentMode: .fit, placeholder: .thumb)
         }
         .clipped()
+        // Fades as one picture, not each layer by itself.
+        .compositingGroup()
         .accessibilityElement()
         .accessibilityLabel(photo.caption.isEmpty ? photo.taken.map(Words.day) ?? photo.name : photo.caption)
         .accessibilityAddTraits(.isImage)

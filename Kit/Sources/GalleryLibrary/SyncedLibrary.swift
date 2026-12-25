@@ -30,7 +30,7 @@ public actor SyncedLibrary: Library {
     private var syncFailure: String?
     var transferFailures = TransferFailures()
     private var isSubscribed = false
-    let uploads = Repeating(), downloads = Repeating(), looking = Repeating(), sorting = Repeating(), grouping = Repeating()
+    let uploads = Repeating(), downloads = Repeating(), looking = Repeating(), sorting = Repeating(), grouping = Repeating(), arriving = Repeating()
     /// How many photos it has looked at since it began. Nil while it doesn't.
     var looked: (tags: Int, faces: Int)?
     /// Photos that a look failed on, until the app starts again.
@@ -252,7 +252,10 @@ public actor SyncedLibrary: Library {
     private func fetchPicture(_ reference: BlobReference, of photo: String) async throws {
         while true {
             let before = syncs
-            do { return try await fetch(reference, of: photo) } catch LibraryError.notReachable {
+            do {
+                if try await download(reference, of: photo) { publishSoon() }
+                return
+            } catch LibraryError.notReachable {
                 guard loop != nil, configuration.hasStore, await engine.phase != .off else { throw LibraryError.notReachable }
             }
             // Every sync looks for what's missing.
@@ -262,11 +265,26 @@ public actor SyncedLibrary: Library {
     }
 
     func fetch(_ reference: BlobReference, of photo: String) async throws {
+        if try await download(reference, of: photo) { await publish() }
+    }
+
+    /// Tells the screens which pictures have arrived, once for all of a page.
+    /// The next picture has to wait while the state is worked out, and in a
+    /// large library that takes longer than to fetch it.
+    private func publishSoon() {
+        arriving.start { [weak self] _ in
+            guard (try? await Task.sleep(for: .milliseconds(500))) != nil else { return }
+            await self?.publish()
+        }
+    }
+
+    /// Whether it wasn't on this device before.
+    private func download(_ reference: BlobReference, of photo: String) async throws -> Bool {
         readAt[reference] = configuration.now()
-        guard !engine.isOnDevice(reference) else { return }
+        guard !engine.isOnDevice(reference) else { return false }
         do { try await engine.download(reference) } catch is CancellationError { throw CancellationError() } catch { throw LibraryError.notReachable }
         lookForFiles(of: photo)
-        await publish()
+        return true
     }
 
     public func original(of photo: String) async throws -> URL {
@@ -353,6 +371,7 @@ public actor SyncedLibrary: Library {
         await looking.stop()
         await sorting.stop()
         await grouping.stop()
+        await arriving.stop()
         edited.finish()
         try? FileManager.default.removeItem(at: temporary)
     }

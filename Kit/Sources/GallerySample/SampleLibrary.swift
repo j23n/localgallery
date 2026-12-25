@@ -59,6 +59,11 @@ public actor SampleLibrary: Library {
         continuation.yield(state)
     }
 
+    func countDown() {
+        state.tagging.waiting = max(0, state.tagging.waiting - 20)
+        publish()
+    }
+
     private func stopWatching(_ id: UUID) { watchers[id] = nil }
 
     private func publish() {

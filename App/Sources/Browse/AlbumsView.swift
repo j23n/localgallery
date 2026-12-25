@@ -140,7 +140,7 @@ struct AlbumRow: View {
     }
 
     private var count: String {
-        let photos = Words.photos(library.photos(in: .album(album.id)).count)
+        let photos = Words.photos(library.index.photoCounts[album.id] ?? 0)
         guard album.kind == .folder else { return photos }
         let inside = library.state.albums(in: album.id).count
         return "\(inside == 1 ? "1 album" : "\(inside) albums"), \(photos)"
@@ -157,7 +157,7 @@ struct AlbumCard: View {
                 .aspectRatio(1, contentMode: .fit)
                 .clipShape(.rect(cornerRadius: 14))
             Text(album.name).font(.subheadline.weight(.semibold)).lineLimit(1)
-            Text(Words.photos(library.photos(in: .album(album.id)).count)).font(.caption).foregroundStyle(Design.ink2)
+            Text(Words.photos(library.index.photoCounts[album.id] ?? 0)).font(.caption).foregroundStyle(Design.ink2)
         }
         .contentShape(.rect)
         .contextMenu { AlbumActions(album: album) }

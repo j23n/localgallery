@@ -119,6 +119,10 @@ final class LibraryModel {
         let photosOfPerson: [EntityID: [Photo]]
         /// Browsable photos of all albums in each folder, newest first.
         let photosOfFolder: [EntityID: [Photo]]
+        /// How many photos each album or folder shows.
+        let photoCounts: [EntityID: Int]
+        /// The albums without the folders, the one with the newest photo first.
+        let albumsByNewest: [Album]
         /// Faces that the app gave each person's name, in the same order.
         let guessesOfPerson: [EntityID: [FaceRef]]
 
@@ -131,6 +135,8 @@ final class LibraryModel {
             grid = state.photos.browsable
             months = grid.byMonth()
             photosOfFolder = state.photosOfFolders(grid)
+            photoCounts = state.countsOfAlbums(photos).merging(photosOfFolder.mapValues(\.count)) { count, _ in count }
+            albumsByNewest = state.albumsByNewest(photos)
             var ofPerson: [EntityID: [Photo]] = [:]
             var guesses: [EntityID: [FaceRef]] = [:]
             for photo in grid {
@@ -198,7 +204,9 @@ final class LibraryModel {
 
     private func cover(of album: Album, depth: Int) -> Photo? {
         if let cover = album.cover, let photo = index.photos[cover], photo.trashed == nil { return photo }
-        if album.kind == .album, let first = photos(in: .album(album.id)).first { return first }
+        if album.kind == .album, let first = album.photos.first(where: { index.photos[$0]?.isBrowsable ?? false }) {
+            return index.photos[first]
+        }
         // Folders can contain each other after two devices moved them.
         guard depth < 8 else { return nil }
         for child in state.albums(in: album.id) {

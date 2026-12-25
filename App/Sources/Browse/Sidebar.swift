@@ -149,7 +149,7 @@ private struct SidebarAlbum: View {
             if !row.isEmpty { FolderArrow(id: album.id, open: $open) }
         }
         .padding(.leading, indent)
-        .badge(isFolder ? 0 : library.photos(in: .album(album.id)).count)
+        .badge(isFolder ? 0 : library.index.photoCounts[album.id] ?? 0)
         .padding(.vertical, Self.gap / 2)
         .contentShape(.rect)
         .onGeometryChange(for: CGFloat.self) {

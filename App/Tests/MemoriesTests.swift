@@ -52,12 +52,26 @@ import Testing
 @Test func aSlideshowStartsOver() {
     var slides = Slides(count: 3)
     slides.go(-1)
-    #expect(slides.index == 2 && slides.previous == 0 && slides.next == 0)
+    #expect(slides.index == 2 && slides.shown.map(\.index) == [0, 2] && slides.next == 0)
     slides.go(1)
-    #expect(slides.index == 0 && slides.previous == 2)
+    #expect(slides.index == 0 && slides.shown.map(\.index) == [2, 0])
     var empty = Slides(count: 0)
     empty.go(1)
-    #expect(empty.index == 0 && empty.progress(.now) == 0)
+    #expect(empty.index == 0 && empty.shown.isEmpty && empty.progress(.now) == 0)
+}
+
+@Test func aSlideStaysTheSameUnderTheNextOne() {
+    // With two photos, each one also comes back right away.
+    for count in 1...4 {
+        var slides = Slides(count: count)
+        for step in [1, 1, -1, 1, -1, -1] {
+            let before = slides.shown
+            slides.go(step)
+            #expect(slides.shown.count == 2 && slides.shown.first == before.last)
+            // The new one is on top, and it isn't a view that's still leaving.
+            #expect(slides.shown[1].id > slides.shown[0].id && !before.contains { $0.id == slides.shown[1].id })
+        }
+    }
 }
 
 @Test func aSwipeOnASlideshowIsNoTap() {

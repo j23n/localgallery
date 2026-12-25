@@ -7,9 +7,8 @@ struct PlacesView: View {
     @Environment(LibraryModel.self) private var library
     /// The countries that show all their towns.
     @State private var open: Set<PhotoCountry.ID> = []
-
-    /// How many towns a country shows at first.
-    private static let few = 12
+    /// How many tiles fit next to each other, or nil until the width is known.
+    @State private var columns: Int?
 
     var body: some View {
         let places = library.places
@@ -19,8 +18,9 @@ struct PlacesView: View {
                 ForEach(places.found.countries) { country in section(country) }
             }
             .buttonStyle(.plain)
-            .padding(.horizontal, 16)
+            .padding(.horizontal, TileSize.margin)
             .padding(.vertical, 12)
+            .countsTiles(.small, $columns)
         }
         .background(Design.background)
         .overlay {
@@ -52,8 +52,7 @@ struct PlacesView: View {
     }
 
     private func section(_ country: PhotoCountry) -> some View {
-        let isShort = country.towns.count > Self.few && !open.contains(country.id)
-        return VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 10) {
             NavigationLink(value: Route.grid(.place(country.id))) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(country.place.name).font(.title3.bold())
@@ -64,14 +63,20 @@ struct PlacesView: View {
                 .contentShape(.rect)
             }
             .accessibilityAddTraits(.isHeader)
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 104), spacing: 12)], spacing: 12) {
-                ForEach(isShort ? Array(country.towns.prefix(Self.few)) : country.towns) { town in
-                    NavigationLink(value: Route.grid(.place(town.id))) { PlaceCard(place: town) }
-                }
+            if let columns { towns(of: country, columns: columns) }
+        }
+    }
+
+    /// Two rows at most, until the person asks for all.
+    private func towns(of country: PhotoCountry, columns: Int) -> some View {
+        let all = country.towns
+        let shown = open.contains(country.id) ? all.count : TileSize.shown(all.count, of: all.count, room: 2 * columns)
+        return TileGrid(columns: columns) {
+            ForEach(all.prefix(shown)) { town in
+                NavigationLink(value: Route.grid(.place(town.id))) { PlaceCard(place: town) }
             }
-            if isShort {
-                Button("Show All \(country.towns.count.formatted()) Places") { open.insert(country.id) }
-                    .buttonStyle(SecondButtonStyle())
+            if shown < all.count {
+                Button { open.insert(country.id) } label: { ShowAllTile(what: "\(all.count.formatted()) Places") }
             }
         }
     }

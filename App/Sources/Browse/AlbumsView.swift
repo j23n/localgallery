@@ -1,7 +1,8 @@
 import GalleryModel
 import SwiftUI
 
-/// All albums and folders as a tree, for an iPhone, which has no sidebar.
+/// All albums and folders as a tree: a tab on iPhone, which has no sidebar, and
+/// the page behind the albums in Collections.
 struct AlbumsView: View {
     @Environment(LibraryModel.self) private var library
     @AppStorage(OpenFolders.key) private var open = OpenFolders()
@@ -9,27 +10,31 @@ struct AlbumsView: View {
     var body: some View {
         let tree = library.state.albumTree()
         let single = tree.filter { $0.album.kind == .album }
-        List {
-            // Every folder at the top is a card with what's in it.
-            ForEach(tree.filter { $0.album.kind == .folder }) { node in
-                Section { ForEach(rows(node, depth: 0)) { row($0) } }
-            }
-            if !single.isEmpty {
-                Section { ForEach(single) { row(AlbumTreeRow(node: $0, depth: 0)) } }
-            }
-        }
-        #if os(iOS)
-            .listSectionSpacing(12)
-        #endif
-        .scrollContentBackground(.hidden)
-        .background(Design.background)
-        .overlay {
-            if tree.isEmpty {
+        Group {
+            // On the Mac, rows that come into an empty list are only as high as
+            // one line.
+            if !tree.isEmpty {
+                List {
+                    // Every folder at the top is a card with what's in it.
+                    ForEach(tree.filter { $0.album.kind == .folder }) { node in
+                        Section { ForEach(rows(node, depth: 0)) { row($0) } }
+                    }
+                    if !single.isEmpty {
+                        Section { ForEach(single) { row(AlbumTreeRow(node: $0, depth: 0)) } }
+                    }
+                }
+                #if os(iOS)
+                    .listSectionSpacing(12)
+                #endif
+                .scrollContentBackground(.hidden)
+            } else if library.isLoaded {
                 ContentUnavailableView(
                     "No albums yet", systemImage: "rectangle.stack",
                     description: Text("An album holds photos, and a folder holds albums."))
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Design.background)
         .navigationTitle("Albums")
         .toolbar {
             ToolbarItem {

@@ -14,6 +14,8 @@ import Foundation
 /// - `-today 2027-10-10`: the memories of that day.
 /// - `-edit YES`: the photo's editor.
 /// - `-details YES`: the photo's details.
+/// - `-add tag`: the question for a new tag in the details, or `person` for
+///   someone who's on the photo.
 /// - `-faces YES`: the faces on the photo, to name them.
 /// - `-who YES`: the first faces without a name, to say who it is.
 /// - `-type lu`: a text in the field of such a question.
@@ -26,6 +28,7 @@ import Foundation
 ///   `PhotosImport.Step`.
 /// - `-newPhotos YES`: copies new photos from Apple Photos, and offers to
 ///   delete them there.
+/// - `-inFiles YES`: shows the photos in the Files app.
 @MainActor
 enum Launch {
     static var section: LibraryView.Section? {
@@ -64,6 +67,8 @@ enum Launch {
 
     static var edits: Bool { isOn("edit") }
     static var showsDetails: Bool { isOn("details") }
+    static var addsTag: Bool { text("add") == "tag" }
+    static var addsPerson: Bool { text("add") == "person" }
     static var marksFaces: Bool { isOn("faces") }
     static var asksWho: Bool { isOn("who") }
     static var typed: String { text("type") ?? "" }
@@ -78,6 +83,7 @@ enum Launch {
     }
     static var search: String { text("search") ?? "" }
     static var copiesNewPhotos: Bool { isOn("newPhotos") }
+    static var showsInFiles: Bool { isOn("inFiles") }
     static var showsEnd: Bool { isOn("end") }
 
     static var importStep: PhotosImport.Step? { text("import").flatMap { PhotosImport.Step(rawValue: $0) } }

@@ -115,7 +115,23 @@ Hidden and deleted photos, and photos of people you hid, are never among them. T
 
 The system keeps the finished pictures of the widgets itself, and the name of what each one shows. The app can't encrypt those. On an iPhone or iPad that's locked, the widgets hide their photos.
 
-With a team, the app and its widgets share the app group `group.com.j23n.localgallery.next` and a Keychain group. Xcode registers them the first time.
+With a team, the app, its widgets and its extension for the Files app share the app group `group.com.j23n.localgallery.next` and a Keychain group. Xcode registers them the first time.
+
+## Photos in the Files app
+
+On an iPhone or iPad, *Show photos in the Files app* in *Settings* is off at first. Turned on, LocalGallery is a place in the Files app, and in every app that lets you choose a file. A picker that shows Apple Photos can't show other galleries. A Mac doesn't have the switch.
+
+There are two folders: *Recents* with the 100 newest photos and videos, and *Favorites* with the 100 newest favorites. Each file is what other apps get when you share the photo: the original, or a JPEG with your edit. Nothing you do in the Files app changes the library.
+
+- **Left out:** hidden and deleted photos, photos of people you hid, files over 250 MB, and originals that are only in iCloud.
+- **Room:** the files are copies, because the Files app can't open the library. Together they take at most 1 GB, and less when under 6 GB are free.
+- **When:** LocalGallery updates them while it's open, for some seconds after you leave it, and when it works in the background.
+- **Encryption:** the copies that the app leaves are encrypted with a key of their own, like those for the widgets. The system knows the files' names and dates, and its search finds the names. Files that you open are copied by the system, and the app can't encrypt those.
+- **Turned off,** all of these copies are deleted, also the system's.
+
+If LocalGallery isn't in the list in the Files app, choose *Edit* in the menu of its *Browse* tab and turn it on there.
+
+The extension is `App/Files`, and `Kit/Sources/GalleryFiles` does its work. It gets some 20 MB of memory from the system, so it opens files in parts.
 
 ## Albums and folders
 
@@ -130,9 +146,9 @@ Which folders are open is up to each device. Another import from Apple Photos le
 
 ## People
 
-A photo's details list who is on it. Type a name there to add someone, whether or not their face shows. *Name Faces* in the photo's menu shows the marked faces: click one to name it, change the name or say who it isn't. To mark another, drag a box around it or click it. Then the person's picture in *People* shows that face.
+A photo's details show who is on it. Click *+* beside *People* to add someone, whether or not their face shows. Click a face there to see that person's photos, make this photo their picture, or take their name off. *Name Faces* in the photo's menu shows the marked faces: click one to name it, change the name or say who it isn't. To mark another, drag a box around it or click it. Then the person's picture in *People* shows that face.
 
-The app can find faces itself. It asks once, in *People*, and a switch in *Settings* changes the answer. Then it looks at each photo once, on the device that imports it or while the app is open, and puts faces that look alike together. *People* asks who they are. From then on it names that person on other photos too: such a name has a question mark in *Name Faces* and lighter text in the details. A person's page has a button to check them all. A no stays, and the app doesn't name that face the same way again.
+The app can find faces itself. It asks once, in *People*, and a switch in *Settings* changes the answer. Then it looks at each photo once, on the device that imports it or while the app is open, and puts faces that look alike together. *People* asks who they are. From then on it names that person on other photos too: such a name has a question mark in *Name Faces*. In the details, it's lighter and has a small sparkle, and a click on it lets you say yes or no. A person's page has a button to check them all. A no stays, and the app doesn't name that face the same way again.
 
 To fix wrong photos on a person's page, choose *Fix Wrong Photos* in its menu, pick them and choose *Not Lena*, or whoever it is. That takes the name off, or puts somebody else's in its place. *Choose Picture* in the same menu sets the photo that stands for the person. Both are also in the menu of each photo there: hold it, or right-click on the Mac.
 
@@ -150,7 +166,7 @@ The app changes nothing in your contacts. The library keeps only the name and th
 
 ## Tags
 
-The app finds tags such as *Animals › Dog* or *Places › Historic › Aqueduct*. Two models look at each photo on your device: [SigLIP 2](https://github.com/google-research/big_vision/blob/main/big_vision/configs/proj/image_text/README_siglip2.md), which is part of the app, and the image classifier that's part of the system. Nothing leaves the device for them. The device that imports a photo looks at it once, and the tags sync. Photos that nobody has looked at get their tags while the app is open. The settings show how many are left, for tags and for faces. In a photo's details, found tags are lighter than your own. Remove one, and it doesn't come back.
+The app finds tags such as *Animals › Dog* or *Places › Historic › Aqueduct*. Two models look at each photo on your device: [SigLIP 2](https://github.com/google-research/big_vision/blob/main/big_vision/configs/proj/image_text/README_siglip2.md), which is part of the app, and the image classifier that's part of the system. Nothing leaves the device for them. The device that imports a photo looks at it once, and the tags sync. Photos that nobody has looked at get their tags while the app is open. The settings show how many are left, for tags and for faces. In a photo's details, found tags are lighter than your own and have a small sparkle. Click one to keep it or remove it. A removed one doesn't come back.
 
 A photo gets a tag only when the app is fairly sure, so some photos get none. *Clouds*, *Blue Sky*, *Grass* and *Tree* show only on photos where it found nothing else.
 

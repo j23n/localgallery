@@ -11,6 +11,8 @@ enum Route: Hashable {
     case people
     case memory(Memory.ID)
     case memories
+    case similar
+    case similarGroup(SimilarGroup.ID)
     case grid(PhotoSource)
     case reviews
     case review(String)
@@ -23,7 +25,7 @@ enum Route: Hashable {
 struct LibraryView: View {
     enum Section: Hashable {
         case albums, collections, photos, search
-        case people, favorites, reviews, trash
+        case people, favorites, similar, reviews, trash
         case album(EntityID)
     }
 
@@ -125,6 +127,7 @@ struct LibraryView: View {
         case .search: Screens { SearchView() }
         case .people: Screens { PeopleView() }
         case .favorites: Screens { SourceView(source: .favorites) }
+        case .similar: Screens { SimilarView() }
         case .reviews: Screens { ReviewsView() }
         case .trash: Screens { SourceView(source: .trashed) }
         case .album(let id): Screens { AlbumView(id: id) }
@@ -173,6 +176,8 @@ struct Screens<Content: View>: View {
         case .people: PeopleView()
         case .memory(let id): MemoryView(id: id)
         case .memories: MemoriesView()
+        case .similar: SimilarView()
+        case .similarGroup(let id): SimilarChooser(group: id)
         case .grid(let source): SourceView(source: source)
         case .reviews: ReviewsView()
         case .review(let id): ReviewView(id: id)

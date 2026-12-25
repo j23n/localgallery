@@ -199,6 +199,8 @@ struct NamingSheet<More: View>: View {
         .frame(minWidth: 260, idealWidth: 280, minHeight: 260, idealHeight: 320)
         .foregroundStyle(Design.ink)
         .background(Design.background)
+        // Or a sheet is white in the corners beside the keyboard.
+        .presentationBackground(Design.background)
         .presentationDetents([.medium, .large])
     }
 }

@@ -12,7 +12,8 @@ struct VersionsPart: View {
         } content: {
             VStack(spacing: 2) {
                 ForEach(photo.edits.reversed()) { edit in
-                    row(edit.id, Words.steps(edit), Words.author(edit.author))
+                    row(edit.id, Words.steps(edit), Words.shortAuthor(edit.author))
+                        .help(Words.author(edit.author))
                 }
                 row(nil, "Original", "Never changes")
             }

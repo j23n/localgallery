@@ -8,6 +8,8 @@ struct PeoplePart: View {
     let markFaces: () -> Void
     let open: (Route) -> Void
     @State private var isAdding = Launch.addsPerson
+    /// What a name may be wider than its face.
+    private static let room: CGFloat = 14
 
     var body: some View {
         DetailsPart(title: "People") {
@@ -16,6 +18,8 @@ struct PeoplePart: View {
         } content: {
             if !people.isEmpty {
                 Flow(spacing: 8) { ForEach(people, content: face) }
+                    // Brings the first face in line with the heading.
+                    .padding(.leading, -Self.room / 2)
             }
             let unnamed = photo.unnamedFaces
             if photo.canMarkFaces, unnamed > 0 {
@@ -67,7 +71,7 @@ struct PeoplePart: View {
                     .foregroundStyle(guesses.isEmpty ? Design.ink : Design.ink2)
                     .lineLimit(1)
             }
-            .frame(width: DetailsStyle.face + 14)
+            .frame(width: DetailsStyle.face + Self.room)
             .contentShape(.rect)
         }
         .menuStyle(.button)

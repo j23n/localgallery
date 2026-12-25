@@ -72,12 +72,20 @@ enum Words {
     }
 
     static func when(_ date: Date) -> String {
-        Date.now.timeIntervalSince(date) < 6 * 86_400
+        isRecent(date)
             ? date.formatted(.dateTime.weekday(.wide).hour().minute())
             : date.formatted(.dateTime.month().day().year().hour().minute())
     }
 
     static func author(_ author: Author) -> String { "\(author.device), \(when(author.date))" }
+
+    /// Without the time once it's some days ago, for a narrow column.
+    static func shortAuthor(_ author: Author) -> String {
+        isRecent(author.date)
+            ? self.author(author) : "\(author.device), \(author.date.formatted(.dateTime.month().day().year()))"
+    }
+
+    private static func isRecent(_ date: Date) -> Bool { Date.now.timeIntervalSince(date) < 6 * 86_400 }
 
     /// The nearest town, or the coordinates where there's none.
     static func place(_ place: Place) -> String { PlaceNames.shared.name(of: place) ?? coordinates(place) }

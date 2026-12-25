@@ -41,6 +41,7 @@ struct PhotoInspector: View {
         }
         .foregroundStyle(Design.ink)
         .background(Design.background)
+        .presentationBackground(Design.background)
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
     }

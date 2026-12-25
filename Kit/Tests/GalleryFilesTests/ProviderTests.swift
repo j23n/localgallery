@@ -24,8 +24,8 @@
         func write(_ count: Int, from first: Int = 0) async throws {
             let photos = (first..<first + count).map { number in
                 Photo(
-                    id: "photo:\(number)", name: "\(number).jpg", width: 1, height: 1, added: .now,
-                    isFavorite: number == 0)
+                    id: "photo:\(number)", name: "\(number).jpg", width: 1, height: 1,
+                    added: Date(timeIntervalSince1970: Double(number)), isFavorite: number == 0)
             }
             try await store.write(FilesPlan(LibraryState(photos: photos))) { photo in
                 let file = self.root.appending(path: photo.name)
@@ -83,7 +83,8 @@
     @Test func theFilesAppLearnsWhatChanged() async throws {
         let place = try Place()
         try await place.write(2)
-        let enumerator = try place.provider.enumerator(for: .workingSet, request: NSFileProviderRequest())
+        let enumerator = try #require(
+            place.provider.enumerator(for: .workingSet, request: NSFileProviderRequest()) as? FilesEnumerator)
         var anchor: NSFileProviderSyncAnchor?
         enumerator.currentSyncAnchor { anchor = $0 }
         try await place.write(2, from: 1)

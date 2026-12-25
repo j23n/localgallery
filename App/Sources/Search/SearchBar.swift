@@ -98,7 +98,7 @@ struct SearchBar: View {
         switch filter {
         case .people:
             Self.names(search.people.map { library.index.people[$0]?.name ?? "Someone" }, "people")
-        case .tags: Self.names(search.tags.map(Words.lastTag), "tags")
+        case .tags: Self.names(search.tags.map(TagList.name(of:)), "tags")
         case .dates: search.dates.map(Words.dates)
         }
     }
@@ -150,7 +150,7 @@ private struct TagsFilter: View {
                 } label: {
                     // As a tree, or with its whole path among those that fit a text.
                     if text.isEmpty {
-                        Text(Words.lastTag(tag.tag))
+                        Text(TagList.name(of: tag.tag))
                             .padding(.leading, CGFloat(tag.tag.count { $0 == "/" }) * 16)
                     } else {
                         Text(Words.tag(tag.tag))

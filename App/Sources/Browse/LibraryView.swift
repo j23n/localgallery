@@ -226,6 +226,7 @@ struct ImportBanner: View {
 
     var body: some View {
         if let progress = library.importing { banner(progress.done, progress.total) }
+        if let progress = app.newPhotos?.progress { banner(progress.done, progress.total) }
         if let photos = app.photosImport, photos.isCopying, let progress = photos.progress {
             banner(progress.done, progress.total)
         }

@@ -145,9 +145,9 @@ private struct SearchStart: View {
                 }
                 if !tags.isEmpty {
                     section("Tags") {
-                        ChipRows {
+                        Flow(spacing: 8) {
                             ForEach(tags) { tag in
-                                Button(Words.lastTag(tag.tag)) { search.toggle(tag: tag.tag) }
+                                Button(TagList.name(of: tag.tag)) { search.toggle(tag: tag.tag) }
                                     .help(Words.tag(tag.tag))
                             }
                         }
@@ -157,7 +157,7 @@ private struct SearchStart: View {
                 }
                 if !library.index.grid.isEmpty {
                     section("Dates") {
-                        ChipRows {
+                        Flow(spacing: 8) {
                             Button("Last 30 Days") { search.dates = .last(days: 30, today: PhotoDay(.now)) }
                             ForEach(library.index.years.prefix(12), id: \.self) { year in
                                 Button(String(year)) { search.dates = .year(year) }
@@ -219,42 +219,6 @@ struct ChipStyle: ButtonStyle {
     #else
         private static let height: CGFloat = 36
     #endif
-}
-
-/// Puts views next to each other, and goes on in a new row where one doesn't fit.
-struct ChipRows: Layout {
-    var spacing: CGFloat = 8
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let places = places(subviews, width: proposal.width ?? .infinity)
-        return CGSize(width: places.map(\.maxX).max() ?? 0, height: places.map(\.maxY).max() ?? 0)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        for (view, place) in zip(subviews, places(subviews, width: bounds.width)) {
-            view.place(
-                at: CGPoint(x: bounds.minX + place.minX, y: bounds.minY + place.minY),
-                proposal: ProposedViewSize(place.size))
-        }
-    }
-
-    private func places(_ subviews: Subviews, width: CGFloat) -> [CGRect] {
-        var x: CGFloat = 0
-        var y: CGFloat = 0
-        var height: CGFloat = 0
-        return subviews.map { view in
-            var size = view.sizeThatFits(.unspecified)
-            size.width = min(size.width, width)
-            if x > 0, x + size.width > width {
-                x = 0
-                y += height + spacing
-                height = 0
-            }
-            defer { x += size.width + spacing }
-            height = max(height, size.height)
-            return CGRect(origin: CGPoint(x: x, y: y), size: size)
-        }
-    }
 }
 
 extension FocusedValues {

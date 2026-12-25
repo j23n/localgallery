@@ -98,7 +98,20 @@ extension SyncedLibrary {
     func checkRoom(for bytes: Int64) throws {
         guard let free = configuration.freeSpace(configuration.folder), free < bytes * 2 + reserve else { return }
         let text = ByteCountFormatter.string(fromByteCount: free, countStyle: .file)
-        throw LibraryError.failed("This Mac is almost full, with \(text) left. Make some room, then resume the import. What’s copied so far is safe.")
+        throw LibraryError.failed("This \(device) is almost full, with \(text) left. \(goOn(when: "has more room")) What’s copied so far is safe.")
+    }
+
+    private nonisolated var device: String {
+        switch configuration.deviceKind {
+        case .mac: "Mac"
+        case .phone: "iPhone"
+        case .pad: "iPad"
+        }
+    }
+
+    /// A Mac's import has a button for that. The others copy by themselves.
+    nonisolated func goOn(when reason: String) -> String {
+        configuration.deviceKind == .mac ? "Resume the import when this Mac \(reason)." : "LocalGallery goes on when this \(device) \(reason)."
     }
 }
 

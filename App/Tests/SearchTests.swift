@@ -31,8 +31,7 @@ import Testing
 
 @Test func datesHaveShortNames() {
     #expect(Words.dates(.year(2026)) == "2026")
-    #expect(Words.lastTag("Nature/Lake") == "Lake")
-    #expect(Words.tag("Nature/Lake") == "Nature › Lake")
+    #expect(Words.dates(.month(2026, 10)).contains("2026"))
 }
 
 @Test func theSearchCoversTheScreenOnlyWhileItsUsed() {

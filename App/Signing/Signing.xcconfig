@@ -28,9 +28,9 @@ APP_ENTITLEMENTS_signed[sdk=iphone*] = App/Signing/iPhone.entitlements
 APP_ENTITLEMENTS_unsigned =
 APP_ENTITLEMENTS = $(APP_ENTITLEMENTS_$(SIGNING))
 
-// What the app shares with its widgets. The app's own Keychain group comes
-// first in its entitlements, so its other keys stay where the widgets can't
-// read them.
+// What the app shares with its widgets and with the Files app. The app's own
+// Keychain group comes first in its entitlements, so its other keys stay where
+// the extensions can't read them.
 APP_GROUP_signed = group.com.j23n.localgallery.next
 APP_GROUP_unsigned =
 APP_GROUP = $(APP_GROUP_$(SIGNING))
@@ -46,3 +46,8 @@ WIDGETS_ENTITLEMENTS_signed[sdk=iphone*] = App/Signing/iPhoneWidgets.entitlement
 WIDGETS_ENTITLEMENTS_unsigned[sdk=macosx*] = App/Signing/TestWidgets.entitlements
 WIDGETS_ENTITLEMENTS_unsigned[sdk=iphone*] =
 WIDGETS_ENTITLEMENTS = $(WIDGETS_ENTITLEMENTS_$(SIGNING))
+
+// The extension for the Files app is only on iPhone and iPad.
+FILES_ENTITLEMENTS_signed = App/Signing/iPhoneFiles.entitlements
+FILES_ENTITLEMENTS_unsigned =
+FILES_ENTITLEMENTS = $(FILES_ENTITLEMENTS_$(SIGNING))

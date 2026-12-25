@@ -29,6 +29,7 @@ struct CollectionsView: View {
                     }
                 }
                 if library.asksAboutFaces { FindPeopleCard().padding(.horizontal, 16) }
+                if let newPhotos = app.newPhotos { NewPhotosCards(model: newPhotos) }
                 if !library.visiblePeople.isEmpty || !library.state.faceGroups.isEmpty {
                     row("People", link: .people) {
                         ForEach(library.state.faceGroups.prefix(3)) { group in

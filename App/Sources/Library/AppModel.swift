@@ -28,6 +28,8 @@ final class AppModel {
     var opensPhotosImport = Launch.importStep != nil
     /// The import into the open library, once its window was open.
     private(set) var photosImport: PhotosImport?
+    /// Copies new photos from Apple Photos, on iPhone and iPad.
+    private(set) var newPhotos: NewPhotos?
     /// A photo is on a black screen, where the iPhone's clock would be black too.
     var isOnBlack = false
     /// Where a click on a widget leads, until the library shows it.
@@ -35,6 +37,8 @@ final class AppModel {
     @ObservationIgnored private let source: LibrarySource
     @ObservationIgnored private var opened: LibrarySource.Opened?
     @ObservationIgnored private var widgets: WidgetPublisher?
+    /// Where this device keeps what the person answered.
+    @ObservationIgnored private var answers = UserDefaults.standard
     @ObservationIgnored private var following: Task<Void, Never>?
     private var hasStarted = false
     #if os(macOS)
@@ -72,7 +76,8 @@ final class AppModel {
         do {
             let opened = try await source.open()
             self.opened = opened
-            let model = SyncModel(app: Libraries.info, service: opened.sync, defaults: Libraries.answers(for: source))
+            answers = Libraries.answers(for: source)
+            let model = SyncModel(app: Libraries.info, service: opened.sync, defaults: answers)
             syncing = model
             canSync = await opened.sync.hasStore
             following?.cancel()
@@ -110,25 +115,35 @@ final class AppModel {
         guard self.isActive != isActive else { return }
         self.isActive = isActive
         syncing?.setActive(isActive)
-        if isActive { widgets?.refresh() }
+        guard isActive else { return }
+        widgets?.refresh()
+        copyNewPhotos()
     }
 
     /// Syncs when iCloud says that there's something new, or while the app is
     /// away. Returns once the files are there too, and whether all went well.
     /// The sync screens say what didn't.
+    /// - Parameter copies: whether new photos from Apple Photos come first.
     @discardableResult
-    func sync() async -> Bool {
+    func sync(copies: Bool = true) async -> Bool {
         await start()
         widgets?.refresh()
+        if copies { await newPhotos?.copy() }
         var isDone = true
         if let syncing, let opened {
             // One that runs already may be past what this one is about.
             while syncing.isSyncing, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(200)) }
             await syncing.sync()
             do { try await opened.library.transfer() } catch { isDone = false }
+            if isDone { await newPhotos?.findDeletable() }
         }
         await widgets?.finish()
         return isDone
+    }
+
+    private func copyNewPhotos() {
+        guard let newPhotos else { return }
+        Task { await newPhotos.copy() }
     }
 
     private func show(_ library: any Library) {
@@ -140,5 +155,16 @@ final class AppModel {
         widgets?.stop()
         widgets = Libraries.widgets(for: source).map { WidgetPublisher(library, in: $0) }
         photosImport = Libraries.outside(for: library).map { PhotosImport(from: $0, into: library) }
+        newPhotos = Libraries.newPhotos(for: library).map {
+            NewPhotos(from: $0, into: library, defaults: answers) { [weak self] in self?.canAdd == true }
+        }
+        if Launch.copiesNewPhotos, let newPhotos {
+            Task {
+                await newPhotos.turnOn()
+                await newPhotos.setOffersToDelete(true)
+            }
+        } else if isActive {
+            copyNewPhotos()
+        }
     }
 }

@@ -74,6 +74,17 @@ enum Libraries {
         return nil
     }
 
+    /// Where new photos are copied from. A Mac takes no photos, and has the
+    /// import instead.
+    static func newPhotos(for library: any Library) -> (any WatchedOutsideLibrary)? {
+        #if os(iOS)
+            if library is SampleLibrary { return SampleNewPhotos() }
+            return ApplePhotos()
+        #else
+            return nil
+        #endif
+    }
+
     /// Where names are suggested from. The samples have made-up contacts.
     static func addressBook(for source: LibrarySource) -> any AddressBook {
         if case .sample = source { SampleAddressBook() } else { SystemAddressBook() }

@@ -7,8 +7,7 @@ import Foundation
 /// The outlines of all countries, for a small map that needs no map service.
 /// They come with the app, so nobody learns which part it shows.
 public final class WorldOutline: Sendable {
-    public static let shared = WorldOutline(
-        Bundle.module.url(forResource: "world", withExtension: "bin", subdirectory: "World"))
+    public static let shared = WorldOutline(Bundle.module.url(forResource: "world", withExtension: "bin"))
 
     /// Around one island, or one part of a country.
     private struct Outline {

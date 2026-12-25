@@ -36,7 +36,7 @@ let package = Package(
         // protocols. Foundation only, so it builds everywhere.
         .target(name: "GalleryModel"),
         // Names for places, from a list of towns.
-        .target(name: "GalleryPlaces", dependencies: ["GalleryModel"], resources: [.copy("Towns"), .copy("World")]),
+        .target(name: "GalleryPlaces", dependencies: ["GalleryModel"], exclude: ["World/README.md"], resources: [.copy("Towns"), .copy("World/world.bin")]),
         .testTarget(name: "GalleryPlacesTests", dependencies: ["GalleryModel", "GalleryPlaces"]),
         // Trips, busy days, albums and past years, picked for each day.
         .target(name: "GalleryMemories", dependencies: ["GalleryModel", "GalleryPlaces"]),

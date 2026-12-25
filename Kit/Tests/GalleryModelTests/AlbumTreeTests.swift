@@ -33,6 +33,21 @@ private func library() -> LibraryState {
     #expect(state.photosOfFolders(photos)["2025"]?.map(\.id) == ["1", "2", "3"])
 }
 
+@Test func albumsAreSortedByTheirNewestPhoto() {
+    var state = library()
+    let photos = (1...5).map { day in
+        Photo(
+            id: "\(day)", name: "\(day)", width: 4, height: 3, added: Date(timeIntervalSince1970: Double(day) * 86_400),
+            isHidden: day == 5)
+    }
+    for (album, ids) in ["rome": ["1", "4", "gone"], "oslo": ["5", "2"], "cats": ["3"]] {
+        state.albums[state.albums.firstIndex { $0.id == album }!].photos = ids
+    }
+    let known = Dictionary(uniqueKeysWithValues: photos.map { ($0.id, $0) })
+    #expect(state.albumsByNewest(known).map(\.id) == ["oslo", "rome", "cats"])
+    #expect(state.countsOfAlbums(known) == ["oslo": 1, "rome": 2, "cats": 1])
+}
+
 @Test func aFoldersRowHasThreeParts() {
     #expect([2, 12, 22].map { RowPart(y: $0, height: 24, isFolder: true) } == [.top, .middle, .bottom])
     #expect([2, 11, 12, 22].map { RowPart(y: $0, height: 24, isFolder: false) } == [.top, .top, .bottom, .bottom])

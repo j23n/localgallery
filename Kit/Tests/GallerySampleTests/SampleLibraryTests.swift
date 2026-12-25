@@ -163,7 +163,7 @@ private func state(of library: SampleLibrary) async throws -> LibraryState {
 }
 
 @Test func similarPhotosAreSettled() async throws {
-    let library = SampleLibrary(filled: true, findsSimilar: true, render: render)
+    let library = SampleLibrary(filled: true, similar: 4, render: render)
     let groups = try await state(of: library).similar
     #expect(groups.map(\.photos.count) == [6, 24, 9, 12])
     let photos = groups[0].photos
@@ -172,4 +172,12 @@ private func state(of library: SampleLibrary) async throws -> LibraryState {
     let after = try await state(of: library)
     #expect(after.similar == Array(groups[1...]))
     #expect(after.photos.count { $0.trashed != nil } == 5)
+}
+
+@Test func aSampleCanHaveManyGroups() async throws {
+    let library = SampleLibrary(filled: true, similar: 500, render: render)
+    let state = try await state(of: library)
+    #expect(state.similar.count == 500)
+    #expect(Set(state.similar.map(\.id)).count == 500)
+    #expect(Set(state.photos.map(\.id)).count == state.photos.count)
 }

@@ -336,6 +336,10 @@ public actor SampleLibrary: Library {
             let person = try person(choice)
             for face in faces { try edit([face.photo]) { Self.name(face.face, person, on: &$0) } }
             settle(faces)
+        case .checkFaces(let who, let are, let areNot):
+            let person = try person(.known(who))
+            for face in areNot { try edit([face.photo]) { Self.name(face.face, nil, on: &$0) } }
+            for face in are { try edit([face.photo]) { Self.name(face.face, person, on: &$0) } }
         case .removeFaces(let faces):
             for face in faces { try edit([face.photo]) { $0.faces.removeAll { $0.id == face.face } } }
             settle(faces)

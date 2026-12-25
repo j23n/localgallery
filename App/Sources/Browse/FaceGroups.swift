@@ -107,41 +107,161 @@ struct FacesSheet: View {
     @Environment(\.dismiss) private var dismiss
     let question: FaceQuestion
     @State private var without: Set<FaceRef> = []
+    /// The face whose whole photo shows.
+    @State private var shown: FaceRef?
+    @State private var isNaming = !Launch.typed.isEmpty
 
     var body: some View {
         NavigationStack {
-            ScrollViewReader { scroll in
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 16) {
-                        Text(
-                            "If \(isOne ? "it’s" : "one of them is") somebody else, \(Self.verb) it to take it out."
-                        )
-                        .foregroundStyle(Design.ink2)
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 72), spacing: 8)], spacing: 8) {
-                            ForEach(question.faces, id: \.self) { face in button(face) }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    Text(
+                        "If \(isOne ? "it’s" : "one of them is") somebody else, \(Self.verb) it to take it out. \(Self.showing)"
+                    )
+                    .foregroundStyle(Design.ink2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 72), spacing: 8)], spacing: 8) {
+                        ForEach(question.faces, id: \.self) { face in
+                            FaceTile(face: face, isIn: !without.contains(face)) {
+                                toggle(face)
+                            } show: {
+                                shown = face
+                            }
                         }
-                        answers(scroll)
                     }
-                    .padding(16)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .padding(16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            // In reach however many faces there are.
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                VStack(spacing: 0) {
+                    Divider()
+                    VStack(alignment: .leading, spacing: 12) { answers }
+                        .padding(16)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .background(Design.background)
+            }
+            .overlay {
+                if let shown {
+                    FacePhotoScreen(faces: question.faces, face: shown, isIn: !without.contains(shown)) {
+                        self.shown = $0
+                    } toggle: {
+                        toggle(shown)
+                    }
                 }
             }
             .background(Design.background)
             .navigationTitle(title)
             .inlineTitle()
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    // Escape closes the photo first.
+                    Button("Cancel") { dismiss() }.disabled(shown != nil)
+                }
+            }
         }
         .foregroundStyle(Design.ink)
+        .task { await library.faces.prepare(parts) }
         #if os(macOS)
-            .frame(width: 520, height: 560)
+            .frame(width: 620, height: 640)
         #endif
     }
 
-    private func button(_ face: FaceRef) -> some View {
-        let isIn = !without.contains(face)
-        return Button {
-            if isIn { without.insert(face) } else { without.remove(face) }
-        } label: {
+    @ViewBuilder private var answers: some View {
+        switch question.kind {
+        case .who(let likely):
+            let person = likely.flatMap { library.index.people[$0] }
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) { quickAnswers(person) }
+                VStack(alignment: .leading, spacing: 10) { quickAnswers(person) }
+            }
+            .disabled(picked.isEmpty)
+            PersonField(
+                prompt: person == nil ? "Name" : "Another name", isOpen: isNaming || question.faces.count <= 12,
+                takesKeyboard: false, starts: { isNaming = true }, pick: name
+            )
+            .textFieldStyle(.roundedBorder)
+            .disabled(picked.isEmpty)
+        case .check(let person):
+            Button(answer(title(of: person))) { confirm(person) }.buttonStyle(MainButtonStyle())
+        }
+    }
+
+    @ViewBuilder private func quickAnswers(_ person: Person?) -> some View {
+        if let person {
+            Button("Yes, It’s \(person.name)") { name(.known(person.id)) }.buttonStyle(MainButtonStyle())
+        }
+        Button("I Don’t Know Them") {
+            library.send(.removeFaces(picked))
+            dismiss()
+        }
+        .buttonStyle(SecondButtonStyle())
+    }
+
+    private func answer(_ name: String) -> String {
+        if picked.isEmpty { return isOne ? "No, It Isn’t \(name)" : "None of Them Is \(name)" }
+        if !without.isEmpty { return "The Rest Is \(name)" }
+        return isOne ? "Yes, It’s \(name)" : "They’re All \(name)"
+    }
+
+    private var isOne: Bool { question.faces.count == 1 }
+
+    private var picked: [FaceRef] { question.faces.filter { !without.contains($0) } }
+
+    private var parts: [FacePart] {
+        question.faces.compactMap { face in
+            library.index.photos[face.photo].flatMap { photo in
+                photo.faces.first { $0.id == face.face }.flatMap { FacePart(ready: photo, $0) }
+            }
+        }
+    }
+
+    private var title: String {
+        switch question.kind {
+        case .who(let likely): likely.map { "Is it \(title(of: $0))?" } ?? "Who is this?"
+        case .check(let person): "Is it \(isOne ? "" : "always ")\(title(of: person))?"
+        }
+    }
+
+    private func title(of person: EntityID) -> String { library.index.people[person]?.name ?? "this person" }
+
+    private func toggle(_ face: FaceRef) {
+        if without.contains(face) { without.remove(face) } else { without.insert(face) }
+    }
+
+    private func name(_ choice: PersonChoice) {
+        library.send(.nameFaces(picked, choice))
+        dismiss()
+    }
+
+    /// Says yes to the faces that stayed, and no to the others.
+    private func confirm(_ person: EntityID) {
+        library.send(.checkFaces(person, are: picked, areNot: Array(without)))
+        dismiss()
+    }
+
+    #if os(macOS)
+        private static let verb = "click"
+        private static let showing = "The button in its corner shows the whole photo."
+    #else
+        private static let verb = "tap"
+        private static let showing = "Hold it to see the whole photo."
+    #endif
+}
+
+/// One of the faces to name. A click takes it out or puts it back.
+private struct FaceTile: View {
+    @Environment(LibraryModel.self) private var library
+    let face: FaceRef
+    let isIn: Bool
+    let toggle: () -> Void
+    let show: () -> Void
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: toggle) {
             FacePicture(face: face)
                 .opacity(isIn ? 1 : 0.3)
                 .overlay(alignment: .bottomTrailing) {
@@ -158,77 +278,104 @@ struct FacesSheet: View {
         .buttonStyle(.plain)
         .accessibilityLabel("Face")
         .accessibilityAddTraits(isIn ? .isSelected : [])
+        .accessibilityAction(named: "Show Photo", show)
+        .overlay(alignment: .topTrailing) {
+            if isHovered {
+                Button("Show Photo", systemImage: "arrow.up.left.and.arrow.down.right", action: show)
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.plain)
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 24, height: 24)
+                    .background(.black.opacity(0.55), in: .circle)
+                    .contentShape(.circle)
+                    .padding(3)
+                    .help("Show the whole photo")
+                    .accessibilityHidden(true)
+            }
+        }
+        .onHover { isHovered = $0 }
+        .contextMenu {
+            Button("Show Photo", systemImage: "photo", action: show)
+            Button(isIn ? "Take Out" : "Put Back", systemImage: isIn ? "minus.circle" : "plus.circle", action: toggle)
+        } preview: {
+            // It's in a window of its own, without the sheet's environment.
+            let aspect = library.index.photos[face.photo]?.frame?.aspect ?? 1
+            let width = min(340, 460 * aspect)
+            FacePhoto(face: face).frame(width: width, height: width / aspect).environment(library)
+        }
+    }
+}
+
+/// The whole photo that a face is on, with a box around the face.
+private struct FacePhoto: View {
+    @Environment(LibraryModel.self) private var library
+    let face: FaceRef
+
+    var body: some View {
+        if let photo = library.index.photos[face.photo] {
+            let area = photo.faces.first { $0.id == face.face }.flatMap { photo.frame?.shown($0.area) }
+            Color.clear
+                .aspectRatio(photo.frame?.aspect ?? 1, contentMode: .fit)
+                .overlay {
+                    PictureView(key: PictureKey(photo, size: .preview), contentMode: .fit, placeholder: .thumb)
+                }
+                .overlay {
+                    if let area {
+                        GeometryReader { space in
+                            RoundedRectangle(cornerRadius: 6)
+                                .strokeBorder(.white, lineWidth: 2)
+                                .shadow(color: .black.opacity(0.6), radius: 2)
+                                .frame(width: area.width * space.size.width, height: area.height * space.size.height)
+                                .position(x: area.midX * space.size.width, y: area.midY * space.size.height)
+                        }
+                    }
+                }
+                .accessibilityElement()
+                .accessibilityLabel(photo.taken.map { "Photo, \(Words.day($0))" } ?? "Photo")
+        }
+    }
+}
+
+/// Over the faces to name: one's photo, with the way to those next to it.
+private struct FacePhotoScreen: View {
+    @Environment(LibraryModel.self) private var library
+    let faces: [FaceRef]
+    let face: FaceRef
+    let isIn: Bool
+    /// Shows another one, or none.
+    let show: (FaceRef?) -> Void
+    let toggle: () -> Void
+
+    var body: some View {
+        VStack(spacing: 12) {
+            FacePhoto(face: face).frame(maxWidth: .infinity, maxHeight: .infinity)
+            if let taken = library.index.photos[face.photo]?.taken {
+                Text(Words.day(taken)).font(.callout).foregroundStyle(Design.ink2)
+            }
+            HStack(spacing: 10) {
+                step("Previous", "chevron.left", by: -1).keyboardShortcut(.leftArrow, modifiers: [])
+                step("Next", "chevron.right", by: 1).keyboardShortcut(.rightArrow, modifiers: [])
+                Spacer(minLength: 0)
+                Button(isIn ? "Take Out" : "Put Back", action: toggle).buttonStyle(SecondButtonStyle())
+                Button("Done") { show(nil) }.buttonStyle(MainButtonStyle()).keyboardShortcut(.cancelAction)
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Design.background)
     }
 
-    @ViewBuilder private func answers(_ scroll: ScrollViewProxy) -> some View {
-        switch question.kind {
-        case .who(let likely):
-            if let person = likely.flatMap({ library.index.people[$0] }) {
-                Button("Yes, It’s \(person.name)") { name(.known(person.id)) }
-                    .buttonStyle(MainButtonStyle())
-                    .disabled(picked.isEmpty)
-            }
-            VStack(alignment: .leading, spacing: 12) {
-                PersonField(
-                    prompt: "Name", isOpen: true, takesKeyboard: false, starts: { scroll.show(Self.field) }, pick: name
-                )
-                .textFieldStyle(.roundedBorder)
-            }
-            .id(Self.field)
-            .disabled(picked.isEmpty)
-            Button("I Don’t Know Them") {
-                library.send(.removeFaces(picked))
-                dismiss()
-            }
+    private func step(_ title: String, _ symbol: String, by count: Int) -> some View {
+        let next = faces.firstIndex(of: face).map { $0 + count }.flatMap {
+            faces.indices.contains($0) ? faces[$0] : nil
+        }
+        return Button(title, systemImage: symbol) { show(next) }
+            .labelStyle(.iconOnly)
             .buttonStyle(SecondButtonStyle())
-            .disabled(picked.isEmpty)
-        case .check(let person):
-            Button(answer(title(of: person))) { confirm(person) }.buttonStyle(MainButtonStyle())
-        }
+            .opacity(next == nil ? 0.4 : 1)
+            .disabled(next == nil)
     }
-
-    private func answer(_ name: String) -> String {
-        if picked.isEmpty { return isOne ? "No, It Isn’t \(name)" : "None of Them Is \(name)" }
-        if !without.isEmpty { return "The Rest Is \(name)" }
-        return isOne ? "Yes, It’s \(name)" : "They’re All \(name)"
-    }
-
-    private static let field = "name"
-
-    private var isOne: Bool { question.faces.count == 1 }
-
-    private var picked: [FaceRef] { question.faces.filter { !without.contains($0) } }
-
-    private var title: String {
-        switch question.kind {
-        case .who(let likely): likely.map { "Is it \(title(of: $0))?" } ?? "Who is this?"
-        case .check(let person): "Is it \(isOne ? "" : "always ")\(title(of: person))?"
-        }
-    }
-
-    private func title(of person: EntityID) -> String { library.index.people[person]?.name ?? "this person" }
-
-    private func name(_ choice: PersonChoice) {
-        library.send(.nameFaces(picked, choice))
-        dismiss()
-    }
-
-    /// Says yes to the faces that stayed, and no to the others.
-    private func confirm(_ person: EntityID) {
-        let picked = picked
-        let without = without
-        Task {
-            for face in without { await library.perform(.unnameFace(face.photo, face: face.face)) }
-            if !picked.isEmpty { await library.perform(.nameFaces(picked, .known(person))) }
-        }
-        dismiss()
-    }
-
-    #if os(macOS)
-        private static let verb = "click"
-    #else
-        private static let verb = "tap"
-    #endif
 }
 
 /// Over a person's photos: the faces that the app thinks are theirs.

@@ -20,6 +20,7 @@ public actor SyncedLibrary: Library {
     public nonisolated let edits: AsyncStream<Void>
     private nonisolated let edited: AsyncStream<Void>.Continuation
     private nonisolated let temporary: URL
+    public nonisolated let shelf: (any PictureShelf)?
 
     private var loop: Task<Void, Never>?
     private var sleeper: Task<Void, any Error>?
@@ -59,6 +60,7 @@ public actor SyncedLibrary: Library {
         self.engine = engine
         self.configuration = configuration
         notes = DeviceNotes(of: configuration.folder)
+        shelf = try? SealedShelf(of: configuration.folder, secrets: configuration.secrets)
         (edits, edited) = AsyncStream.makeStream(bufferingPolicy: .bufferingNewest(1))
         temporary = FileManager.default.temporaryDirectory.appendingPathComponent("LocalGallery-" + UUID().uuidString)
         status.lastSync = await engine.lastSynced

@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import GalleryModel
 import GalleryPlaces
@@ -40,4 +41,40 @@ import Testing
     try await wait { library.places.version > version }
     #expect(library.places.found[town.id]?.photos.contains("photo:lake") == false)
     #expect(library.photos(in: .spot(spots[0])).count == library.places.count)
+}
+
+@Test func aPinShowsItsPhotoAndHowManyThereAre() throws {
+    let side = Int(PinPicture.side) * 2
+    let one = try #require(PinPicture.draw(nil, count: 1, scale: 2)).image
+    let many = try #require(PinPicture.draw(nil, count: 1234, scale: 2)).image
+    #expect(one.width == side && one.height == side)
+    // The number is at the upper right corner, and nothing is at the edge.
+    let corner = (x: 146, y: 14)
+    #expect(try color(of: one, at: corner.x, corner.y).alpha < 128)
+    #expect(try color(of: many, at: corner.x, corner.y).alpha == 255)
+    #expect(try color(of: many, at: 0, 0).alpha == 0)
+    #expect(try color(of: one, at: 80, 80).alpha == 255)
+}
+
+@Test func theSmallMapHasNorthAtTheTop() throws {
+    // Between Denmark and Sicily, with the Baltic Sea at the top and Tunisia at the bottom.
+    let area = MapArea(center: Place(latitude: 47, longitude: 11), height: 20, width: 10)
+    let frame = MapFrame(area, width: 400, height: 340, margins: .init(top: 40, bottom: 40, sides: 40))
+    let image = try #require(WorldPicture.draw(frame, scale: 1)).image
+    #expect(image.width == 400 && image.height == 340)
+    func isLand(_ latitude: Double, _ longitude: Double) throws -> Bool {
+        let point = frame.point(Place(latitude: latitude, longitude: longitude))
+        let color = try color(of: image, at: Int(point.x), Int(point.y))
+        return color.red > color.blue
+    }
+    #expect(try isLand(51, 10))
+    #expect(try isLand(44.5, 11))
+    #expect(try !isLand(56, 4))
+    #expect(try !isLand(40, 12))
+}
+
+private func color(of image: CGImage, at x: Int, _ y: Int) throws -> (red: UInt8, blue: UInt8, alpha: UInt8) {
+    let data = try #require(image.dataProvider?.data as Data?)
+    let place = y * image.bytesPerRow + x * 4
+    return (data[place], data[place + 2], data[place + 3])
 }

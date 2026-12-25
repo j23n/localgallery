@@ -53,6 +53,9 @@ struct LibraryView: View {
     @State private var column = NavigationSplitViewColumn.detail
     @State private var columns = NavigationSplitViewVisibility.automatic
     @State private var room = BottomRoom()
+    @State private var whole = WholeWindow()
+    /// What the sidebar goes back to when the map closes.
+    @State private var columnsBefore: NavigationSplitViewVisibility?
 
     var body: some View {
         #if os(iOS)
@@ -63,6 +66,7 @@ struct LibraryView: View {
         }
         .onChange(of: app.link, initial: true) { if app.link != nil { section = .collections } }
         .environment(room)
+        .environment(whole)
         .alert(
             "That didn’t work",
             isPresented: Binding {
@@ -103,12 +107,22 @@ struct LibraryView: View {
             let section = section ?? .collections
             screens(of: section).id(section)
         }
+        .onChange(of: whole.isTaken, initial: true) {
+            if whole.isTaken {
+                columnsBefore = columns
+                columns = .detailOnly
+            } else if let columnsBefore {
+                columns = columnsBefore
+                self.columnsBefore = nil
+            }
+        }
         #if os(iOS)
             // An upright iPad has no room for the sidebar next to a screen.
             .onGeometryChange(for: Bool.self) {
                 $0.size.width > $0.size.height
             } action: { isWide in
-                columns = isWide ? .all : .detailOnly
+                let new: NavigationSplitViewVisibility = isWide ? .all : .detailOnly
+                if whole.isTaken { columnsBefore = new } else { columns = new }
             }
         #endif
     }
@@ -157,6 +171,15 @@ final class ScreenPath {
 
     /// Goes to a screen from where a link can't, such as a toolbar or a map.
     func open(_ route: Route) { routes.append(route) }
+
+    /// Whether the map is open, maybe with a pin's photos over it.
+    var hasMap: Bool { routes.contains { if case .photoMap = $0 { true } else { false } } }
+}
+
+/// Whether the map takes the whole window. The sidebar is away then.
+@MainActor @Observable
+final class WholeWindow {
+    var isTaken = false
 }
 
 /// The floating bars where there's a sidebar: in the middle of a screen, not of
@@ -174,6 +197,7 @@ private struct SidebarBars: ViewModifier {
 struct Screens<Content: View>: View {
     @Environment(AppModel.self) private var app
     @Environment(LibraryModel.self) private var library
+    @Environment(WholeWindow.self) private var whole
     /// Whether this section shows what a widget links to.
     var followsLinks = false
     /// Whether SyncKit's screens are on the first one. They bring their own
@@ -203,6 +227,8 @@ struct Screens<Content: View>: View {
                 .environment(path)
             }
         }
+        .onChange(of: path.hasMap, initial: true) { whole.isTaken = path.hasMap }
+        .onDisappear { whole.isTaken = false }
         .onChange(of: library.isLoaded ? app.link : nil, initial: true) { _, link in
             guard followsLinks, let link else { return }
             path.routes = library.screens(for: link)

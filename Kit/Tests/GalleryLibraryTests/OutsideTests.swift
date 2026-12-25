@@ -9,6 +9,7 @@ final class MadeUpLibrary: OutsideLibrary, @unchecked Sendable {
     private let lock = NSLock()
     private var files: [String: String] = [:]
     private var copied: [String] = []
+    private var written: [URL] = []
     var photos: [OutsidePhoto] = []
     var albums: [OutsideAlbum] = []
     /// What goes wrong with a file, by the photo's ID and the file's part.
@@ -38,12 +39,15 @@ final class MadeUpLibrary: OutsideLibrary, @unchecked Sendable {
         try Task.checkCancellation()
         let key = photo.id + file.part.rawValue
         if let failure = lock.withLock({ failures[key] }) { throw failure }
-        lock.withLock { copied.append(key) }
+        lock.withLock { copied.append(key); written.append(url) }
         try Data(#require(lock.withLock { files[key] }).utf8).write(to: url, options: .withoutOverwriting)
     }
 
     /// The files that were read since the last time.
     func takeCopied() -> [String] { lock.withLock { defer { copied = [] }; return copied.sorted() } }
+
+    /// Where the import had the files put.
+    var places: [URL] { lock.withLock { written } }
 }
 
 extension SyncedLibrary {
@@ -453,10 +457,10 @@ extension SyncedLibrary {
 
     @Test func noFilesStayBehind() async throws {
         outside.put("1", [.original: "photo one"])
-        let folder = FileManager.default.temporaryDirectory
         try await mac.bring(outside)
-        let left = try FileManager.default.contentsOfDirectory(atPath: folder.path).filter { $0.hasPrefix("LocalGallery-import-") }
-        for name in left { #expect(try FileManager.default.contentsOfDirectory(atPath: folder.appendingPathComponent(name).path).allSatisfy { !$0.contains("IMG_") }) }
+        // Other tests import at the same time, so only this import's folder counts.
+        let folder = try #require(outside.places.first?.pathComponents.first { $0.hasPrefix("LocalGallery-import-") })
+        #expect(!FileManager.default.fileExists(atPath: FileManager.default.temporaryDirectory.appendingPathComponent(folder).path))
     }
 }
 

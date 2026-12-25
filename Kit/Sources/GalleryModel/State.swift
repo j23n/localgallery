@@ -17,11 +17,14 @@ public struct LibraryState: Hashable, Sendable {
     public var faceFinding: FaceFinding
     /// Largest first.
     public var faceGroups: [FaceGroup]
+    /// Newest first.
+    public var similar: [SimilarGroup]
 
     public init(
         photos: [Photo] = [], albums: [Album] = [], people: [Person] = [], hiddenMemories: Set<String> = [],
         reviews: [Review] = [], merged: [MergeNote] = [], sync: SyncStatus = SyncStatus(),
-        tagging: Tagging = Tagging(), faceFinding: FaceFinding = FaceFinding(), faceGroups: [FaceGroup] = []
+        tagging: Tagging = Tagging(), faceFinding: FaceFinding = FaceFinding(), faceGroups: [FaceGroup] = [],
+        similar: [SimilarGroup] = []
     ) {
         self.photos = photos
         self.albums = albums
@@ -33,6 +36,7 @@ public struct LibraryState: Hashable, Sendable {
         self.tagging = tagging
         self.faceFinding = faceFinding
         self.faceGroups = faceGroups
+        self.similar = similar
     }
 }
 

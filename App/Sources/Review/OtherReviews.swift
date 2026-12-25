@@ -160,6 +160,7 @@ struct DeletedReview: View {
             case .album: "album"
             case .favorite: "favorite"
             case .restored: "place in the library"
+            case .chosen: "choice from similar photos"
             }
         }
         return names.isEmpty ? "Something" : Words.capitalized(names.formatted(.list(type: .and)))

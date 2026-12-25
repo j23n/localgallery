@@ -145,6 +145,18 @@ What the models saw is kept as 768 numbers and a few words for each photo, which
 
 `Kit/Sources/GalleryTags/Tags/tags.txt` lists the tags. [Its README](../Kit/Sources/GalleryTags/README.md) says how to change it. A switch in *Settings* turns finding off for the whole library and hides what it found.
 
+## Similar photos
+
+When you take several photos of the same thing in a row, *Similar Photos* puts them into a group. Open one to keep the best and delete the rest:
+
+- **Look:** swipe, use the arrow keys or click the small photos below. Every photo shows in the same place and stays zoomed, so you can compare details.
+- **Pick:** choose *Keep* on each photo you want, or press the space bar. Favorites are picked already.
+- **Finish:** *Keep 3, Delete 47* moves the others to *Recently Deleted*, where they stay for 30 days, and opens the next group. *Keep All* and *Delete All* are in the menu.
+
+A group you're done with doesn't come back, on any of your devices, unless another photo joins it.
+
+The app compares the 768 numbers that it keeps for each photo's tags, so photos it hasn't looked at yet are in no group. A photo joins a group when it looks like the others and was taken at most two minutes after the last of them. The frames of a burst from Apple Photos always belong together, also those that the grid leaves out. A frame you keep shows in the grid. Videos, hidden photos and photos without a date are in no group. Each device works the groups out itself. `Kit/Sources/GalleryLibrary/SimilarPhotos.swift` has the limits.
+
 ## Places
 
 *Places* in *Collections*, and in the sidebar on the Mac and iPad, sorts the photos by town and country. A photo belongs to its nearest town, up to 50 km away. *Map* shows all photos on a map. Photos close together share a pin with their number, and come apart as you zoom in. A click on a pin opens its photos.

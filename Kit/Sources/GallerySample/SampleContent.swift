@@ -155,6 +155,30 @@ struct SampleContent: Sendable {
         state.photos.sort { ($0.sortDate, $0.id) > ($1.sortDate, $1.id) }
     }
 
+    /// Adds photos as if some things had been taken several times in a row.
+    mutating func addSimilar() {
+        state.similar = [("snow", 5), ("mist", 23), ("lighthouse", 8), ("p2", 11)].compactMap { picture, count in
+            guard let first = state.photos.first(where: { $0.id == Self.id("photo", picture) }) else { return nil }
+            let more = (1...count).map { number -> EntityID in
+                let date = first.sortDate.addingTimeInterval(Double(number) * 3)
+                var photo = first.copy(id: "\(first.id)-\(number)")
+                photo.name = "IMG_\(4821 - state.photos.count).JPG"
+                photo.taken = CaptureDate(date: date, offset: first.taken?.offset ?? 0)
+                photo.added = date
+                photo.faces = []
+                photo.isFavorite = false
+                // Each from a slightly different place and in other light.
+                let shift = Double(number * 7 % 11) / 100, other = Double(number * 5 % 9) / 100
+                pictures[photo.id] = .shot(picture, EditSteps(
+                    crop: .init(x: shift, y: other, width: 0.86, height: 0.86), light: .init(exposure: (other - 0.04) * 3)))
+                state.photos.append(photo)
+                return photo.id
+            }
+            return SimilarGroup(photos: [first.id] + more)
+        }
+        state.photos.sort { ($0.sortDate, $0.id) > ($1.sortDate, $1.id) }
+    }
+
     private mutating func addAlbums() {
         func photos(_ names: String...) -> [EntityID] { names.map { Self.id("photo", $0) } }
         state.albums = [

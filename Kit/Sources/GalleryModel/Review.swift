@@ -66,6 +66,8 @@ public struct DetailOptions: Hashable, Sendable {
 
 public enum ChangedField: String, Hashable, Sendable {
     case edit, taken, place, caption, tags, people, album, favorite, restored
+    /// Kept when the person chose from similar photos.
+    case chosen
 }
 
 public enum ReviewAnswer: Hashable, Sendable {

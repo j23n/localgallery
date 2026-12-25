@@ -106,6 +106,9 @@ public enum LibraryChange: Hashable, Sendable {
     /// Moves photos to Recently Deleted.
     case trash([EntityID])
     case restore([EntityID])
+    /// Settles a group of similar photos: moves some to Recently Deleted, and
+    /// remembers that the person chose to keep the others.
+    case chooseSimilar(keep: [EntityID], trash: [EntityID])
     /// Erases photos from all devices, for good.
     case erase([EntityID])
 

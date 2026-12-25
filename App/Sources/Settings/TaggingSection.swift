@@ -20,7 +20,7 @@ struct TaggingSection: View {
             Text("Tags")
         } footer: {
             Text(
-                "LocalGallery sees what’s on a photo, such as a dog or a beach, so that a search finds it. That happens on your devices, and nobody else learns of it. Turned off, the tags it found don’t show."
+                "LocalGallery sees what’s on a photo, such as a dog or a beach, so that a search finds it. It also tells which photos are similar. That happens on your devices, and nobody else learns of it. Turned off, the tags it found don’t show."
             )
         }
     }

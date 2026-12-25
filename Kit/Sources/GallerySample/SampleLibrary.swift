@@ -17,6 +17,8 @@ public actor SampleLibrary: Library {
 
     enum Picture: Sendable {
         case drawn(String)
+        /// A drawn photo as another shot of the same thing.
+        case shot(String, EditSteps)
         case file(Data)
     }
 
@@ -29,9 +31,11 @@ public actor SampleLibrary: Library {
 
     /// - Parameter filled: With the drawn photos, or empty.
     /// - Parameter findsFaces: Adds faces that wait for a name.
-    public init(filled: Bool, findsFaces: Bool = false, render: @escaping PictureRenderer) {
+    /// - Parameter findsSimilar: Adds photos of nearly the same thing.
+    public init(filled: Bool, findsFaces: Bool = false, findsSimilar: Bool = false, render: @escaping PictureRenderer) {
         var content = filled ? SampleContent.drawn() : .empty()
         if findsFaces { content.addFaces() }
+        if findsSimilar { content.addSimilar() }
         self.init(content: content, render: render)
     }
 
@@ -54,13 +58,20 @@ public actor SampleLibrary: Library {
 
     private func publish() {
         state.photos.sort { ($0.sortDate, $0.id) > ($1.sortDate, $1.id) }
+        let gone = Set(state.photos.filter { $0.trashed != nil || $0.isHidden }.map(\.id))
+        for index in state.similar.indices { state.similar[index].photos.removeAll(where: gone.contains) }
+        state.similar.removeAll { $0.photos.count < 2 }
         for watcher in watchers.values { watcher.yield(state) }
     }
 
     public func picture(of photo: EntityID, edit: EditID?, size: PictureSize) async throws -> Data {
         guard let entry = state.photos.first(where: { $0.id == photo }) else { throw LibraryError.notFound }
         let original = try data(of: photo)
-        guard let edit else { return try await render(original, EditSteps(), size.longestSide) }
+        guard let edit else {
+            var steps = EditSteps()
+            if case .shot(_, let own) = pictures[photo] { steps = own }
+            return try await render(original, steps, size.longestSide)
+        }
         guard let version = entry.edits.first(where: { $0.id == edit }) else { throw LibraryError.notFound }
         guard let steps = version.steps else {
             return try await render(original, finished[edit] ?? EditSteps(), size.longestSide)
@@ -72,7 +83,7 @@ public actor SampleLibrary: Library {
 
     private func data(of photo: EntityID) throws -> Data {
         switch pictures[photo] {
-        case .drawn(let name): try SampleContent.picture(named: name)
+        case .drawn(let name), .shot(let name, _): try SampleContent.picture(named: name)
         case .file(let data): data
         case nil: throw LibraryError.notFound
         }
@@ -262,6 +273,9 @@ public actor SampleLibrary: Library {
                 photo.shownEdit = version
             }
         case .trash(let ids): try edit(ids) { $0.trashed = Date() }
+        case .chooseSimilar(let keep, let trash):
+            if !trash.isEmpty { try edit(trash) { $0.trashed = Date() } }
+            state.similar.removeAll { $0.photos.contains(where: keep.contains) }
         case .restore(let ids): try edit(ids) { $0.trashed = nil }
         case .erase(let ids): erase(Set(ids))
         case .makeAlbum(let id, let name, let kind, let parent):
@@ -392,6 +406,7 @@ public actor SampleLibrary: Library {
         state.photos.removeAll { ids.contains($0.id) }
         for index in state.albums.indices { state.albums[index].photos.removeAll(where: ids.contains) }
         state.reviews.removeAll { $0.photo.map(ids.contains) ?? false }
+        for index in state.similar.indices { state.similar[index].photos.removeAll(where: ids.contains) }
         for id in ids { pictures[id] = nil }
     }
 

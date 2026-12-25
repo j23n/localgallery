@@ -32,6 +32,8 @@ struct PhotoEntry: Sendable {
     var tagged: Int
     /// The documents with its `Clues`.
     var clues: [String]
+    /// Whether the person chose from it and the photos like it.
+    var isChosen: Bool
     /// The `FacePrints.round` in which it was last looked at for faces.
     var faced: String?
     var blobs: [String: BlobReference]
@@ -59,10 +61,13 @@ struct PhotoEntry: Sendable {
         var fields: [ChangedField]
     }
 
+    /// Holds whether the person chose from the photo and those like it.
+    static let chosen = "chosen"
+
     static let asked = ["taken", "place", "caption", "edit"]
     /// The fields whose changes count as the person's, and what to call them.
     private static let personal: [(key: String, field: ChangedField)] = [
-        ("edit", .edit), ("taken", .taken), ("place", .place), ("caption", .caption), ("tags", .tags), ("people", .people), ("favorite", .favorite),
+        ("edit", .edit), ("taken", .taken), ("place", .place), ("caption", .caption), ("tags", .tags), ("people", .people), ("favorite", .favorite), (Self.chosen, .chosen),
     ]
 
     /// Nil while the photo isn't complete, such as when its import stopped.
@@ -71,6 +76,7 @@ struct PhotoEntry: Sendable {
         self.hash = hash
         tagged = document.number(Tags.field).map { Int($0) } ?? 0
         clues = document.strings(Clues.field)
+        isChosen = document.flag(Self.chosen) ?? false
         faced = document.string(FacePrints.field)
         rawName = document.string("rawName")
         var history: History?

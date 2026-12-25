@@ -29,12 +29,15 @@ public actor SyncedLibrary: Library {
     private var syncFailure: String?
     var transferFailures = TransferFailures()
     private var isSubscribed = false
-    let uploads = Repeating(), downloads = Repeating(), looking = Repeating(), sorting = Repeating()
+    let uploads = Repeating(), downloads = Repeating(), looking = Repeating(), sorting = Repeating(), grouping = Repeating()
     /// Photos that a look failed on, until the app starts again.
     var unreadable: Set<String> = []
     let sorter = FaceSorting()
     /// Whether something about faces changed since they were sorted.
     var isUnsorted = false
+    let similar = SimilarSearch()
+    /// Whether something about photos changed since they were grouped.
+    var isUngrouped = false
     /// The last import from another app, until it has ended.
     var lastImport: Task<Void, Never>?
     /// How many syncs have ended, whether they worked or not.
@@ -107,7 +110,9 @@ public actor SyncedLibrary: Library {
             var entry = try await engine.read(id) { PhotoEntry(id, $0) } ?? nil
             if entry?.mayHaveBeenErased == true, let erasure = try await engine.revival(of: id) { entry?.noteErasure(erasure) }
             if entry?.people != catalog.photos[key]?.people || (entry?.photo.trashed == nil) != (catalog.photos[key]?.photo.trashed == nil) { isUnsorted = true }
+            if entry.flatMap(SimilarFinder.Shot.init) != catalog.photos[key].flatMap(SimilarFinder.Shot.init) { isUngrouped = true }
             catalog.photos[key] = entry
+        case Layout.clues: isUngrouped = true
         case Layout.album:
             var entry = try await engine.read(id) { AlbumEntry(id, $0) } ?? nil
             if entry != nil, let revival = try await engine.revival(of: id) { entry?.noteDeletion(revival) }
@@ -161,6 +166,7 @@ public actor SyncedLibrary: Library {
         state.faceFinding = FaceFinding(isOn: catalog.library.faceRound.map { !$0.isEmpty }, waiting: waiting.faces, isPossible: configuration.faceFinder != nil)
         broadcast.send(state)
         startSorting()
+        startGrouping()
     }
 
     private func learnNames() async {
@@ -341,6 +347,7 @@ public actor SyncedLibrary: Library {
         await downloads.stop()
         await looking.stop()
         await sorting.stop()
+        await grouping.stop()
         edited.finish()
         try? FileManager.default.removeItem(at: temporary)
     }

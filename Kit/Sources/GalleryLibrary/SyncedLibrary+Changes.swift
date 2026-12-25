@@ -39,6 +39,7 @@ extension SyncedLibrary {
             try await self.edit([id]) { try $0.put("edit", edit ?? StoredEdit.original) }
 
         case .trash(let ids): try await trash(ids)
+        case .chooseSimilar(let keep, let trash): try await choose(keep, trash)
         case .restore(let ids): try await restore(ids)
         case .erase(let ids):
             let known = try ids.filter { catalog.photos[$0] != nil }.map(documentID)
@@ -232,14 +233,32 @@ extension SyncedLibrary {
         return pad(Int(configuration.now().timeIntervalSince1970 * 1000), 14) + "-" + pad(index, 6)
     }
 
-    private func trash(_ ids: [String]) async throws {
+    private func trash(_ ids: [String]) async throws { try await run(trashing(ids) { _ in }) }
+
+    /// - Parameter note: what else to write into each photo's document.
+    private func trashing(_ ids: [String], _ note: @escaping @Sendable (Document) throws -> Void) async throws -> [Step] {
         let device = try await deviceID(), at = Stamp.text(configuration.now())
-        try await run(ids.map { id in
+        return try ids.map { id in
             _ = try entry(id)
             return try (documentID(id), { document in
+                try note(document)
                 try document.put("trashed", StoredTrash(at: at, device: device, seen: document.strings("touched")).text())
             })
-        })
+        }
+    }
+
+    /// Settles a group of similar photos. One that's restored later doesn't
+    /// open the group again, so those in Recently Deleted are noted too.
+    private func choose(_ keep: [String], _ trash: [String]) async throws {
+        // Another device may have erased some meanwhile.
+        let keep = keep.filter { catalog.photos[$0] != nil }, trash = trash.filter { catalog.photos[$0] != nil && !keep.contains($0) }
+        let isPicked = !trash.isEmpty
+        let kept = try steps(keep) { document in
+            try document.put(PhotoEntry.chosen, true)
+            // A frame of a burst that the grid left out has to show now.
+            if isPicked, document.flag("pick") == false { try document.put("pick", true) }
+        }
+        try await run(kept + trashing(trash) { try $0.put(PhotoEntry.chosen, true) })
     }
 
     private func restore(_ ids: [String]) async throws {
@@ -392,7 +411,11 @@ extension SyncedLibrary {
         let entry = try entry(id), document = try documentID(id)
         let shown = try await engine.read(document) { $0.string("edit") } ?? nil
         guard let shown, let content = try await engine.read(document, { try PhotoCopy($0) }) else { throw LibraryError.notFound }
-        var steps: [Step] = [(document, Self.personal { try $0.put("edit", shown) })]
+        var steps: [Step] = [(document, Self.personal {
+            try $0.put("edit", shown)
+            // They look alike, and the person just said to keep both.
+            try $0.put(PhotoEntry.chosen, true)
+        })]
         for edit in options where edit != shown {
             guard let copy = Layout.photoID(hash: entry.hash, variant: edit) else { continue }
             steps.append((copy, { try content.write(to: $0, showing: edit) }))
@@ -427,5 +450,6 @@ private struct PhotoCopy: Sendable {
             for (entry, value) in entries.sorted(by: { $0.key < $1.key }) { try document.put(obj: map, key: entry, value: value) }
         }
         try document.put("edit", edit)
+        try document.put(PhotoEntry.chosen, true)
     }
 }

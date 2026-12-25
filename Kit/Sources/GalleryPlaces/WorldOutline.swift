@@ -1,5 +1,9 @@
 import Foundation
 
+#if canImport(CoreGraphics)
+    import CoreGraphics
+#endif
+
 /// The outlines of all countries, for a small map that needs no map service.
 /// They come with the app, so nobody learns which part it shows.
 public final class WorldOutline: Sendable {

@@ -17,7 +17,7 @@ struct PinMap {
     let scale: CGFloat
     let open: (PhotoSpot) -> Void
 
-    func makeCoordinator() -> PinKeeper { PinKeeper(self) }
+    @MainActor func makeCoordinator() -> PinKeeper { PinKeeper(self) }
 
     @MainActor private func makeMap(_ keeper: PinKeeper) -> MKMapView {
         let view = SizedMapView()
@@ -197,10 +197,11 @@ final class PinKeeper: NSObject, MKMapViewDelegate {
         return pin
     }
 
-    func mapView(_ view: MKMapView, didSelect annotation: any MKAnnotation) {
+    func mapView(_ view: MKMapView, didSelect pin: MKAnnotationView) {
+        guard let annotation = pin.annotation as? PinAnnotation else { return }
         // Or another click on it would do nothing after the way back.
         view.deselectAnnotation(annotation, animated: false)
-        if let annotation = annotation as? PinAnnotation { input.open(annotation.pin.spot) }
+        input.open(annotation.pin.spot)
     }
 }
 

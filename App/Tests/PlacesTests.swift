@@ -66,7 +66,9 @@ import Testing
     while view.annotations.count < 2, Date.now < end { try await Task.sleep(for: .milliseconds(5)) }
     #expect(view.annotations.count == 2)
 
-    for annotation in view.annotations { keeper.mapView(view, didSelect: annotation) }
+    for annotation in view.annotations {
+        keeper.mapView(view, didSelect: MKAnnotationView(annotation: annotation, reuseIdentifier: nil))
+    }
     #expect(Set(opened.map(\.photos)) == [["a", "b"], ["c"]])
     #expect(view.selectedAnnotations.isEmpty)
 }

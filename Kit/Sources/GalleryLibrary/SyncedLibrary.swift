@@ -420,9 +420,9 @@ public actor SyncedLibrary: Library {
         try await erase(old)
     }
 
-    /// Deletes photos for good, with what their faces look like.
+    /// Deletes photos for good, with what the app saw on them.
     func erase(_ photos: [DocumentID]) async throws {
-        let all = photos + prints(of: photos.map(\.description))
+        let names = photos.map(\.description), all = photos + prints(of: names) + clues(of: names)
         try await engine.edit([], deleting: all)
         try await refresh(all)
     }

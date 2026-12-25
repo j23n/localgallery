@@ -28,8 +28,10 @@ struct PhotoEntry: Sendable {
     /// Without the names of its editors and without what's on this device.
     var photo: Photo
     var hash: String
-    /// Which version of the tagger looked at it last; 0 if none did.
+    /// Which version of the tagger found its tags; 0 if none did.
     var tagged: Int
+    /// The documents with its `Clues`.
+    var clues: [String]
     /// The `FacePrints.round` in which it was last looked at for faces.
     var faced: String?
     var blobs: [String: BlobReference]
@@ -68,6 +70,7 @@ struct PhotoEntry: Sendable {
         guard let name = document.string("name"), let hash = document.string("hash"), let added = document.string("added").flatMap(Stamp.date) else { return nil }
         self.hash = hash
         tagged = document.number(Tags.field).map { Int($0) } ?? 0
+        clues = document.strings(Clues.field)
         faced = document.string(FacePrints.field)
         rawName = document.string("rawName")
         var history: History?

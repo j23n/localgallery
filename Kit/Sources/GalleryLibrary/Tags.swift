@@ -2,18 +2,24 @@ import Automerge
 import Foundation
 import GalleryModel
 
-/// Says what's on a photo. The app uses `SystemTagger`.
+/// Says what's on a photo. The app uses `ModelTagger` in `GalleryTags`.
 public protocol PhotoTagger: Sendable {
-    /// The names of what it sees in a JPEG, as the classifier calls them.
-    func labels(in picture: Data) async throws -> [String]
+    /// Raise it when a picture would get other tags than before. Then every
+    /// photo gets its tags again, from its clues where they're still good.
+    var version: Int { get }
+    /// Raise it, and `version` too, when the models change. Then every photo
+    /// is looked at again.
+    var cluesVersion: Int { get }
+
+    /// What it sees in a JPEG.
+    func clues(in picture: Data) async throws -> Clues
+    /// The tags for that, such as `Animals/Dog`.
+    func tags(for clues: Clues) async throws -> [String]
 }
 
 /// A photo's tags, as its document has them.
 struct Tags {
-    /// Raise it to have every photo looked at again, such as after a change to
-    /// `TagNames`.
-    static let version = 1
-    /// Holds the version that looked at the photo.
+    /// Holds the version of the tagger that found them.
     static let field = "tagged"
 
     /// In the order of their names.
@@ -36,13 +42,21 @@ struct Tags {
         all.sort()
     }
 
-    /// Writes down what the app found. What the person said stays, and what an
-    /// earlier look found and this one didn't goes.
-    static func note(_ found: [String], in document: Document) throws {
+    /// Writes down what the app found. What the person said stays, and what
+    /// the app found earlier and not this time goes.
+    static func note(_ found: [String], version: Int, in document: Document) throws {
         guard let map = document.map("tags") else { return }
-        let before = document.keys(obj: map).filter { document.strings($0, in: map) == [Mark.auto] }
-        for tag in before where !found.contains(tag) { try document.put(tag, in: "tags", nil) }
-        for tag in found where document.string(tag, in: map) == nil { try document.put(tag, in: "tags", Mark.auto) }
+        let before = document.keys(obj: map), own = before.filter { Set(document.strings($0, in: map)) == [Mark.auto] }
+        for tag in own where !found.contains(tag) { try document.put(tag, in: "tags", nil) }
+        let said = Set(before).subtracting(own).map(ends)
+        for tag in found where !own.contains(tag) && !said.contains(ends(tag)) { try document.put(tag, in: "tags", Mark.auto) }
         try document.put(obj: .ROOT, key: field, value: .Int(Int64(version)))
+    }
+
+    /// A tag's first and last part. A no to `Places/Castle` also counts for
+    /// `Places/Historic/Castle`, because the app's list has changed its groups.
+    private static func ends(_ tag: String) -> [Substring] {
+        let parts = tag.split(separator: "/")
+        return [parts.first, parts.last].compactMap(\.self)
     }
 }

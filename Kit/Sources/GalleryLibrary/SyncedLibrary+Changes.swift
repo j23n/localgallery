@@ -415,7 +415,7 @@ private struct PhotoCopy: Sendable {
             default: break
             }
         }
-        for key in ["edit", "touched", "trashed", "restored", FacePrints.field] { fields[key] = nil }
+        for key in ["edit", "touched", "trashed", "restored", FacePrints.field, Clues.field] { fields[key] = nil }
         // The other app's photo stays with the first.
         for key in fields.keys where key.hasPrefix(StoredSource.prefix) { fields[key] = nil }
     }

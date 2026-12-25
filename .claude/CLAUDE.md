@@ -20,6 +20,7 @@ A photo library for iPhone, iPad and Mac. The library is in the app, encrypted, 
   - `GalleryModel`: value types and the `Library` protocol, which the screens use. Foundation only.
   - `GalleryLibrary`: the library on SyncKit. Its documents are the truth, and the state for the screens is worked out from them. `LibrarySync` is what the shared sync screens need from it.
   - `GalleryFaces`: finds faces with two Core ML models. Its README names them and their licenses.
+  - `GalleryTags`: finds tags with SigLIP 2, a Core ML model in `App/Resources`, and the system's classifier. `Tags/tags.txt` is the list of tags. Its README says how to change it.
   - `GalleryPlaces`: names for places, from a list of towns in the app that `tools/towns.py` makes.
   - `GalleryWidgets`: what the app hands to its widgets, sealed. The widgets don't open the library.
   - `GalleryMemories`: finds trips, busy days, albums and this day in earlier years, and picks some for each day.

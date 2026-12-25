@@ -14,6 +14,8 @@ enum Layout {
     /// What the faces on one photo look like. Apart from the photo, because
     /// only a whole document can be erased for good.
     static let prints = "prints"
+    /// What the app's models saw on one photo, apart from it for the same reason.
+    static let clues = "clues"
 
     static let app = SyncApp(id: "com.j23n.localgallery") { id in genesis(id.kind) }
 

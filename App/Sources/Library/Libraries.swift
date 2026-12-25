@@ -2,6 +2,7 @@ import Foundation
 import GalleryFaces
 import GalleryLibrary
 import GalleryModel
+import GalleryTags
 import GallerySample
 import SyncKitUI
 
@@ -109,7 +110,7 @@ enum Libraries {
             container: container, profile: profile,
             home: .applicationSupportDirectory.appending(path: "LocalGallery", directoryHint: .isDirectory),
             deviceName: deviceName, deviceKind: deviceKind, reader: SystemMediaReader(), renderer: Renderer.jpeg,
-            tagger: SystemTagger(), faceFinder: ModelFaceFinder())
+            tagger: tagger, faceFinder: ModelFaceFinder())
     }
 
     /// A build that can't use iCloud. Its devices meet in the folder that it's
@@ -119,8 +120,13 @@ enum Libraries {
             profile: profile,
             home: .applicationSupportDirectory.appending(path: "LocalGallery Test", directoryHint: .isDirectory),
             store: store, connection: connection, deviceName: deviceName, deviceKind: deviceKind,
-            reader: SystemMediaReader(), renderer: Renderer.jpeg, tagger: SystemTagger(),
+            reader: SystemMediaReader(), renderer: Renderer.jpeg, tagger: tagger,
             faceFinder: ModelFaceFinder())
+    }
+
+    /// Xcode compiles the model when it builds the app.
+    private static var tagger: (any PhotoTagger)? {
+        Bundle.main.url(forResource: "SigLIP2", withExtension: "mlmodelc").map { ModelTagger(model: $0) }
     }
 
     private static var deviceName: String {

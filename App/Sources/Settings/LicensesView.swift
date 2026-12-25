@@ -20,6 +20,7 @@ struct LicensesView: View {
         Library(name: "Swift Crypto", use: "Works out the names of photos from their content.", id: "SwiftCrypto"),
         Library(name: "YuNet", use: "Finds faces in photos.", id: "YuNet"),
         Library(name: "SFace", use: "Tells whether two faces are the same person.", id: "SFace"),
+        Library(name: "SigLIP 2", use: "Sees what’s on a photo, to find tags.", id: "SigLIP2"),
     ]
 
     @Environment(\.dismiss) private var dismiss

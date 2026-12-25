@@ -44,9 +44,7 @@ struct ExportBanner: View {
     var body: some View {
         if let progress = library.exporting {
             HStack(spacing: 12) {
-                ProgressView(value: Double(progress.done), total: Double(max(1, progress.total)))
-                    .progressViewStyle(.circular)
-                    .controlSize(.small)
+                ProgressRing(fraction: Double(progress.done) / Double(max(1, progress.total)))
                 Text("Exporting \(progress.done) of \(progress.total)")
                     .font(.callout.weight(.medium))
                     .monospacedDigit()

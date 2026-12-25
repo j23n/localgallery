@@ -182,6 +182,16 @@ What the models saw is kept as 768 numbers and a few words for each photo, which
 
 `Kit/Sources/GalleryTags/Tags/tags.txt` lists the tags. [Its README](../Kit/Sources/GalleryTags/README.md) says how to change it. A switch in *Settings* turns finding off for the whole library and hides what it found.
 
+## Search
+
+On the Mac and iPad, the search field is in the toolbar, and ⌘F puts the cursor there. An iPhone has a *Search* tab. The search covers the whole library, wherever you start it. Text finds file names, captions, tags, people and places. Below the field, three filters narrow it down:
+
+- **People:** everyone you choose has to be on the photo.
+- **Tags:** the photo needs every tag you choose. *Nature* also finds *Nature › Lake*.
+- **Dates:** a year, a month, or from one day to another. The day counts where the photo was taken. A photo without a date counts from when it was added.
+
+The lists show only what's on the photos found so far. While you type, buttons above the photos offer the people, tags and months that the text may mean. A click makes one a filter. The cross next to the filters ends the search and shows the screen you came from.
+
 ## Similar photos
 
 When you take several photos of the same thing in a row, *Similar Photos* puts them into a group. Open one to keep the best and delete the rest:

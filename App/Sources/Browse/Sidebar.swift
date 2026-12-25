@@ -25,7 +25,6 @@ struct Sidebar: View {
                 row("Similar Photos", "square.stack.3d.down.right", .similar, badge: library.state.similar.count)
                 row("To Review", "square.on.square", .reviews, badge: library.state.reviews.count)
                 row("Recently Deleted", "trash", .trash)
-                row("Search", "magnifyingglass", .search)
             }
             Section {
                 ForEach(rows) { row in

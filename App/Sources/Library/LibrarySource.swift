@@ -9,7 +9,7 @@ enum LibrarySource: Sendable {
     case synced(SyncedLibraryOpener)
     case sample(Sample)
 
-    enum Sample { case filled, faces, similar, manySimilar, large, busy, notices, new }
+    enum Sample { case filled, faces, similar, manySimilar, looking, large, busy, notices, new }
 
     /// A library, and what the shared sync screens need from it.
     struct Opened: Sendable {
@@ -43,7 +43,8 @@ enum LibrarySource: Sendable {
                 isLarge
                 ? SampleLibrary.large(render: Renderer.jpeg)
                 : SampleLibrary(
-                    filled: !isNew, findsFaces: sample == .faces, similar: similar, render: Renderer.jpeg)
+                    filled: !isNew, findsFaces: sample == .faces, similar: similar, isLooking: sample == .looking,
+                    render: Renderer.jpeg)
             if sample == .busy { Task { await library.keepChanging() } }
             let sync = try await SampleSync(library, isOn: !isNew, hasNews: sample == .notices)
             return Opened(library: library, sync: sync, isNew: isNew)

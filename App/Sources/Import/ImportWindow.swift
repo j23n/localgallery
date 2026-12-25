@@ -3,7 +3,8 @@
     import SwiftUI
     import SyncKitUI
 
-    /// Brings an Apple Photos library over, step by step.
+    /// Brings an Apple Photos library over, step by step. It also shows what
+    /// else the app works on.
     struct ImportWindow: View {
         static let id = "photos-import"
 
@@ -16,7 +17,8 @@
                         ImportSteps(model: model)
                         ImportPage(model: model)
                     }
-                    .task { if model.contents == nil, !model.isRunning { model.start() } }
+                } else if let library = app.library {
+                    ActivityPage(library: library)
                 } else {
                     ContentUnavailableView(
                         "Open your library first", systemImage: "photo.stack",
@@ -38,6 +40,7 @@
         var body: some View {
             if Libraries.canImportPhotos {
                 Button("Import from Apple Photos…", systemImage: "photo.on.rectangle.angled") {
+                    app.photosImport?.open()
                     openWindow(id: ImportWindow.id)
                 }
                 .disabled(!app.canAdd)
@@ -205,6 +208,17 @@
         }
     }
 
+    /// What the app works on besides the import from Apple Photos.
+    private struct OtherWork: View {
+        @Environment(AppModel.self) private var app
+
+        var body: some View {
+            if let library = app.library {
+                ActivityCard(activities: Activities(app, library), without: .applePhotos)
+            }
+        }
+    }
+
     private struct FailureFact: View {
         let text: String?
         var body: some View {
@@ -219,8 +233,12 @@
         let model: PhotosImport
 
         var body: some View {
-            StepPage(title: "Your Apple Photos library", text: "Nothing is copied yet.") {
+            StepPage(
+                title: "Your Apple Photos library",
+                text: hasLooked ? "Nothing is copied yet." : "LocalGallery looks first, and copies nothing yet."
+            ) {
                 FailureFact(text: model.failure)
+                OtherWork()
                 if let contents = model.contents {
                     numbers(contents)
                     warnings(contents)
@@ -240,13 +258,17 @@
                     .padding(.vertical, 60)
                 }
             } buttons: {
-                if !model.isRunning { Button("Look Again") { model.look() }.buttonStyle(SecondButtonStyle()) }
+                if !model.isRunning {
+                    Button(hasLooked ? "Look Again" : "Look") { model.look() }.buttonStyle(SecondButtonStyle())
+                }
                 Button("Continue") { model.step = .album }
                     .buttonStyle(MainButtonStyle())
                     .keyboardShortcut(.defaultAction)
                     .disabled(model.contents?.photos.isEmpty != false || model.isRunning)
             }
         }
+
+        private var hasLooked: Bool { model.contents != nil || model.isRunning || model.failure != nil }
 
         private func numbers(_ contents: OutsideContents) -> some View {
             let videos = contents.photos.count { $0.kind == .video }
@@ -356,6 +378,7 @@
                 title: "Try one album first",
                 text: "Look at the result in LocalGallery before you copy the rest."
             ) {
+                OtherWork()
                 TextField("Search \(albums.count.formatted()) albums", text: $search)
                     .textFieldStyle(.roundedBorder)
                 LazyVStack(spacing: 0) {
@@ -422,9 +445,11 @@
                 FailureFact(text: model.failure)
                 if let progress = model.progress {
                     bar(progress)
+                    OtherWork()
                     ImportNotes(progress: progress)
-                } else if model.isRunning {
-                    ProgressView().frame(maxWidth: .infinity).padding(.vertical, 40)
+                } else {
+                    if model.isRunning { ProgressView().frame(maxWidth: .infinity).padding(.vertical, 40) }
+                    OtherWork()
                 }
                 if model.isRunning {
                     Fact(
@@ -534,6 +559,7 @@
         var body: some View {
             StepPage(title: title, text: text) {
                 FailureFact(text: model.failure)
+                OtherWork()
                 if model.isRunning {
                     if let check = model.check, check.total > 0 {
                         ProgressView(value: Double(check.done), total: Double(check.total))

@@ -22,6 +22,9 @@ enum Route: Hashable {
     case review(String)
     case settings
     case sync
+
+    /// Whether it's a photo by itself, with nothing floating over it.
+    var isPhoto: Bool { if case .photo = self { true } else { false } }
 }
 
 /// The library's sections: a tab bar on iPhone, a sidebar with all albums on
@@ -39,6 +42,7 @@ struct LibraryView: View {
     @State private var section: Section? = Launch.section ?? .collections
     @State private var column = NavigationSplitViewColumn.detail
     @State private var columns = NavigationSplitViewVisibility.automatic
+    @State private var room = BottomRoom()
 
     var body: some View {
         #if os(iOS)
@@ -48,13 +52,7 @@ struct LibraryView: View {
             if Self.hasSidebar { split } else { tabs }
         }
         .onChange(of: app.link, initial: true) { if app.link != nil { section = .collections } }
-        .overlay(alignment: .bottom) {
-            VStack(spacing: 8) {
-                ExportBanner()
-                ImportBanner()
-            }
-            .padding(.bottom, 72)
-        }
+        .environment(room)
         .alert(
             "That didn’t work",
             isPresented: Binding {
@@ -122,6 +120,7 @@ struct LibraryView: View {
                 screens(of: .search)
             }
         }
+        .modifier(FloatingBars(bottom: 56))
     }
 
     @ViewBuilder private func screens(of section: Section) -> some View {
@@ -150,6 +149,17 @@ final class ScreenPath {
     func open(_ route: Route) { routes.append(route) }
 }
 
+/// The floating bars where there's a sidebar: in the middle of a screen, not of
+/// the window. They're on each screen, because next to a sidebar, one that's
+/// opened covers what's on the stack. On an iPhone they're over the tabs.
+private struct SidebarBars: ViewModifier {
+    var isShown = true
+
+    func body(content: Content) -> some View {
+        if LibraryView.hasSidebar, isShown { content.modifier(FloatingBars()) } else { content }
+    }
+}
+
 /// A section's own stack of screens.
 struct Screens<Content: View>: View {
     @Environment(AppModel.self) private var app
@@ -167,6 +177,7 @@ struct Screens<Content: View>: View {
             Group {
                 if hasSharedParts { content } else { content.foregroundStyle(Design.ink) }
             }
+            .modifier(SidebarBars())
             .environment(path)
             .navigationDestination(for: Route.self) { route in
                 Group {
@@ -177,6 +188,7 @@ struct Screens<Content: View>: View {
                     }
                 }
                 // On each screen: next to a sidebar, they don't get it from the stack.
+                .modifier(SidebarBars(isShown: !route.isPhoto))
                 .environment(path)
             }
         }
@@ -205,34 +217,6 @@ struct Screens<Content: View>: View {
         case .review(let id): ReviewView(id: id)
         case .settings, .sync: EmptyView()
         }
-    }
-}
-
-/// How far an import is.
-struct ImportBanner: View {
-    @Environment(AppModel.self) private var app
-    @Environment(LibraryModel.self) private var library
-
-    var body: some View {
-        if let progress = library.importing { banner(progress.done, progress.total) }
-        if let progress = app.newPhotos?.progress { banner(progress.done, progress.total) }
-        if let photos = app.photosImport, photos.isCopying, let progress = photos.progress {
-            banner(progress.done, progress.total)
-        }
-    }
-
-    private func banner(_ done: Int, _ total: Int) -> some View {
-        HStack(spacing: 12) {
-            ProgressView(value: Double(done), total: Double(max(1, total)))
-                .progressViewStyle(.circular)
-                .controlSize(.small)
-            Text("Importing \(done.formatted()) of \(total.formatted())")
-                .font(.callout.weight(.medium))
-                .monospacedDigit()
-        }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 12)
-        .glassEffect()
     }
 }
 

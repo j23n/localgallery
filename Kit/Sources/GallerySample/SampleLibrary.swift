@@ -32,10 +32,15 @@ public actor SampleLibrary: Library {
     /// - Parameter filled: With the drawn photos, or empty.
     /// - Parameter findsFaces: Adds faces that wait for a name.
     /// - Parameter similar: How many groups of photos of nearly the same thing to add.
-    public init(filled: Bool, findsFaces: Bool = false, similar: Int = 0, render: @escaping PictureRenderer) {
+    /// - Parameter isLooking: Is halfway through looking for faces and tags, and stays there.
+    public init(
+        filled: Bool, findsFaces: Bool = false, similar: Int = 0, isLooking: Bool = false,
+        render: @escaping PictureRenderer
+    ) {
         var content = filled ? SampleContent.drawn() : .empty()
         if findsFaces { content.addFaces() }
         if similar > 0 { content.addSimilar(similar) }
+        if isLooking { content.addLooks() }
         self.init(content: content, render: render)
     }
 

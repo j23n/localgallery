@@ -32,6 +32,7 @@ private struct Selecting: ViewModifier {
                         bar
                     }
                     .padding(.bottom, 8)
+                    .takesBottomRoom()
                 }
             }
             .sheet(isPresented: $isPickingAlbum) {

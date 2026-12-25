@@ -54,11 +54,14 @@ public struct FaceFinding: Hashable, Sendable {
     public var waiting: Int
     /// Whether this device can look at all.
     public var isPossible: Bool
+    /// How far it is, while it looks at photos that were here before.
+    public var progress: LookProgress?
 
-    public init(isOn: Bool? = nil, waiting: Int = 0, isPossible: Bool = false) {
+    public init(isOn: Bool? = nil, waiting: Int = 0, isPossible: Bool = false, progress: LookProgress? = nil) {
         self.isOn = isOn
         self.waiting = waiting
         self.isPossible = isPossible
+        self.progress = progress
     }
 }
 

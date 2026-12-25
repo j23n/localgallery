@@ -54,8 +54,13 @@ final class PhotosImport {
 
     // MARK: Steps
 
+    /// Starts when the person asks for it the first time. The window also opens
+    /// to show what else the app works on, and then nothing asks for access to
+    /// the photos.
+    func open() { if contents == nil, !isRunning { start() } }
+
     /// Looks, then goes to the step from the launch arguments.
-    func start() {
+    private func start() {
         look {
             switch Launch.importStep {
             case nil, .look: break

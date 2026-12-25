@@ -39,9 +39,10 @@ private struct LibrarySearch: ViewModifier {
         .safeAreaInset(edge: .top, spacing: 0) {
             // Out here, a list stays open while the results come and go.
             if isSearching {
+                // In the tab, the field has its own cross for the text.
                 SearchBar(
                     search: $state.search, filter: $state.filter,
-                    close: isTab && state.search.isEmpty ? nil : { state.close() })
+                    close: isTab && !state.search.hasFilters ? nil : { state.close() })
             }
         }
         .searchable(

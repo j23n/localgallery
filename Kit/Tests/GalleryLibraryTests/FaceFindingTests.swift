@@ -47,12 +47,16 @@ final class HeldFinder: FaceFinder {
 
 /// Finds nothing, and waits before one of its pictures.
 final class PausingFinder: FaceFinder, @unchecked Sendable {
-    private let pause: Int
+    private let pause: Int, time: Duration
     private let lock = NSLock()
     private var looks = 0
     private let reached = AsyncStream<Void>.makeStream(), held = AsyncStream<Void>.makeStream()
 
-    init(before pause: Int) { self.pause = pause }
+    /// - Parameter time: how long each look takes.
+    init(before pause: Int, time: Duration = .zero) {
+        self.pause = pause
+        self.time = time
+    }
 
     func waitForPause() async { for await _ in reached.stream {} }
     func goOn() { held.continuation.finish() }
@@ -66,6 +70,7 @@ final class PausingFinder: FaceFinder, @unchecked Sendable {
             reached.continuation.finish()
             for await _ in held.stream {}
         }
+        if time > .zero { try await Task.sleep(for: time) }
         return []
     }
 }
@@ -380,6 +385,21 @@ final class PausingFinder: FaceFinder, @unchecked Sendable {
         try await mac.perform(.setFindsFaces(true))
         await rest(mac)
         #expect(await mac.state().photos.allSatisfy(\.faces.isEmpty))
+    }
+
+    /// A few slow looks are written down before there are 20.
+    @Test func movesOnWhenALookTakesLong() async throws {
+        let finder = PausingFinder(before: 3, time: .milliseconds(1100))
+        var configuration = world.configuration("Mac")
+        configuration.faceFinder = finder
+        let mac = try await world.start(configuration)
+        for name in 1...4 { _ = try await mac.add(world.file("\(name).jpg", "photo \(name)")) }
+        try await mac.perform(.setFindsFaces(true))
+        await finder.waitForPause()
+        #expect(await mac.looks().faces.progress == LookProgress(done: 2, total: 4))
+        finder.goOn()
+        await mac.looking.finish()
+        #expect(await mac.looks().faces == LookState(done: 4))
     }
 
     @Test func saysHowFarItIsWhileItLooks() async throws {

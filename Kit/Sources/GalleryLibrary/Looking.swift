@@ -123,7 +123,9 @@ extension SyncedLibrary {
         var open = catalog.photos.values.filter(isOpen).map(\.photo).sorted { ($0.sortDate, $0.id) > ($1.sortDate, $1.id) }.map(\.id)[...]
         while !open.isEmpty, !isAskedAgain(), !Task.isCancelled, lookPause == nil {
             var batch: [Seen] = []
-            while batch.count < 20, let id = open.popFirst() {
+            // Or it seems to stand still when a look takes long.
+            let start = ContinuousClock.now
+            while batch.count < 20, start.duration(to: .now) < .seconds(2), let id = open.popFirst() {
                 guard !Task.isCancelled, let entry = catalog.photos[id], isOpen(entry), let document = DocumentID(id) else { continue }
                 do {
                     var preview: Data?

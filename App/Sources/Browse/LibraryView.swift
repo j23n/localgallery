@@ -187,6 +187,8 @@ final class ScreenPath {
 
     /// Whether the map is open, maybe with a pin's photos over it.
     var hasMap: Bool { routes.contains { if case .photoMap = $0 { true } else { false } } }
+
+    var isMapOnTop: Bool { if case .photoMap = routes.last { true } else { false } }
 }
 
 /// Whether the map takes the whole window. The sidebar is away then.

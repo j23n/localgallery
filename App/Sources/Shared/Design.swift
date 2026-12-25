@@ -111,12 +111,13 @@ extension View {
 
     /// Leaves the whole screen or window to what's on it, which then needs a
     /// button of its own to go back.
-    @ViewBuilder func withoutBars() -> some View {
+    @ViewBuilder func withoutBars(isOnTop: Bool) -> some View {
         #if os(iOS)
             toolbarVisibility(.hidden, for: .navigationBar, .tabBar)
         #else
             // Without the toolbar itself, the window's buttons would be gone too.
-            navigationBarBackButtonHidden()
+            // A screen over this one would have no way back if it stayed hidden.
+            navigationBarBackButtonHidden(isOnTop)
                 .toolbar(removing: .title)
                 .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
         #endif

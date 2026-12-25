@@ -33,7 +33,7 @@ struct PhotoMapView: View {
         .background(Design.background)
         .overlay(alignment: .top) { bar }
         .navigationTitle("Map")
-        .withoutBars()
+        .withoutBars(isOnTop: path.isMapOnTop)
     }
 
     private var bar: some View {

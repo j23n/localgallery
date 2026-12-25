@@ -115,7 +115,23 @@ Hidden and deleted photos, and photos of people you hid, are never among them. T
 
 The system keeps the finished pictures of the widgets itself, and the name of what each one shows. The app can't encrypt those. On an iPhone or iPad that's locked, the widgets hide their photos.
 
-With a team, the app and its widgets share the app group `group.com.j23n.localgallery.next` and a Keychain group. Xcode registers them the first time.
+With a team, the app, its widgets and its extension for the Files app share the app group `group.com.j23n.localgallery.next` and a Keychain group. Xcode registers them the first time.
+
+## Photos in the Files app
+
+On an iPhone or iPad, *Show photos in the Files app* in *Settings* is off at first. Turned on, LocalGallery is a place in the Files app, and in every app that lets you choose a file. A picker that shows Apple Photos can't show other galleries. A Mac doesn't have the switch.
+
+There are two folders: *Recents* with the 100 newest photos and videos, and *Favorites* with the 100 newest favorites. Each file is what other apps get when you share the photo: the original, or a JPEG with your edit. Nothing you do in the Files app changes the library.
+
+- **Left out:** hidden and deleted photos, photos of people you hid, files over 250 MB, and originals that are only in iCloud.
+- **Room:** the files are copies, because the Files app can't open the library. Together they take at most 1 GB, and less when under 6 GB are free.
+- **When:** LocalGallery updates them while it's open, for some seconds after you leave it, and when it works in the background.
+- **Encryption:** the copies that the app leaves are encrypted with a key of their own, like those for the widgets. The system knows the files' names and dates, and its search finds the names. Files that you open are copied by the system, and the app can't encrypt those.
+- **Turned off,** all of these copies are deleted, also the system's.
+
+If LocalGallery isn't in the list in the Files app, choose *Edit* in the menu of its *Browse* tab and turn it on there.
+
+The extension is `App/Files`, and `Kit/Sources/GalleryFiles` does its work. It gets some 20 MB of memory from the system, so it opens files in parts.
 
 ## Albums and folders
 

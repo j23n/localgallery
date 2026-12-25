@@ -30,6 +30,8 @@ final class AppModel {
     private(set) var photosImport: PhotosImport?
     /// Copies new photos from Apple Photos, on iPhone and iPad.
     private(set) var newPhotos: NewPhotos?
+    /// Shows photos in the Files app, on iPhone and iPad.
+    private(set) var files: PhotosInFiles?
     /// A photo is on a black screen, where the iPhone's clock would be black too.
     var isOnBlack = false
     /// Where a click on a widget leads, until the library shows it.
@@ -138,6 +140,7 @@ final class AppModel {
             if isDone { await newPhotos?.findDeletable() }
         }
         await widgets?.finish()
+        await files?.finish()
         return isDone
     }
 
@@ -154,6 +157,9 @@ final class AppModel {
         #endif
         widgets?.stop()
         widgets = Libraries.widgets(for: source).map { WidgetPublisher(library, in: $0) }
+        files?.stop()
+        files = Libraries.files(for: source, library, answers)
+        if Launch.showsInFiles { Task { [files] in await files?.turnOn() } }
         photosImport = Libraries.outside(for: library).map { PhotosImport(from: $0, into: library) }
         newPhotos = Libraries.newPhotos(for: library).map {
             NewPhotos(from: $0, into: library, defaults: answers) { [weak self] in self?.canAdd == true }

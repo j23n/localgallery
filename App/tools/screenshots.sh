@@ -48,6 +48,7 @@ screens=(
     "settings|-library sample -open settings"
     "new-photos|-library sample -open settings -newPhotos YES"
     "new-photos-card|-library sample -newPhotos YES"
+    "files|-library sample -open settings -inFiles YES"
     "settings-end|-library sample -open settings -end YES"
 )
 

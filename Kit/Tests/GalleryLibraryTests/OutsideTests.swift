@@ -338,6 +338,31 @@ extension SyncedLibrary {
         #expect(await library.state().tagging.look == LookState(done: 3))
     }
 
+    /// What an import brought before it stopped or failed is looked at too.
+    @Test(arguments: [true, false]) func looksAtWhatAnImportLeft(isStopped: Bool) async throws {
+        let world = try World(), outside = outside
+        var configuration = world.configuration("Mac")
+        configuration.faceFinder = TextFinder()
+        configuration.tagger = TextTagger()
+        let library = try await world.start(configuration)
+        try await library.perform(.setFindsFaces(true))
+        for name in 1...110 { outside.put("\(name)", [.original: "photo dog ada:\(name)"]) }
+        // From the 31st on, every download fails, and 20 of those in a row end
+        // the import. Up to three that take longer can come in between.
+        if !isStopped { for name in 31...110 { outside.failures["\(name)/L0/001" + OutsideFile.Part.original.rawValue] = LibraryError.notReachable } }
+        let run = Task {
+            for try await progress in library.importPhotos(outside.contents, from: outside, album: nil) where isStopped && progress.done >= 5 { return }
+        }
+        if isStopped { try await run.value } else { await #expect(throws: LibraryError.self) { try await run.value } }
+        // One that was stopped still puts away what it was at.
+        await library.lastImport?.value
+        await library.looking.finish()
+        let state = await library.state()
+        #expect(state.photos.count >= 5 && state.photos.count < 110)
+        #expect(state.photos.allSatisfy { $0.faces.count == 1 && $0.tags == ["Animals/Dog"] })
+        #expect(state.faceFinding.look == LookState(done: state.photos.count) && state.tagging.look == LookState(done: state.photos.count))
+    }
+
     /// Faces wait when the person asks for them later.
     @Test func countsWhatWaitsForTagsAndFacesApart() async throws {
         let world = try World(), finder = HeldFinder()

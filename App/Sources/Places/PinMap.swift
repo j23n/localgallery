@@ -31,7 +31,6 @@ struct PinMap {
         #if os(macOS)
             view.showsZoomControls = true
         #endif
-        view.register(PinAnnotationView.self, forAnnotationViewWithReuseIdentifier: PinAnnotationView.name)
         view.delegate = keeper
         view.onFirstSize = { [weak keeper, weak view] in if let view { keeper?.begin(view) } }
         return view
@@ -112,6 +111,7 @@ final class PinKeeper: NSObject, MKMapViewDelegate {
     // MARK: Where the map is
 
     func begin(_ view: MKMapView) {
+        view.register(PinAnnotationView.self, forAnnotationViewWithReuseIdentifier: PinAnnotationView.name)
         hasBegun = true
         view.setVisibleMapRect(MKMapRect(input.area.padded()), animated: false)
         start(view)

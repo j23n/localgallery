@@ -29,6 +29,15 @@ extension SyncedLibrary {
             guard let main = Layout.main else { throw LibraryError.notFound }
             try await run(main) { try $0.put("findsTags", value) }
             startLooking()
+        case .resetTags(let reset):
+            guard let main = Layout.main else { throw LibraryError.notFound }
+            let round = Face.newID(), own = reset == .everything ? catalog.photos.values.filter(\.hasOwnTags).map(\.photo.id) : []
+            // It isn't a change to these photos by the person: one that another
+            // device deletes meanwhile doesn't come back for it.
+            let library: Step = (main, { try $0.put(Tags.round, round) })
+            let photos: [Step] = try own.map { try (documentID($0), { try Tags.forget(in: $0) }) }
+            try await run([library] + photos)
+            startLooking()
         case .setTaken(let id, let date): try await edit([id]) { try $0.set("taken", date?.text) }
         case .setPlace(let id, let place): try await edit([id]) { try $0.set("place", place?.text) }
         case .setCaption(let id, let caption): try await edit([id]) { try $0.set("caption", caption.isEmpty ? nil : caption) }
@@ -152,6 +161,10 @@ extension SyncedLibrary {
             let token = value ? Face.newID() : ""
             guard value == (catalog.library.faceRound ?? "").isEmpty || catalog.library.faceRound == nil else { return }
             try await run(main) { try $0.put("faceRound", token) }
+            try await dropOldPrints()
+            startLooking()
+        case .resetFaces(let reset):
+            try await resetFaces(reset)
             try await dropOldPrints()
             startLooking()
 
@@ -309,6 +322,26 @@ extension SyncedLibrary {
     }
 
     // MARK: People
+
+    private func resetFaces(_ reset: LookReset) async throws {
+        guard let main = Layout.main else { throw LibraryError.notFound }
+        // Off stays off.
+        let round = (catalog.library.faceRound ?? "").isEmpty ? nil : Face.newID()
+        guard reset == .everything else {
+            if let round { try await run(main) { try $0.put("faceRound", round) } }
+            return
+        }
+        let apart = catalog.library.apart, gone = try catalog.people.keys.map(documentID)
+        let library: Step = (main, { document in
+            if let round { try document.put("faceRound", round) }
+            for pair in apart { try document.put(pair, in: "apart", nil) }
+        })
+        // As with the tags, it's no change to these photos by the person.
+        let photos: [Step] = try catalog.photos.values.filter(\.people.isPersonal).map { try (documentID($0.photo.id), { try PhotoPeople.forget(in: $0) }) }
+        let steps = [library] + photos
+        try await engine.edit(steps, deleting: gone)
+        try await refresh(steps.map(\.id) + gone)
+    }
 
     /// The person that one became part of, if there is one.
     private func known(_ id: String) -> String? { catalog.people[id] == nil ? nil : catalog.root(id) }

@@ -25,7 +25,7 @@ struct Catalog: Sendable {
             var known = entry.people.all { roots[$0] }
             addGuesses(to: &photo.faces, of: entry, &known, roots)
             photo.people = known.sorted()
-            if !library.findsTags {
+            if !library.findsTags || library.isOutdated(entry.tagRound) {
                 photo.tags.removeAll(where: photo.foundTags.contains)
                 photo.foundTags = []
             }
@@ -84,8 +84,9 @@ struct Catalog: Sendable {
     private func guess(_ face: FaceRef, _ roots: [String: String]) -> String? { sorted.guesses[face].flatMap { roots[$0] } }
 
     private func addGuesses(to faces: inout [Face], of entry: PhotoEntry, _ people: inout Set<String>, _ roots: [String: String]) {
-        // Turned off, a box around nobody in particular helps nobody.
-        if library.faceRound?.isEmpty == true {
+        // Turned off, or from before a reset, a box around nobody in particular
+        // helps nobody.
+        if let round = library.faceRound, round.isEmpty || entry.faced?.hasSuffix("/" + round) == false {
             let found = Set(entry.people.faces.filter { $0.by == Mark.auto }.map { $0.ids[0] })
             faces.removeAll { $0.person == nil && found.contains($0.id) }
         }

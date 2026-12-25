@@ -106,12 +106,12 @@ final class PausingFinder: FaceFinder, @unchecked Sendable {
         let finder = TextFinder(), mac = try await first(finder)
         try await add(mac, "ada:1")
         #expect(finder.count == 0)
-        #expect(await mac.state().faceFinding == FaceFinding(isOn: nil, waiting: 0, isPossible: true))
+        #expect(await mac.state().faceFinding == FaceFinding(isOn: nil, isPossible: true))
         try await mac.perform(.setFindsFaces(true))
         await rest(mac)
         #expect(finder.count == 1)
         #expect(await mac.state().photos.first?.faces.count == 1)
-        #expect(await mac.state().faceFinding == FaceFinding(isOn: true, waiting: 0, isPossible: true))
+        #expect(await mac.state().faceFinding == FaceFinding(isOn: true, isPossible: true, look: LookState(done: 1)))
     }
 
     @Test func aGroupGetsANameAndNewPhotosFollow() async throws {
@@ -188,6 +188,77 @@ final class PausingFinder: FaceFinder, @unchecked Sendable {
         await rest(phone)
         #expect(await phone.state().photos.flatMap(\.faces).count == 4)
         #expect(await names(phone).values.filter { $0 == ["Ada"] }.count == 3)
+    }
+
+    @Test func aResetFindsFacesAnewAndKeepsTheNames() async throws {
+        let mac = try await first(), phone = try await world.join(device("Phone", .phone, TextFinder()), to: mac), ada = Person.newID()
+        try await mac.perform(.setFindsFaces(true))
+        try await add(mac, "ada:1", "ada:2", "ada:3", "tom:1")
+        let faces = try #require(await mac.state().faceGroups.first?.faces)
+        try await mac.perform(.nameFaces(Array(faces.prefix(2)), .new(id: ada, name: "Ada")))
+        await rest(mac)
+        let token = await mac.catalog.library.faceRound
+        // Nothing looks until it's settled what shows right after.
+        await mac.looking.stop()
+        try await mac.perform(.resetFaces(.found))
+        await mac.sorting.finish()
+        #expect(await mac.catalog.library.faceRound != token)
+        #expect(await mac.catalog.prints.isEmpty)
+        #expect(await mac.state().photos.flatMap(\.faces).count == 2)
+        #expect(await mac.state().faceGroups.isEmpty)
+        #expect(await mac.state().faceFinding.look.ready == 4)
+
+        try await world.settle(mac, phone)
+        await rest(phone)
+        #expect(await phone.state().photos.flatMap(\.faces).count == 4)
+        #expect(await names(phone).values.filter { $0 == ["Ada"] }.count == 3)
+        #expect(await phone.state().people.map(\.id) == [ada])
+        #expect(await phone.state().faceFinding.look == LookState(done: 4))
+    }
+
+    @Test func aFullResetForgetsThePeopleToo() async throws {
+        let mac = try await first(), phone = try await world.join(device("Phone", .phone, TextFinder()), to: mac)
+        try await mac.perform(.setFindsFaces(true))
+        try await add(mac, "ada:1", "ada:2", "ada:3", "tom:1", "lena:1")
+        try await mac.perform(.nameFaces(#require(await mac.state().faceGroups.first?.faces), .new(id: Person.newID(), name: "Ada")))
+        func photo(_ name: String) async throws -> Photo { try #require(await mac.state().photos.first { $0.name == name }) }
+        // Someone without a face, a face that nobody has to know, and one that the person marked.
+        let tom = try await photo("tom:1.jpg"), lena = try await photo("lena:1.jpg"), area = FaceArea(x: 0.6, y: 0.6, width: 0.2, height: 0.2)
+        try await mac.perform(.addPerson([tom.id], .new(id: Person.newID(), name: "Eva")))
+        try await mac.perform(.removeFace(lena.id, face: lena.faces[0].id))
+        try await mac.perform(.addFace(lena.id, id: Face.newID(), area, .new(id: Person.newID(), name: "Ada")))
+        await rest(mac)
+        try await world.settle(mac, phone)
+        #expect(await phone.state().people.count == 3)
+
+        try await phone.perform(.resetFaces(.everything))
+        let empty = await phone.state()
+        #expect(empty.people.isEmpty && empty.reviews.isEmpty)
+        await rest(phone)
+        try await world.settle(phone, mac)
+        await rest(mac)
+        for library in [mac, phone] {
+            let state = await library.state()
+            #expect(state.people.isEmpty && state.reviews.isEmpty && state.photos.allSatisfy(\.people.isEmpty))
+            #expect(state.photos.map(\.faces.count) == [1, 1, 1, 1, 1])
+            #expect(state.faceGroups.map(\.faces.count) == [3])
+        }
+    }
+
+    @Test func aResetLeavesFindingFacesOff() async throws {
+        let finder = TextFinder(), mac = try await first(finder)
+        try await add(mac, "ada:1")
+        let id = try #require(await mac.state().photos.first?.id)
+        try await mac.perform(.addPerson([id], .new(id: Person.newID(), name: "Ada")))
+        try await mac.perform(.resetFaces(.found))
+        #expect(await mac.state().people.count == 1)
+        #expect(await mac.state().faceFinding.isOn == nil)
+        try await mac.perform(.setFindsFaces(false))
+        try await mac.perform(.resetFaces(.everything))
+        await rest(mac)
+        let state = await mac.state()
+        #expect(state.people.isEmpty && state.photos.allSatisfy(\.people.isEmpty))
+        #expect(state.faceFinding.isOn == false && finder.count == 0)
     }
 
     @Test func anOlderAppLeavesWhatANewerOneSaw() async throws {
@@ -274,18 +345,18 @@ final class PausingFinder: FaceFinder, @unchecked Sendable {
         configuration.faceFinder = finder
         let mac = try await world.start(configuration)
         for name in 1...25 { _ = try await mac.add(world.file("\(name).jpg", "photo \(name)")) }
-        #expect(await mac.state().faceFinding.progress == nil)
+        #expect(await mac.state().faceFinding.look.progress == nil)
 
         try await mac.perform(.setFindsFaces(true))
         await finder.waitForPause()
         await mac.publish()
         // It writes down 20 at a time.
-        #expect(await mac.state().faceFinding.progress == LookProgress(done: 20, total: 25))
-        #expect(await mac.state().tagging.progress == nil)
+        #expect(await mac.state().faceFinding.look.progress == LookProgress(done: 20, total: 25))
+        #expect(await mac.state().tagging.look.progress == nil)
 
         finder.goOn()
         await mac.looking.finish()
-        #expect(await mac.state().faceFinding == FaceFinding(isOn: true, waiting: 0, isPossible: true))
+        #expect(await mac.state().faceFinding == FaceFinding(isOn: true, isPossible: true, look: LookState(done: 25)))
     }
 }
 

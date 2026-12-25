@@ -25,6 +25,8 @@ The library is a [SyncKit](https://github.com/j23n/synckit) vault with the app I
 
 **The library** has the people that the person keeps apart (`apart`), the hidden memories, and whether the app finds tags and faces (`findsTags`, `faceRound`).
 
+**A reset** gives the library a new `tagRound` or `faceRound`. What the app found in an earlier round doesn't show anymore, and every device that can looks at the photos again. A photo's `tagRound` says which round its tags are from. A full reset also removes what the person said: every entry in the photos' `tags`, or in their `faces` and `people`, and every person.
+
 The maps come from a `Genesis` for each kind, so two devices that make the same document start from the same maps.
 
 ## Files

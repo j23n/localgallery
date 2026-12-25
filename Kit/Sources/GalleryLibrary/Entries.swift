@@ -30,6 +30,10 @@ struct PhotoEntry: Sendable {
     var hash: String
     /// Which version of the tagger found its tags; 0 if none did.
     var tagged: Int
+    /// The library's `tagRound` in which its tags were found.
+    var tagRound: String?
+    /// Whether the person added a tag, or took one off.
+    var hasOwnTags: Bool
     /// The documents with its `Clues`.
     var clues: [String]
     /// Whether the person chose from it and the photos like it.
@@ -75,6 +79,7 @@ struct PhotoEntry: Sendable {
         guard let name = document.string("name"), let hash = document.string("hash"), let added = document.string("added").flatMap(Stamp.date) else { return nil }
         self.hash = hash
         tagged = document.number(Tags.field).map { Int($0) } ?? 0
+        tagRound = document.string(Tags.round)
         clues = document.strings(Clues.field)
         isChosen = document.flag(Self.chosen) ?? false
         faced = document.string(FacePrints.field)
@@ -123,6 +128,7 @@ struct PhotoEntry: Sendable {
         }
 
         let tags = Tags(document)
+        hasOwnTags = tags.isPersonal
         let shown = document.string("edit"), kind = document.string("type") ?? ""
         photo = Photo(
             id: id.description, name: name, kind: kind.hasPrefix("video/") ? .video : .image,
@@ -218,6 +224,9 @@ struct LibraryEntry: Sendable {
     var hiddenMemories: Set<String> = []
     /// Whether the app finds tags itself.
     var findsTags = true
+    /// Is new after each reset of the tags. What was found in another round
+    /// doesn't count. Nil until the first.
+    var tagRound: String?
     /// Which round of finding faces the library is in. Empty when that's
     /// turned off, nil until the person was asked.
     var faceRound: String?
@@ -228,8 +237,12 @@ struct LibraryEntry: Sendable {
         apart = keys("apart")
         hiddenMemories = keys("hiddenMemories")
         findsTags = document.flag("findsTags") ?? true
+        tagRound = document.string(Tags.round)
         faceRound = document.string("faceRound")
     }
+
+    /// Whether what the app found on a photo is from before the last reset.
+    func isOutdated(_ round: String?) -> Bool { tagRound != nil && round != tagRound }
 
     static func pair(_ a: String, _ b: String) -> String { min(a, b) + " " + max(a, b) }
 }

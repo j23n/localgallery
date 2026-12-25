@@ -32,6 +32,8 @@ public struct LibraryConfiguration: Sendable {
     /// How much room there is where a folder is, or nil when nobody knows.
     var freeSpace: @Sendable (URL) -> Int64? = { Exporter.freeSpace(at: $0) }
     var now: @Sendable () -> Date = { Date() }
+    /// Why the device shouldn't look at photos now. Nil when it may.
+    var lookPause: @Sendable () -> LookPause? = { SyncedLibrary.systemPause }
 
     public init(folder: URL, store: any ObjectStore, secrets: any SecretStore, deviceName: String, deviceKind: Device.Kind,
                 reader: any MediaReader, renderer: @escaping PictureRenderer, tagger: (any PhotoTagger)? = nil, faceFinder: (any FaceFinder)? = nil,

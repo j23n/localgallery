@@ -111,7 +111,16 @@ struct PhotoPeople: Hashable, Sendable {
 
     func marks(_ face: String) -> Marks? { faces.first { $0.ids.contains(face) } }
 
+    /// Whether the person said anything about who is on the photo.
+    var isPersonal: Bool { !others.isEmpty || faces.contains { $0.by != Mark.auto || !$0.names.isEmpty || !$0.refused.isEmpty } }
+
     // MARK: Writing
+
+    /// Removes every face and everyone, and what the person said about them.
+    static func forget(in document: Document) throws {
+        for key in keys(document) { try document.put(key, in: "people", nil) }
+        for face in document.map("faces").map({ document.keys(obj: $0) }) ?? [] { try document.put(face, in: "faces", nil) }
+    }
 
     private static func refusal(_ key: String) -> (face: String, person: String)? {
         let parts = key.split(separator: " ")

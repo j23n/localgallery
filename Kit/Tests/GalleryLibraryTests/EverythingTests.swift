@@ -50,6 +50,8 @@ import Testing
         case .setMemoriesHidden: "setMemoriesHidden"
         case .setFindsTags: "setFindsTags"
         case .setFindsFaces: "setFindsFaces"
+        case .resetTags: "resetTags"
+        case .resetFaces: "resetFaces"
         case .answer: "answer"
         }
     }
@@ -59,8 +61,8 @@ import Testing
         var state = await library.state()
         for index in state.photos.indices { state.photos[index].onDevice = [] }
         state.sync = SyncStatus()
-        state.tagging.waiting = 0
-        state.faceFinding.waiting = 0
+        state.tagging.look = LookState()
+        state.faceFinding.look = LookState()
         return state
     }
 
@@ -136,6 +138,8 @@ import Testing
         try await change(.setMemoriesHidden(["on/12-23"], true))
         try await change(.setFindsTags(false))
         try await change(.setFindsFaces(true))
+        try await change(.resetTags(.everything))
+        try await change(.resetFaces(.everything))
         try await change(.trash([b]))
         try await change(.restore([b]))
         try await change(.chooseSimilar(keep: [a], trash: [b]))
@@ -156,6 +160,6 @@ import Testing
         try await world.settle(mac, phone, pad)
         #expect(await pad.state().photos.map(\.id) == [a])
         #expect(await shared(pad) == shared(mac))
-        #expect(done.count == 40)
+        #expect(done.count == 42)
     }
 }

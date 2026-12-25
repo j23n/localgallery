@@ -268,7 +268,7 @@ extension SyncedLibrary {
         try await library.bring(outside)
         let photo = try await library.photo("IMG_1.HEIC")
         #expect(photo.tags == ["Animals/Dog", "Nature/Beach"] && photo.foundTags == ["Nature/Beach"])
-        #expect(await library.waitingForLook().tags == 0)
+        #expect(await library.looks().tags.waiting == 0)
 
         try await library.perform(.removeTag([photo.id], "Nature/Beach"))
         outside.change("1") { $0.tags = ["Animals/Dog", "Nature/Beach", "Summer"] }
@@ -289,7 +289,7 @@ extension SyncedLibrary {
         // The next run doesn't look again.
         try await library.bring(outside)
         #expect(finder.count == 1)
-        #expect(await library.waitingForLook().faces == 0)
+        #expect(await library.looks().faces.waiting == 0)
     }
 
     /// Tags come with the import. Faces wait when the person asks for them later.
@@ -302,11 +302,11 @@ extension SyncedLibrary {
         for name in ["1", "2"] { outside.put(name, [.original: "photo dog ada:\(name)"]) }
         try await library.bring(outside)
         try await library.perform(.setFindsFaces(true))
-        #expect(await library.state().tagging == Tagging(isOn: true, waiting: 0))
-        #expect(await library.state().faceFinding.waiting == 2)
+        #expect(await library.state().tagging == Tagging(isOn: true, look: LookState(done: 2)))
+        #expect(await library.state().faceFinding.look.waiting == 2)
         finder.release()
         await library.looking.finish()
-        #expect(await library.state().faceFinding.waiting == 0)
+        #expect(await library.state().faceFinding.look.waiting == 0)
     }
 
     @Test func editsThatComeChangeAndGo() async throws {

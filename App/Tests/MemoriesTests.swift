@@ -8,7 +8,8 @@ import Testing
 @testable import LocalGallery
 
 @MainActor @Test func aHiddenMemoryGoesAndComesBack() async throws {
-    let library = LibraryModel(SampleLibrary(filled: true, render: Renderer.jpeg))
+    let library = LibraryModel(
+        SampleLibrary(filled: true, render: Renderer.jpeg), addressBook: SampleAddressBook())
     let following = Task { await library.follow() }
     defer { following.cancel() }
     func wait(until isTrue: () -> Bool) async throws {

@@ -27,6 +27,7 @@ struct RootView: View {
                 LibraryView()
                     .environment(library)
                     .task(id: ObjectIdentifier(library)) { await library.follow() }
+                    .task(id: ObjectIdentifier(library.contacts)) { await library.contacts.follow() }
                     #if os(macOS)
                         .onAppear {
                             guard app.opensPhotosImport else { return }

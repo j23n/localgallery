@@ -167,6 +167,7 @@ private struct PersonActions: View {
             library.send(.setPersonFeatured(person.id, !person.isFeatured))
         }
         Button("Rename…", systemImage: "pencil") { library.renaming = .person(person) }
+        ContactActions(person: person)
         Button("Choose Picture…", systemImage: "person.crop.square") { library.choosingPicture = person }
         Menu("Merge Into", systemImage: "person.2") {
             ForEach(library.visiblePeople.filter { $0.id != person.id }) { other in

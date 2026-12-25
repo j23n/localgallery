@@ -207,5 +207,14 @@ struct StoredPerson: StoredText, Hashable {
     var by: String
 }
 
+/// Says in a person's `contact` who they are in the address book.
+struct StoredContact: StoredText {
+    var id: String
+    var name: String
+
+    init(_ link: ContactLink) { (id, name) = (link.id, link.name) }
+    var link: ContactLink { ContactLink(id: id, name: name) }
+}
+
 /// Who said so, in `tags`, `faces` and `people`. `no` keeps the app from adding it again.
 enum Mark { static let me = "me", auto = "auto", no = "no" }

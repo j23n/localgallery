@@ -42,7 +42,7 @@ private func place() -> WidgetPlace {
 }
 
 @MainActor @Test func aWidgetOpensItsPhotoInItsAlbum() async throws {
-    let library = LibraryModel(try await openLibrary())
+    let library = LibraryModel(try await openLibrary(), addressBook: SampleAddressBook())
     let following = Task { await library.follow() }
     while !library.isLoaded { try await Task.sleep(for: .milliseconds(5)) }
     following.cancel()

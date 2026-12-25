@@ -272,9 +272,17 @@ private struct FacesQuestion: ViewModifier {
             .sheet(item: $library.asking) { FacesSheet(question: $0) }
             .sheet(item: $library.wrongPhotos) { WrongPhotosSheet(wrong: $0) }
             .sheet(item: $library.choosingPicture) { PersonPictureSheet(person: $0) }
+            .sheet(item: $library.linking) { LinkContactSheet(person: $0) }
+            .sheet(item: $library.showingContact) { ContactSheet(contact: $0) }
             .onChange(of: library.isLoaded, initial: true) {
                 if Launch.asksWho, let group = library.state.faceGroups.first {
                     library.asking = FaceQuestion(kind: .who(likely: group.likely), faces: group.faces)
+                }
+                guard library.isLoaded, case .person(let id) = Launch.route else { return }
+                let person = library.index.people[id]
+                if Launch.linksContact { library.linking = person }
+                if Launch.showsContact {
+                    library.showingContact = person?.contact.map { Contact(id: $0.id, name: $0.name) }
                 }
             }
     }

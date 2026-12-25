@@ -124,6 +124,14 @@ To fix wrong photos on a person's page, choose *Fix Wrong Photos* in its menu, p
 
 Everything happens on your devices, with two small models in `../Kit/Sources/GalleryFaces`. What a face looks like is kept as 128 numbers, which sync encrypted. When you turn finding off or erase a photo, its numbers are deleted on all devices. The names that the app gives aren't stored; each device works them out. `Kit/Sources/GalleryLibrary/FaceSorter.swift` has the limits for when two faces count as one person.
 
+### Contacts
+
+Where you type a name, the app can suggest people from this device's address book. Choose *Suggest Names from Contacts* there or in *Settings*, and the system asks whether LocalGallery may see your contacts. On an iPhone or iPad you can allow only some of them. Choose a contact, and the new person gets their name and is linked to them.
+
+*Link to Contact* in a person's menu links someone who is in the library already. They keep their name, and are found by the contact's name too. The same menu shows the contact's card and removes the link.
+
+The app changes nothing in your contacts. The library keeps only the name and the ID of a contact that you linked, which sync encrypted. A contact has another ID on each device, so your other devices find it by its name. They show no card when the contact got a new name since, or when two contacts have that name. Then link it again.
+
 ## Tags
 
 The app finds tags such as *Animals › Dog* or *Nature › Beach* with the image classifier that's part of the system, so nothing leaves the device for them. The device that imports a photo looks at it once, and the tags sync. Photos that nobody has looked at get their tags while the app is open. The settings show how many are left, for tags and for faces. In a photo's details, found tags are lighter than your own. Remove one, and it doesn't come back.

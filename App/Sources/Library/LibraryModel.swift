@@ -25,6 +25,7 @@ final class LibraryModel {
     @ObservationIgnored let library: any Library
     @ObservationIgnored let pictures: PictureCache
     let memories = MemoriesModel()
+    let contacts: ContactsModel
     private(set) var index = Index(LibraryState())
     private(set) var isLoaded = false
     private(set) var importing: ImportProgress?
@@ -50,6 +51,10 @@ final class LibraryModel {
     var wrongPhotos: WrongPhotos?
     /// Someone to choose a picture for.
     var choosingPicture: Person?
+    /// Someone to link to a contact.
+    var linking: Person?
+    /// A contact whose card is open.
+    var showingContact: Contact?
     /// A change that can't be taken back, until the person says yes or no.
     var question: Question?
 
@@ -86,8 +91,9 @@ final class LibraryModel {
 
     var state: LibraryState { index.state }
 
-    init(_ library: any Library) {
+    init(_ library: any Library, addressBook: any AddressBook) {
         self.library = library
+        contacts = ContactsModel(addressBook)
         pictures = PictureCache(library)
     }
 
@@ -97,6 +103,7 @@ final class LibraryModel {
         let photos: [EntityID: Photo]
         let albums: [EntityID: Album]
         let people: [EntityID: Person]
+        /// What a search finds each person by.
         let names: [EntityID: String]
         let grid: [Photo]
         let months: [PhotoMonth]
@@ -110,7 +117,7 @@ final class LibraryModel {
             photos = Dictionary(state.photos.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
             albums = Dictionary(state.albums.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
             people = Dictionary(state.people.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-            names = people.mapValues(\.name)
+            names = people.mapValues { [$0.name, $0.contact?.name].compactMap(\.self).joined(separator: " ") }
             grid = state.photos.browsable
             months = grid.byMonth()
             var ofPerson: [EntityID: [Photo]] = [:]
@@ -197,18 +204,19 @@ final class LibraryModel {
     func people(matching text: String, without: [EntityID] = []) -> [Person] {
         let text = text.trimmingCharacters(in: .whitespaces)
         func count(_ person: Person) -> Int { index.photosOfPerson[person.id]?.count ?? 0 }
-        func isSame(_ person: Person) -> Bool { person.name.compare(text, options: .caseInsensitive) == .orderedSame }
+        func isSame(_ person: Person) -> Bool { person.isCalled(text) }
         func fits(_ person: Person) -> Bool {
             if text.isEmpty { return !person.isHidden && count(person) > 0 }
-            if isSame(person) { return true }
-            let words: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive]
-            return !person.isHidden
-                && (person.name.range(of: text, options: words.union(.anchored)) != nil
-                    || person.name.range(of: " " + text, options: words) != nil)
+            return isSame(person) || !person.isHidden && person.isName(for: text)
         }
         return state.people.filter { !$0.name.isEmpty && !without.contains($0.id) && fits($0) }.sorted {
             (isSame($0) ? 1 : 0, count($0), $1.name) > (isSame($1) ? 1 : 0, count($1), $0.name)
         }
+    }
+
+    /// Contacts who aren't in the library yet, for the same text.
+    func newContacts(matching text: String) -> [Contact] {
+        contacts.book.newContacts(matching: text, people: state.people)
     }
 
     // MARK: Changing

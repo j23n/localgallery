@@ -89,13 +89,19 @@ public struct Person: Identifiable, Hashable, Sendable {
     public var isFeatured: Bool
     /// A photo that shows them.
     public var cover: EntityID?
+    /// Who they are in the address book.
+    public var contact: ContactLink?
 
-    public init(id: EntityID, name: String, isHidden: Bool = false, isFeatured: Bool = false, cover: EntityID? = nil) {
+    public init(
+        id: EntityID, name: String, isHidden: Bool = false, isFeatured: Bool = false, cover: EntityID? = nil,
+        contact: ContactLink? = nil
+    ) {
         self.id = id
         self.name = name
         self.isHidden = isHidden
         self.isFeatured = isFeatured
         self.cover = cover
+        self.contact = contact
     }
 
     /// The ID for a new person.

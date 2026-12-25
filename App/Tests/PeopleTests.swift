@@ -21,3 +21,29 @@ import Testing
     let drag = FaceArea(x: 0.9, y: 0.2, width: 0.2, height: 0.3)
     #expect(FaceMarking.finished(drag, aspect: 1.5) == drag.inside)
 }
+
+@MainActor @Test func namesComeFromTheAddressBookToo() async throws {
+    let library = try await openSample()
+    // Lena Berg is in the library already, as Lena.
+    #expect(library.people(matching: "berg").map(\.name) == ["Lena"])
+    #expect(library.newContacts(matching: "l").map(\.name) == ["Ada Lindqvist", "Lukas Brandt", "Nora Feld"])
+    #expect(library.newContacts(matching: "").count == 5)
+
+    let lukas = try #require(library.newContacts(matching: "lukas").first)
+    let choice = PersonChoice.new(id: Person.newID(), name: lukas.name, contact: lukas.link)
+    #expect(await library.perform(.addPerson(["photo:lake"], choice)))
+    for await state in library.library.updates() {
+        let person = try #require(state.people.first { $0.name == "Lukas Brandt" })
+        #expect(library.contacts.contact(of: person) == lukas)
+        break
+    }
+}
+
+@MainActor @Test func contactsStayAwayWithoutAccess() async {
+    for access in [ContactAccess.notAsked, .denied] {
+        let contacts = ContactsModel(SampleAddressBook(access: access))
+        await contacts.ask()
+        #expect(contacts.access == access)
+        #expect(contacts.book.contacts.isEmpty)
+    }
+}

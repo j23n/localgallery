@@ -175,6 +175,10 @@ import Testing
         for library in [mac, phone] {
             #expect(await names(library) == ["a.jpg", "b.jpg", "c.jpg"])
             #expect(await library.state().photos.first { $0.id == photo }?.isFavorite == true)
+            for photo in await library.state().photos {
+                let original = try await library.original(of: photo.id)
+                #expect(try String(contentsOf: original, encoding: .utf8) == "photo " + photo.name.dropLast(4))
+            }
         }
         #expect(await phone.state().sync.phase == .idle)
     }

@@ -101,9 +101,14 @@ mac() {
         "$app" -ApplePersistenceIgnoreState YES ${arguments[@]+"${arguments[@]}"} >"$out/mac-$name.log" 2>&1 &
         pid=$!
         sleep 5
-        # The window alone, or all of the screen when it isn't found.
+        # The window alone. When it isn't found, only GitHub's runners take all
+        # of the screen, because on another Mac it can show someone's own things.
         window="$(swift tools/window.swift "$pid" ${title:+"$title"} || true)"
-        screencapture -x ${window:+-o -l "$window"} "$out/mac-$name.png" || echo "no screenshot of $name"
+        if [[ -n "$window" || -n "${GITHUB_ACTIONS:-}" ]]; then
+            screencapture -x ${window:+-o -l "$window"} "$out/mac-$name.png" || echo "no screenshot of $name"
+        else
+            echo "no window for $name"
+        fi
         if ! kill "$pid" 2>/dev/null; then
             echo "the app had quit on $name:"
             head -c 1500 "$out/mac-$name.log"

@@ -47,7 +47,8 @@ struct AlbumsView: View {
     private func row(_ row: AlbumTreeRow) -> some View {
         HStack(spacing: 8) {
             NavigationLink(value: Route.album(row.id)) { AlbumRow(album: row.album) }
-                .navigationLinkIndicatorVisibility(row.isEmpty ? .automatic : .hidden)
+                // The only arrows are those that open a folder in the tree.
+                .navigationLinkIndicatorVisibility(.hidden)
             if !row.isEmpty { FolderArrow(id: row.id, open: $open) }
         }
         .padding(.leading, CGFloat(row.depth) * 18)

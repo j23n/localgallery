@@ -51,6 +51,8 @@ screens=(
     "similar|-library sample-similar -open similar"
     "similar-group|-library sample-similar -open similar:photo:mist"
     "collections-similar|-library sample-similar"
+    "working|-library sample-looking -show photos"
+    "working-all|-library sample-looking -show photos -activity YES"
     "sync-notices|-library sample-notices -open sync"
     "settings|-library sample -open settings"
     "new-photos|-library sample -open settings -newPhotos YES"

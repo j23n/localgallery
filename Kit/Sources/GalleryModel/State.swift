@@ -47,10 +47,27 @@ public struct Tagging: Hashable, Sendable {
     public var isOn: Bool
     /// The photos it still has to look at.
     public var waiting: Int
+    /// How far it is, while it looks at photos that were here before.
+    public var progress: LookProgress?
 
-    public init(isOn: Bool = true, waiting: Int = 0) {
+    public init(isOn: Bool = true, waiting: Int = 0, progress: LookProgress? = nil) {
         self.isOn = isOn
         self.waiting = waiting
+        self.progress = progress
+    }
+}
+
+/// How far the app is with looking at photos, for tags or for faces.
+public struct LookProgress: Hashable, Sendable {
+    /// The photos it has looked at since it began.
+    public var done: Int
+    /// Those, and the ones that it can still look at. Photos whose pictures
+    /// aren't on this device don't count.
+    public var total: Int
+
+    public init(done: Int, total: Int) {
+        self.done = done
+        self.total = total
     }
 }
 

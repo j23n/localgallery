@@ -32,6 +32,7 @@ struct RootView: View {
                         .onAppear {
                             guard app.opensPhotosImport else { return }
                             app.opensPhotosImport = false
+                            app.photosImport?.open()
                             openWindow(id: ImportWindow.id)
                         }
                     #endif

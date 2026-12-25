@@ -12,7 +12,7 @@ public struct PhotoMonth: Identifiable, Hashable, Sendable {
 extension Array where Element == Photo {
     /// What a grid shows: no hidden or trashed photos, and only the picked
     /// frames of a burst.
-    public var browsable: [Photo] { filter { !$0.isHidden && $0.trashed == nil && $0.isPick } }
+    public var browsable: [Photo] { filter(\.isBrowsable) }
 
     /// Months in the photos' order. A photo counts to the month it was taken
     /// in at its own place.
@@ -41,6 +41,25 @@ extension LibraryState {
     /// The albums and folders in a folder, or at the top for nil, in their order.
     public func albums(in parent: EntityID?) -> [Album] {
         albums.filter { $0.parent == parent }.sorted(by: Album.isInOrder)
+    }
+
+    /// How many photos each album shows. Folders are missing.
+    /// - Parameter photos: all photos by ID.
+    public func countsOfAlbums(_ photos: [EntityID: Photo]) -> [EntityID: Int] {
+        let counts = albums.filter { $0.kind == .album }.map { album in
+            (album.id, album.photos.count { photos[$0]?.isBrowsable ?? false })
+        }
+        return Dictionary(counts, uniquingKeysWith: { first, _ in first })
+    }
+
+    /// The albums without the folders, the one with the newest photo first.
+    /// - Parameter photos: all photos by ID.
+    public func albumsByNewest(_ photos: [EntityID: Photo]) -> [Album] {
+        // Once for each album: a sort compares each of them many times.
+        let dated = albums.filter { $0.kind == .album }.map { album in
+            (album: album, newest: album.photos.compactMap { photos[$0]?.sortDate }.max() ?? .distantPast)
+        }
+        return dated.sorted { $0.newest > $1.newest }.map(\.album)
     }
 
     /// Whether the album is `folder` itself or somewhere below it. Two devices
@@ -72,6 +91,9 @@ extension Review {
 }
 
 extension Photo {
+    /// Whether a grid shows it.
+    public var isBrowsable: Bool { !isHidden && trashed == nil && isPick }
+
     /// The same photo under another ID.
     public func copy(id: EntityID) -> Photo {
         Photo(

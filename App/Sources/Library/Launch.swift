@@ -27,6 +27,7 @@ import GalleryModel
 /// - `-search lake`: the search for a text. `-with person:ada`,
 ///   `-tagged Nature/Lake` and `-year 2026` narrow it down, also without a text.
 /// - `-end YES`: the end of the settings.
+/// - `-activity YES`: on iPhone and iPad, all that the app works on.
 /// - `-import look`: the import from Apple Photos, at a step by its name in
 ///   `PhotosImport.Step`.
 /// - `-newPhotos YES`: copies new photos from Apple Photos, and offers to
@@ -93,6 +94,7 @@ enum Launch {
     static var copiesNewPhotos: Bool { isOn("newPhotos") }
     static var showsInFiles: Bool { isOn("inFiles") }
     static var showsEnd: Bool { isOn("end") }
+    static var showsActivity: Bool { isOn("activity") }
 
     static var importStep: PhotosImport.Step? { text("import").flatMap { PhotosImport.Step(rawValue: $0) } }
 

@@ -54,11 +54,11 @@ struct CollectionsView: View {
                 if !library.state.photos.isEmpty || !library.state.albums.isEmpty {
                     // The sidebar has all albums, where there's one.
                     row("Albums", link: LibraryView.hasSidebar ? nil : .albums) {
-                        if albums.isEmpty {
+                        if library.index.albumsByNewest.isEmpty {
                             Button("New Album…", systemImage: "plus") { library.making = .init() }
                                 .buttonStyle(SecondButtonStyle())
                         }
-                        ForEach(albums) { album in
+                        ForEach(library.index.albumsByNewest) { album in
                             NavigationLink(value: Route.album(album.id)) { AlbumCard(album: album) }
                                 .frame(width: 168)
                         }
@@ -87,14 +87,6 @@ struct CollectionsView: View {
     }
 
     private var recent: [PhotoMonth] { Array(library.index.months.filter { !$0.photos.isEmpty }.prefix(8)) }
-
-    private var albums: [Album] {
-        library.state.albums.filter { $0.kind == .album }.sorted { newest($0) > newest($1) }
-    }
-
-    private func newest(_ album: Album) -> Date {
-        album.photos.compactMap { library.index.photos[$0]?.sortDate }.max() ?? .distantPast
-    }
 
     private var reviews: some View {
         NavigationLink(value: Route.reviews) {

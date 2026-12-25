@@ -45,6 +45,31 @@ final class HeldFinder: FaceFinder {
     }
 }
 
+/// Finds nothing, and waits before one of its pictures.
+final class PausingFinder: FaceFinder, @unchecked Sendable {
+    private let pause: Int
+    private let lock = NSLock()
+    private var looks = 0
+    private let reached = AsyncStream<Void>.makeStream(), held = AsyncStream<Void>.makeStream()
+
+    init(before pause: Int) { self.pause = pause }
+
+    func waitForPause() async { for await _ in reached.stream {} }
+    func goOn() { held.continuation.finish() }
+
+    func faces(in picture: Data) async throws -> [FoundFace] {
+        let look = lock.withLock {
+            looks += 1
+            return looks
+        }
+        if look == pause {
+            reached.continuation.finish()
+            for await _ in held.stream {}
+        }
+        return []
+    }
+}
+
 @Suite struct FaceFindingTests {
     private let world: World
     init() throws { world = try World() }
@@ -241,6 +266,26 @@ final class HeldFinder: FaceFinder {
         try await mac.perform(.setFindsFaces(true))
         await rest(mac)
         #expect(await mac.state().photos.allSatisfy(\.faces.isEmpty))
+    }
+
+    @Test func saysHowFarItIsWhileItLooks() async throws {
+        let finder = PausingFinder(before: 23)
+        var configuration = world.configuration("Mac")
+        configuration.faceFinder = finder
+        let mac = try await world.start(configuration)
+        for name in 1...25 { _ = try await mac.add(world.file("\(name).jpg", "photo \(name)")) }
+        #expect(await mac.state().faceFinding.progress == nil)
+
+        try await mac.perform(.setFindsFaces(true))
+        await finder.waitForPause()
+        await mac.publish()
+        // It writes down 20 at a time.
+        #expect(await mac.state().faceFinding.progress == LookProgress(done: 20, total: 25))
+        #expect(await mac.state().tagging.progress == nil)
+
+        finder.goOn()
+        await mac.looking.finish()
+        #expect(await mac.state().faceFinding == FaceFinding(isOn: true, waiting: 0, isPossible: true))
     }
 }
 

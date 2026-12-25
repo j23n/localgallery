@@ -31,11 +31,11 @@ public actor SampleLibrary: Library {
 
     /// - Parameter filled: With the drawn photos, or empty.
     /// - Parameter findsFaces: Adds faces that wait for a name.
-    /// - Parameter findsSimilar: Adds photos of nearly the same thing.
-    public init(filled: Bool, findsFaces: Bool = false, findsSimilar: Bool = false, render: @escaping PictureRenderer) {
+    /// - Parameter similar: How many groups of photos of nearly the same thing to add.
+    public init(filled: Bool, findsFaces: Bool = false, similar: Int = 0, render: @escaping PictureRenderer) {
         var content = filled ? SampleContent.drawn() : .empty()
         if findsFaces { content.addFaces() }
-        if findsSimilar { content.addSimilar() }
+        if similar > 0 { content.addSimilar(similar) }
         self.init(content: content, render: render)
     }
 

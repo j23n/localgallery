@@ -155,10 +155,21 @@ struct SampleContent: Sendable {
         state.photos.sort { ($0.sortDate, $0.id) > ($1.sortDate, $1.id) }
     }
 
-    /// Adds photos as if some things had been taken several times in a row.
-    mutating func addSimilar() {
-        state.similar = [("snow", 5), ("mist", 23), ("lighthouse", 8), ("p2", 11)].compactMap { picture, count in
-            guard let first = state.photos.first(where: { $0.id == Self.id("photo", picture) }) else { return nil }
+    /// Adds photos as if some things had been taken several times in a row. After
+    /// four different groups, the first photo repeats, on a day of its own each time.
+    mutating func addSimilar(_ groups: Int) {
+        let drawn = [("snow", 5), ("mist", 23), ("lighthouse", 8), ("p2", 11)]
+        state.similar = (0..<groups).compactMap { group in
+            let (picture, count) = group < drawn.count ? drawn[group] : ("snow", 2 + group % 9)
+            guard var first = state.photos.first(where: { $0.id == Self.id("photo", picture) }) else { return nil }
+            if group >= drawn.count {
+                let date = first.sortDate.addingTimeInterval(Double(drawn.count - group) * 86_400)
+                first = first.copy(id: "\(first.id)-group-\(group)")
+                first.taken = CaptureDate(date: date, offset: first.taken?.offset ?? 0)
+                first.added = date
+                pictures[first.id] = .shot(picture, EditSteps())
+                state.photos.append(first)
+            }
             let more = (1...count).map { number -> EntityID in
                 let date = first.sortDate.addingTimeInterval(Double(number) * 3)
                 var photo = first.copy(id: "\(first.id)-\(number)")

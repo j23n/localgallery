@@ -16,7 +16,8 @@ import SyncKitUI
 /// - `-library sample` opens the sample photos, `-library sample-new` starts
 ///   at the first launch without anything, `-library sample-notices` has
 ///   something to tell about sync, `-library sample-faces` has faces without a
-///   name, and `-library sample-similar` has photos that look alike.
+///   name, `-library sample-similar` has photos that look alike, and
+///   `-library sample-many-similar` has 500 groups of them.
 /// - `-profile <name>` keeps a library of its own under that name, so a second
 ///   copy of the app on one Mac is a second device.
 /// - `-store <folder>` is where the devices meet instead of in iCloud. Without
@@ -38,6 +39,7 @@ enum Libraries {
         case "sample-notices": .sample(.notices)
         case "sample-faces": .sample(.faces)
         case "sample-similar": .sample(.similar)
+        case "sample-many-similar": .sample(.manySimilar)
         case "sample-new": .sample(.new)
         default: .synced(SyncedLibraryOpener(cloud ?? test))
         }

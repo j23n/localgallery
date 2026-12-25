@@ -56,6 +56,11 @@ struct LibraryView: View {
     @State private var whole = WholeWindow()
     /// What the sidebar goes back to when the map closes.
     @State private var columnsBefore: NavigationSplitViewVisibility?
+    #if os(macOS)
+        /// Whether the map has the sidebar away. The window remembers that when the
+        /// app quits, so the next start brings it back.
+        @AppStorage("mapHidesSidebar") private var mapHidesSidebar = false
+    #endif
 
     var body: some View {
         #if os(iOS)
@@ -102,6 +107,7 @@ struct LibraryView: View {
     private var split: some View {
         NavigationSplitView(columnVisibility: $columns, preferredCompactColumn: $column) {
             Sidebar(section: $section)
+                .toolbar(removing: whole.isTaken ? .sidebarToggle : nil)
                 .navigationSplitViewColumnWidth(min: 180, ideal: 240, max: 400)
         } detail: {
             let section = section ?? .collections
@@ -114,7 +120,14 @@ struct LibraryView: View {
             } else if let columnsBefore {
                 columns = columnsBefore
                 self.columnsBefore = nil
+            } else {
+                #if os(macOS)
+                    if mapHidesSidebar { columns = .all }
+                #endif
             }
+            #if os(macOS)
+                mapHidesSidebar = whole.isTaken
+            #endif
         }
         #if os(iOS)
             // An upright iPad has no room for the sidebar next to a screen.

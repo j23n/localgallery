@@ -115,7 +115,10 @@ extension View {
         #if os(iOS)
             toolbarVisibility(.hidden, for: .navigationBar, .tabBar)
         #else
-            toolbarVisibility(.hidden, for: .windowToolbar)
+            // Without the toolbar itself, the window's buttons would be gone too.
+            navigationBarBackButtonHidden()
+                .toolbar(removing: .title)
+                .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
         #endif
     }
 

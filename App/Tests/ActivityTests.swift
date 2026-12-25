@@ -1,4 +1,6 @@
+import Foundation
 import GalleryModel
+import GallerySample
 import Testing
 
 @testable import LocalGallery
@@ -47,4 +49,35 @@ import Testing
         #expect(activities(photos: photos, findsFaces: nil).alongside == [.tags])
         #expect(activities(photos: photos, faces: LookProgress(done: 1, total: 2)).alongside == [.tags])
     }
+}
+
+/// A click on the bar opens the import window, and only the person's own choice
+/// of the import calls `open()`.
+@MainActor @Test func anImportLooksOnlyWhenItIsAskedTo() async throws {
+    let photos = CountingPhotos()
+    let photosImport = PhotosImport(from: photos, into: SampleLibrary(filled: false, render: Renderer.jpeg))
+    #expect(!photosImport.isRunning && photosImport.contents == nil)
+    #expect(await photos.looks == 0)
+
+    photosImport.open()
+    #expect(photosImport.isRunning)
+    while photosImport.isRunning { try await Task.sleep(for: .milliseconds(5)) }
+    #expect(photosImport.contents != nil)
+
+    // It keeps what it found when the window opens again.
+    photosImport.open()
+    #expect(!photosImport.isRunning)
+    #expect(await photos.looks == 1)
+}
+
+/// Has nothing, and counts how often it's asked.
+private actor CountingPhotos: OutsideLibrary {
+    private(set) var looks = 0
+
+    func contents(report: @escaping @Sendable (_ done: Int, _ total: Int) -> Void) async throws -> OutsideContents {
+        looks += 1
+        return OutsideContents(photos: [], albums: [], otherAlbums: 0)
+    }
+
+    func copy(_ file: OutsideFile, of photo: OutsidePhoto, to url: URL) async throws {}
 }

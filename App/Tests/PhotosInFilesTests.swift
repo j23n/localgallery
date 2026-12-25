@@ -10,16 +10,19 @@ import Testing
 private actor FakeFilesApp: FilesApp {
     private(set) var isAdded = false
     private(set) var refreshes = 0
-    var fails = false
+    private var fails = false
 
     func add() throws {
         if fails { throw CocoaError(.featureUnsupported) }
         isAdded = true
     }
-    func remove() { isAdded = false }
+    func remove() throws {
+        if fails { throw CocoaError(.featureUnsupported) }
+        isAdded = false
+    }
     func refresh() { refreshes += 1 }
     func isTurnedOff() -> Bool { false }
-    func fail() { fails = true }
+    func fail(_ fails: Bool) { self.fails = fails }
 }
 
 @MainActor private final class Place {
@@ -100,11 +103,30 @@ private actor FakeFilesApp: FilesApp {
     @Test func itStaysOffWhenTheFilesAppRefuses() async throws {
         let place = Place()
         defer { place.end() }
-        await place.files.fail()
+        await place.files.fail(true)
         let model = place.open()
         await model.turnOn()
         #expect(!model.isOn && !model.isBusy)
         #expect(model.failure != nil)
-        #expect(!FileManager.default.fileExists(atPath: place.place.folder.path))
+        #expect(try FileManager.default.contentsOfDirectory(atPath: place.root.path) == [])
+    }
+
+    @Test func theCopiesGoAlsoWhenTheFilesAppFails() async throws {
+        let place = Place()
+        defer { place.end() }
+        var model = place.open()
+        await model.turnOn()
+        await place.files.fail(true)
+        await model.turnOff()
+        #expect(!model.isOn && model.failure != nil)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: place.root.path) == [])
+        #expect(await place.files.isAdded)
+
+        // The next launch takes it out of the Files app.
+        await place.files.fail(false)
+        model = place.open()
+        for _ in 0..<500 where await place.files.isAdded { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(await !place.files.isAdded)
+        #expect(model.failure == nil)
     }
 }

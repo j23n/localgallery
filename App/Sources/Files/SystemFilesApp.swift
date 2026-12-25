@@ -1,5 +1,6 @@
 #if os(iOS)
     import FileProvider
+    import GalleryModel
 
     /// The Files app of this iPhone or iPad.
     struct SystemFilesApp: FilesApp {
@@ -9,11 +10,21 @@
             NSFileProviderDomain(identifier: Self.identifier, displayName: "LocalGallery")
         }
 
-        func add() async throws { try await NSFileProviderManager.add(domain) }
+        func add() async throws {
+            do {
+                try await NSFileProviderManager.add(domain)
+            } catch let error as NSFileProviderError where error.code == .providerNotFound && ExtensionPlace.isTest {
+                throw LibraryError.failed("The system only allows it in a build that’s signed with a team.")
+            }
+        }
 
         func remove() async throws {
-            guard try await current() != nil else { return }
-            try await NSFileProviderManager.remove(domain)
+            do {
+                guard try await current() != nil else { return }
+                try await NSFileProviderManager.remove(domain)
+            } catch let error as NSFileProviderError where error.code == .providerNotFound {
+                // The system doesn't know the extension, so it's nowhere.
+            }
         }
 
         func refresh() async {

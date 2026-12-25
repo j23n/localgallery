@@ -22,6 +22,8 @@ protocol FilesApp: Sendable {
 final class PhotosInFiles {
     private static let log = Logger(subsystem: "com.j23n.localgallery", category: "files")
     private static let key = "showsPhotosInFiles"
+    /// Whether something may be left from before it was turned off.
+    private static let leavingKey = "leavesFiles"
     /// Below 5 GB, the library starts to delete originals that are in iCloud.
     private nonisolated static let free: Int64 = 6_000_000_000
 
@@ -51,8 +53,8 @@ final class PhotosInFiles {
         isOn = defaults.bool(forKey: Self.key)
         if isOn {
             follow()
-        } else if FileManager.default.fileExists(atPath: place.folder.path) {
-            // The app ended while it was being turned off.
+        } else if defaults.bool(forKey: Self.leavingKey) {
+            // The app ended while it was being turned off, or that failed.
             Task { await turnOff() }
         }
     }
@@ -70,10 +72,12 @@ final class PhotosInFiles {
         if !isAdded {
             let reason = failure
             await turnOff()
-            failure = reason ?? failure
+            failure = [reason, failure].compactMap { $0 }.joined(separator: " ")
         }
     }
 
+    /// Deletes the copies and their key also when the system doesn't take
+    /// LocalGallery out of the Files app. The next launch tries that again.
     func turnOff() async {
         guard !isBusy else { return }
         isBusy = true
@@ -81,15 +85,26 @@ final class PhotosInFiles {
         setOn(false)
         stop()
         await work?.value
-        do {
-            try await files.remove()
-            isAdded = false
-            try FilesStore.clear(place.folder)
-            try place.key.delete()
-        } catch {
-            failure = "LocalGallery couldn’t delete the copies for the Files app. Open it again to try once more."
-            Self.log.error("Not taken out of Files: \(String(describing: error), privacy: .public)")
+        let steps: [() async throws -> Void] = [
+            { [files] in try await files.remove() },
+            { [place] in try FilesStore.clear(place.folder) },
+            { [place] in try place.key.delete() },
+        ]
+        var isDone = true
+        for step in steps {
+            do {
+                try await step()
+            } catch {
+                isDone = false
+                Self.log.error("Not taken out of Files: \(String(describing: error), privacy: .public)")
+            }
         }
+        if isDone {
+            defaults.removeObject(forKey: Self.leavingKey)
+        } else {
+            failure = "Not everything could be deleted for the Files app. Open LocalGallery again to try once more."
+        }
+        isAdded = false
         state = nil
         bytes = 0
         isTurnedOffInFiles = false
@@ -118,6 +133,8 @@ final class PhotosInFiles {
     private func setOn(_ isOn: Bool) {
         self.isOn = isOn
         defaults.set(isOn, forKey: Self.key)
+        // Until all of it is deleted again.
+        defaults.set(true, forKey: Self.leavingKey)
     }
 
     private func follow() {

@@ -173,3 +173,12 @@ private func state(of library: SampleLibrary) async throws -> LibraryState {
     #expect(after.similar == Array(groups[1...]))
     #expect(after.photos.count { $0.trashed != nil } == 5)
 }
+
+@Test func aLargeLibraryIsWhole() {
+    let state = SampleContent.large(photos: 2000, albums: 20, largest: 600).state
+    let photos = Set(state.photos.map(\.id))
+    #expect(photos.count == 2028 && state.photos.count == 2028)
+    #expect(state.albums.allSatisfy { photos.isSuperset(of: $0.photos) && Set($0.photos).count == $0.photos.count })
+    #expect(state.albums.map(\.photos.count).max() == 600)
+    #expect(Set(state.photos.compactMap(\.place)).count > 30)
+}

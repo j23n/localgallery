@@ -15,7 +15,7 @@ public struct Memories: Sendable {
     private let hiddenIDs: Set<String>
 
     /// How many a day shows.
-    public static let perDay = 8
+    public static let perDay = 10
     /// It takes a while until something is a memory.
     private static let age = 14
     private static let fewestOnThisDay = 3

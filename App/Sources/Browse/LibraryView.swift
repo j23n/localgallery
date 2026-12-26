@@ -107,7 +107,10 @@ struct LibraryView: View {
     private var split: some View {
         NavigationSplitView(columnVisibility: $columns, preferredCompactColumn: $column) {
             Sidebar(section: $section)
-                .toolbar(removing: whole.isTaken ? .sidebarToggle : nil)
+                #if os(macOS)
+                    // An iPad's button wouldn't come back. The map has no bar for it there.
+                    .toolbar(removing: whole.isTaken ? .sidebarToggle : nil)
+                #endif
                 .navigationSplitViewColumnWidth(min: 180, ideal: 240, max: 400)
         } detail: {
             let section = section ?? .collections
@@ -117,6 +120,8 @@ struct LibraryView: View {
             if whole.isTaken {
                 columnsBefore = columns
                 columns = .detailOnly
+                // An iPad that starts on the map brings the sidebar back right after.
+                Task { if whole.isTaken { columns = .detailOnly } }
             } else if let columnsBefore {
                 columns = columnsBefore
                 self.columnsBefore = nil
@@ -242,8 +247,9 @@ struct Screens<Content: View>: View {
                 .environment(path)
             }
         }
+        // Another section's screens say it anew. On an iPad, a stack disappears
+        // as soon as something covers its first screen, so that says nothing.
         .onChange(of: path.hasMap, initial: true) { whole.isTaken = path.hasMap }
-        .onDisappear { whole.isTaken = false }
         .onChange(of: library.isLoaded ? app.link : nil, initial: true) { _, link in
             guard followsLinks, let link else { return }
             path.routes = library.screens(for: link)

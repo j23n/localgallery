@@ -26,7 +26,8 @@ import SyncKitUI
 /// - `-profile <name>` keeps a library of its own under that name, so a second
 ///   copy of the app on one Mac is a second device.
 /// - `-store <folder>` is where the devices meet instead of in iCloud. Without
-///   it, a build without a team doesn't sync.
+///   it, a build without a team syncs only through a folder that the person
+///   picks.
 @MainActor
 enum Libraries {
     static var profile: String { UserDefaults.standard.string(forKey: "profile") ?? "main" }
@@ -58,16 +59,15 @@ enum Libraries {
     /// Where the sync screens keep what the person answered. Each profile is a
     /// device of its own, and a sample starts anew.
     static func answers(for source: LibrarySource) -> UserDefaults {
-        let name: String
-        switch source {
-        case .synced:
-            if profile == "main" { return .standard }
-            name = "com.j23n.localgallery.profile." + profile
-        case .sample:
-            name = "com.j23n.localgallery.sample"
-            UserDefaults.standard.removePersistentDomain(forName: name)
-        }
+        guard case .sample = source else { return profileAnswers }
+        let name = "com.j23n.localgallery.sample"
+        UserDefaults.standard.removePersistentDomain(forName: name)
         return UserDefaults(suiteName: name) ?? .standard
+    }
+
+    private static var profileAnswers: UserDefaults {
+        if profile == "main" { return .standard }
+        return UserDefaults(suiteName: "com.j23n.localgallery.profile." + profile) ?? .standard
     }
 
     /// Whether there's a Photos library that this app can read.
@@ -126,7 +126,7 @@ enum Libraries {
         #endif
     }
 
-    /// Whether the devices meet in iCloud.
+    /// Whether the library can sync through iCloud.
     static var usesCloud: Bool { container != nil && store == nil }
 
     /// The iCloud container that the app is signed for. A build without a team
@@ -136,7 +136,8 @@ enum Libraries {
         return name.flatMap { $0.isEmpty ? nil : $0 }
     }
 
-    /// Whether the devices meet in a folder, to try sync out.
+    /// Whether the devices meet in the folder that the app is told to use, to
+    /// try sync out.
     static var usesFolder: Bool { store != nil }
 
     private static var store: URL? {
@@ -148,18 +149,19 @@ enum Libraries {
         return .cloud(
             container: container, profile: profile,
             home: .applicationSupportDirectory.appending(path: "LocalGallery", directoryHint: .isDirectory),
-            deviceName: deviceName, deviceKind: deviceKind, reader: SystemMediaReader(), renderer: Renderer.jpeg,
-            tagger: tagger, faceFinder: ModelFaceFinder())
+            defaults: profileAnswers, deviceName: deviceName, deviceKind: deviceKind, reader: SystemMediaReader(),
+            renderer: Renderer.jpeg, tagger: tagger, faceFinder: ModelFaceFinder())
     }
 
     /// A build that can't use iCloud. Its devices meet in the folder that it's
-    /// told to use, which the app in the simulator can reach too.
+    /// told to use, which the app in the simulator can reach too, or in one that
+    /// the person picks.
     private static var test: LibraryConfiguration {
         .test(
             profile: profile,
             home: .applicationSupportDirectory.appending(path: "LocalGallery Test", directoryHint: .isDirectory),
-            store: store, connection: connection, deviceName: deviceName, deviceKind: deviceKind,
-            reader: SystemMediaReader(), renderer: Renderer.jpeg, tagger: tagger,
+            store: store, defaults: profileAnswers, connection: connection, deviceName: deviceName,
+            deviceKind: deviceKind, reader: SystemMediaReader(), renderer: Renderer.jpeg, tagger: tagger,
             faceFinder: ModelFaceFinder())
     }
 

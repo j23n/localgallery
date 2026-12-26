@@ -174,7 +174,7 @@ final class NewPhotos {
 
     // MARK: Deleting in Apple Photos
 
-    /// Photos can only go once iCloud has them.
+    /// Photos can only go once their copies have gone up with sync.
     func findDeletable() async {
         guard isOn, offersToDelete, access == .all else {
             deletable = []

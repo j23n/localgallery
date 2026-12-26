@@ -20,9 +20,9 @@ struct SyncLook {
     let status: Status
     let headline: SyncHeadline
 
-    /// Nil while sync is off, and in a build that can't sync.
+    /// Nil while sync is off.
     init?(_ app: AppModel, _ library: LibraryState) {
-        guard app.canSync, let syncing = app.syncing, let headline = syncing.headline else { return nil }
+        guard let syncing = app.syncing, let headline = syncing.headline else { return nil }
         self.init(
             headline, isFirst: syncing.isFirstSync, upload: library.sync.upload, files: syncing.transfers.uploadsLeft)
     }
@@ -63,7 +63,7 @@ struct SyncLook {
         case .starting:
             "LocalGallery sends your albums, people and what it knows about each photo. The photos themselves follow. You can go on using it."
         case .uploading:
-            "Your photos go to your iCloud. You can go on using LocalGallery. If you quit it, the upload goes on the next time you open it."
+            "Your photos go up encrypted, so that your other devices can get them. You can go on using LocalGallery. If you quit it, the upload goes on the next time you open it."
         case .busy: headline.detail ?? "LocalGallery brings your devices up to date. You can go on using it."
         case .waiting: headline.detail ?? "It’s tried again by itself."
         case .done: "What you change goes to your other devices after a few seconds."

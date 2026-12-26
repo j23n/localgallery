@@ -465,10 +465,11 @@ public actor SyncedLibrary: Library {
         if let failure = transferFailures.first { throw failure }
     }
 
-    /// Without pushes, sync only comes later. So a failure is no news.
+    /// Without pushes, sync only comes later. So a failure is no news. Only
+    /// iCloud sends any.
     private func subscribe() async {
-        guard !isSubscribed, let store = configuration.store as? any CloudStore else { return }
-        isSubscribed = (try? await store.subscribe()) != nil
+        guard !isSubscribed, let cloud = configuration.cloud, configuration.places?.isCloud ?? true else { return }
+        isSubscribed = (try? await cloud.subscribe()) != nil
     }
 
     func showPhase() async {
@@ -487,8 +488,9 @@ public actor SyncedLibrary: Library {
 
     /// Goes on after `CloudDataCleared` or `CloudAccountChanged`.
     func startAgain() async throws {
-        guard let store = configuration.store as? any CloudStore else { return }
-        try await store.startAgain()
+        if let places = configuration.places, places.serviceKind != nil { return try await places.startAgain() }
+        guard let cloud = configuration.cloud else { return }
+        try await cloud.startAgain()
         // Pushes belong to the data that was deleted, or to the old account.
         isSubscribed = false
         await subscribe()

@@ -25,7 +25,7 @@ extension SyncedLibrary {
     /// it counts a file twice that two photos share.
     func measure() {
         // Nothing may go while no store has it.
-        let waiting = status.phase == .off ? nil : waiting
+        let waiting = status.phase == .off || !configuration.confirmsUploads ? nil : waiting
         var here: Int64 = 0, free: Int64 = 0
         for entry in catalog.photos.values {
             for name in entry.here {
@@ -69,7 +69,7 @@ extension SyncedLibrary {
         let missing = try await engine.blobsElsewhere(), bytes = missing.reduce(Int64(0)) { $0 + Int64($1.size) }
         if let free = configuration.freeSpace(configuration.folder), free < bytes {
             let (needed, room) = (bytes.formatted(.byteCount(style: .file)), free.formatted(.byteCount(style: .file)))
-            throw LibraryError.failed("Originals that are only in iCloud have to come to this device first. They need \(needed), and \(room) are free. Make room, and try again.")
+            throw LibraryError.failed("Originals that aren’t on this device have to come here first. They need \(needed), and \(room) are free. Make room, and try again.")
         }
         holdsEverything = true
         let result: Result<Void, any Error>
@@ -111,7 +111,7 @@ extension SyncedLibrary {
     private func deletable(_ isWanted: (String) -> Bool) -> [StoredFile] {
         let recently = configuration.now().addingTimeInterval(-60)
         readAt = readAt.filter { $0.value > recently }
-        guard let waiting, status.phase != .off, !holdsEverything else { return [] }
+        guard let waiting, status.phase != .off, !holdsEverything, configuration.confirmsUploads else { return [] }
         var result: [StoredFile] = [], known: Set<BlobReference> = []
         for entry in catalog.photos.values.sorted(by: { ($0.photo.sortDate, $0.photo.id) < ($1.photo.sortDate, $1.photo.id) }) {
             for (name, blob) in entry.blobs.sorted(by: { $0.key < $1.key })

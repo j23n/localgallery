@@ -28,7 +28,7 @@ public struct FilesPlan: Hashable, Sendable {
     /// - Parameter room: how many bytes the copies may take on this device.
     public init(_ state: LibraryState, room: Int64 = mostBytes) {
         let hidden = Set(state.people.filter(\.isHidden).map(\.id))
-        // One whose original is only in iCloud isn't worth a download that
+        // One whose original isn't on this device isn't worth a download that
         // nobody asked for.
         let photos = state.photos.browsable.filter { photo in
             photo.onDevice.contains(.original) && photo.originalBytes <= Self.largestFile

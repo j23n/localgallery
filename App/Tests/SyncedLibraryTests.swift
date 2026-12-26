@@ -18,7 +18,7 @@ struct SyncedLibraryTests {
         init(_ name: String, _ kind: GalleryModel.Device.Kind, in folder: URL) {
             opener = SyncedLibraryOpener(
                 .test(
-                    profile: name, home: folder, store: folder.appending(path: "Store"), connection: connection,
+                    profile: name, home: folder, store: folder.appending(path: "Store"), defaults: .standard, connection: connection,
                     deviceName: name, deviceKind: kind, reader: SystemMediaReader(), renderer: Renderer.jpeg))
         }
     }

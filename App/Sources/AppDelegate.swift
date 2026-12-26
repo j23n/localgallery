@@ -16,7 +16,7 @@
 
         /// SwiftUI opens no window when the Mac remembers one that this version
         /// doesn't know, such as an older version's.
-        private func openMissingWindow() {
+        @MainActor private func openMissingWindow() {
             // An app that starts hidden has its window too, but it isn't visible.
             guard !NSApplication.shared.windows.contains(where: { $0.styleMask.contains(.titled) }) else { return }
             EnvironmentValues().openWindow(id: LocalGalleryApp.window)

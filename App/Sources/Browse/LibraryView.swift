@@ -200,6 +200,7 @@ struct Screens<Content: View>: View {
                 if hasSharedParts { content } else { content.foregroundStyle(Design.ink) }
             }
             .searchesLibrary()
+            .coversTitleBar()
             .modifier(SidebarBars())
             .environment(path)
             .navigationDestination(for: Route.self) { route in
@@ -210,6 +211,7 @@ struct Screens<Content: View>: View {
                     default: screen(for: route).foregroundStyle(Design.ink).searchesLibrary(route.hasSearch)
                     }
                 }
+                .coversTitleBar()
                 // On each screen: next to a sidebar, they don't get it from the stack.
                 .modifier(SidebarBars(isShown: !route.isPhoto))
                 .environment(path)

@@ -80,7 +80,7 @@ private func map(_ places: [(Double, Double)]) -> PhotoMap {
         #expect(lines.contains { line in places.allSatisfy { holds(line, $0) } })
     }
 
-    @Test func withoutAFileThereIsOnlySea() {
+    @Test func withoutOutlinesThereIsOnlySea() {
         let area = MapArea(center: Place(latitude: 0, longitude: 0), height: 100, width: 300)
         #expect(WorldOutline(nil).lines(in: MapFrame(area, width: 390, height: 340, margins: margins)).isEmpty)
     }

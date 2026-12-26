@@ -53,6 +53,11 @@ struct LibraryView: View {
     @State private var column = NavigationSplitViewColumn.detail
     @State private var columns = NavigationSplitViewVisibility.automatic
     @State private var room = BottomRoom()
+    #if os(macOS)
+        /// Whether the sidebar is away because an older version quit with its map
+        /// open. The window remembers that, so it has to come back once.
+        @AppStorage("mapHidesSidebar") private var mapHidSidebar = false
+    #endif
 
     var body: some View {
         #if os(iOS)
@@ -103,6 +108,13 @@ struct LibraryView: View {
             let section = section ?? .collections
             screens(of: section).id(section)
         }
+        #if os(macOS)
+            .onAppear {
+                guard mapHidSidebar else { return }
+                columns = .all
+                mapHidSidebar = false
+            }
+        #endif
         #if os(iOS)
             // An upright iPad has no room for the sidebar next to a screen.
             .onGeometryChange(for: Bool.self) {

@@ -165,7 +165,7 @@ private func state(of library: SampleLibrary) async throws -> LibraryState {
 @Test func similarPhotosAreSettled() async throws {
     let library = SampleLibrary(filled: true, similar: 4, render: render)
     let groups = try await state(of: library).similar
-    #expect(groups.map(\.photos.count) == [6, 24, 9, 12])
+    #expect(groups.map(\.photos.count) == [6, 24, 12, 9])
     let photos = groups[0].photos
     #expect(try await library.picture(of: photos[0], edit: nil, size: .thumb) != library.picture(of: photos[1], edit: nil, size: .thumb))
     try await library.perform(.chooseSimilar(keep: [photos[2]], trash: photos.filter { $0 != photos[2] }))

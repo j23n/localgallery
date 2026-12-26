@@ -6,7 +6,7 @@ struct SimilarView: View {
     @Environment(LibraryModel.self) private var library
 
     var body: some View {
-        let groups = library.state.similar
+        let groups = library.similarGroups
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 if !groups.isEmpty {
@@ -21,9 +21,12 @@ struct SimilarView: View {
             }
             .padding(16)
         }
+        // Another order starts at the top.
+        .id(library.orders.similar)
         .background(Design.background)
         .overlay { if library.isLoaded, groups.isEmpty { nothing } }
         .navigationTitle("Similar Photos")
+        .toolbar { if groups.count > 1 { ToolbarItem { SimilarSortMenu() } } }
     }
 
     private func summary(_ groups: [SimilarGroup]) -> String {

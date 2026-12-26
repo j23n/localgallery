@@ -197,6 +197,12 @@ On the Mac and iPad, the search field is in the toolbar, and ⌘F puts the curso
 
 The lists show only what's on the photos found so far. While you type, buttons above the photos offer the people, tags and months that the text may mean. A click makes one a filter. The cross next to the filters ends the search and shows the screen you came from.
 
+## Sort photos
+
+The *Sort* button above the photos sorts them by the date they were taken, the date they were added, file size or name, each in both directions. An album has its own order too. The arrow keys and swipes go through the photos in the same order.
+
+Every album and person keeps an order of its own. Other pages share one with those of the same kind, such as all tags. *Photos* shows months only when it's sorted by the date taken. A photo without a date counts from when it was added. What you choose stays on this device, and a memory's slideshow always goes from the oldest photo to the newest.
+
 ## Similar photos
 
 When you take several photos of the same thing in a row, *Similar Photos* puts them into a group. Open one to keep the best and delete the rest:
@@ -204,6 +210,8 @@ When you take several photos of the same thing in a row, *Similar Photos* puts t
 - **Look:** swipe, use the arrow keys or click the small photos below. Every photo shows in the same place and stays zoomed, so you can compare details.
 - **Pick:** choose *Keep* on each photo you want, or press the space bar. Favorites are picked already.
 - **Finish:** *Keep 3, Delete 47* moves the others to *Recently Deleted*, where they stay for 30 days, and opens the next group. *Keep All* and *Delete All* are in the menu.
+
+The *Sort* button puts the newest or the oldest groups first, or those with the most or the fewest photos. The next group follows that order.
 
 A group you're done with doesn't come back, on any of your devices, unless another photo joins it.
 

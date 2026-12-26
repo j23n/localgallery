@@ -177,7 +177,7 @@ struct SimilarChooser: View {
 
     /// Goes on with the next group, or back after the last one.
     private func settle(keep: [EntityID], trash: [EntityID]) {
-        let groups = library.state.similar.map(\.id)
+        let groups = library.similarGroups.map(\.id)
         let place = groups.firstIndex(of: group) ?? 0
         let next = (groups.dropFirst(place + 1) + groups.prefix(place)).first
         Task {

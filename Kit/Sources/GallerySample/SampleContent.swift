@@ -125,7 +125,7 @@ struct SampleContent: Sendable {
         state.photos.append(
             Photo(
                 id: id, name: "IMG_\(number).JPG", width: size.0, height: size.1, camera: "iPhone 17 Pro",
-                originalBytes: 4_200_000, added: date, taken: CaptureDate(date: date, offset: offset),
+                originalBytes: Int64(18 + number * 7 % 41) * 100_000, added: date, taken: CaptureDate(date: date, offset: offset),
                 place: place.map { Place(latitude: $0.0, longitude: $0.1) }, caption: caption, isFavorite: favorite,
                 tags: tags, people: people.map { Self.id("person", $0) },
                 // The drawn people all look out of the same place.
@@ -196,6 +196,8 @@ struct SampleContent: Sendable {
             return SimilarGroup(photos: [first.id] + more)
         }
         state.photos.sort { ($0.sortDate, $0.id) > ($1.sortDate, $1.id) }
+        let places = Dictionary(uniqueKeysWithValues: zip(state.photos.map(\.id), state.photos.indices))
+        state.similar.sort { places[$0.id] ?? 0 < places[$1.id] ?? 0 }
     }
 
     private mutating func addAlbums() {

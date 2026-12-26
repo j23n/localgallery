@@ -2,7 +2,7 @@ import GalleryModel
 import SwiftUI
 
 extension View {
-    /// Adds a Select button to a grid with photos, and what can be done with the picked ones.
+    /// Adds Sort and Select buttons to a grid with photos, and what can be done with the picked ones.
     func selecting(_ selection: Binding<Set<EntityID>?>, in source: PhotoSource, isEmpty: Bool) -> some View {
         modifier(Selecting(selection: selection, source: source, isEmpty: isEmpty))
     }
@@ -19,6 +19,7 @@ private struct Selecting: ViewModifier {
     func body(content: Content) -> some View {
         content
             .toolbar {
+                if !isEmpty, selection == nil { ToolbarItem { SortMenu(source: source) } }
                 if !isEmpty || selection != nil {
                     ToolbarItem {
                         Button(selection == nil ? "Select" : "Done") { selection = selection == nil ? [] : nil }

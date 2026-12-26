@@ -33,13 +33,13 @@ enum Words {
         return date.formatted(style)
     }
 
-    /// Such as "August to December 2026", for months that start with the newest.
+    /// Such as "August to December 2026" or "1999 to 2026", for months that start with the newest.
     static func months(_ months: [PhotoMonth]) -> String {
         guard let new = months.first, let old = months.last else { return "" }
         guard new.id != old.id else { return month(new) }
-        let start = month(old)
-        // The year once is enough when it's the same.
-        return "\(old.year == new.year ? start.replacing(" \(old.year)", with: "") : start) to \(month(new))"
+        // With the months, it wouldn't fit next to an iPhone's buttons.
+        guard old.year == new.year else { return "\(old.year) to \(new.year)" }
+        return "\(month(old).replacing(" \(old.year)", with: "")) to \(month(new))"
     }
 
     /// Such as "Oct".

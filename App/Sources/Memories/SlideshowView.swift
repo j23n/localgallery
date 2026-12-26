@@ -14,7 +14,7 @@ struct SlideshowView: View {
             Color.black.ignoresSafeArea()
             if let memory = library.memories[id] {
                 // It goes on with the photos it began with.
-                Player(memory: memory, photos: library.photos(in: .memory(id))).id(id)
+                Player(memory: memory, photos: library.unsorted(in: .memory(id))).id(id)
             }
         }
         .preferredColorScheme(.dark)

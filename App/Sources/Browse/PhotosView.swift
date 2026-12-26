@@ -1,7 +1,7 @@
 import GalleryModel
 import SwiftUI
 
-/// All photos by month.
+/// All photos, by month when they're sorted by the date they were taken.
 struct PhotosView: View {
     @Environment(\.horizontalSizeClass) private var width
     @Environment(AppModel.self) private var app
@@ -9,10 +9,7 @@ struct PhotosView: View {
     @State private var selection: Set<EntityID>?
 
     var body: some View {
-        PhotoGrid(
-            blocks: library.index.months.map { GridBlock(id: $0.id, title: Words.month($0), photos: $0.photos) },
-            source: .all, selection: $selection
-        ) {}
+        PhotoGrid(blocks: blocks, source: .all, selection: $selection) {}
         .overlay {
             if library.isLoaded, library.index.grid.isEmpty, app.canAdd { EmptyLibrary() }
         }
@@ -26,6 +23,18 @@ struct PhotosView: View {
         .selecting($selection, in: .all, isEmpty: library.index.grid.isEmpty)
         // A wide window has it in Collections, and Select needs the room.
         .settingsButton(isShown: width == .compact)
+    }
+
+    private var blocks: [GridBlock] {
+        let order = library.order(of: .all), months = library.index.months
+        guard order.key == .taken else {
+            return [GridBlock(id: "all", title: nil, photos: library.photos(in: .all))]
+        }
+        return (order.isAscending ? months.reversed() : months).map { month in
+            GridBlock(
+                id: month.id, title: Words.month(month),
+                photos: order.isAscending ? month.photos.reversed() : month.photos)
+        }
     }
 }
 

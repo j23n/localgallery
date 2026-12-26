@@ -193,7 +193,7 @@ private struct ChoiceList<Rows: View>: View {
                 choices = nil
                 return
             }
-            let photos = library.photos(in: .search(search))
+            let photos = library.unsorted(in: .search(search))
             let found = await Task.detached { SearchChoices(photos) }.value
             if !Task.isCancelled { choices = found }
         }

@@ -20,7 +20,7 @@ extension LibraryModel {
             list = .grid(source)
         }
         // It may have been deleted since the widget was drawn.
-        guard let photo, photos(in: source).contains(where: { $0.id == photo }) else { return [list] }
+        guard let photo, unsorted(in: source).contains(where: { $0.id == photo }) else { return [list] }
         return [list, .photo(photo, source)]
     }
 }

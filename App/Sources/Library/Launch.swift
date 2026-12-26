@@ -27,6 +27,8 @@ import GalleryModel
 /// - `-select YES`: an album with its first photos picked.
 /// - `-search lake`: the search for a text. `-with person:ada`,
 ///   `-tagged Nature/Lake` and `-year 2026` narrow it down, also without a text.
+/// - `-photoOrders {photos=size;}`: how screens are sorted, by their names in
+///   `SortOrders`. `-similarOrder most` does it for the groups of similar photos.
 /// - `-end YES`: the end of the settings.
 /// - `-activity YES`: all that the app works on, or on a Mac one part of it by
 ///   its name in `Activity.Kind`, such as `faces`.

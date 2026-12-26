@@ -46,6 +46,8 @@ struct PhotoGrid<Header: View>: View {
             }
             .padding(.bottom, 24)
         }
+        // Another order starts at the top.
+        .id(library.order(of: source))
         .background(Design.background)
         .simultaneousGesture(
             MagnifyGesture()

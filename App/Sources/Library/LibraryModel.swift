@@ -33,6 +33,7 @@ final class LibraryModel {
     let memories = MemoriesModel()
     let places = PlacesModel()
     let contacts: ContactsModel
+    let orders: SortOrders
     private(set) var index = Index(LibraryState())
     private(set) var isLoaded = false
     private(set) var importing: ImportProgress?
@@ -98,8 +99,9 @@ final class LibraryModel {
 
     var state: LibraryState { index.state }
 
-    init(_ library: any Library, addressBook: any AddressBook) {
+    init(_ library: any Library, addressBook: any AddressBook, orders: SortOrders = SortOrders()) {
         self.library = library
+        self.orders = orders
         contacts = ContactsModel(addressBook)
         pictures = PictureCache(library)
         faces = FacePictures(library)
@@ -162,6 +164,7 @@ final class LibraryModel {
     func follow() async {
         for await state in library.updates() {
             index = await Task.detached { Index(state) }.value
+            orders.forgetSorted()
             isLoaded = true
             memories.update(state)
             faces.prepare(state)
@@ -173,7 +176,9 @@ final class LibraryModel {
 
     // MARK: Looking up
 
-    func photos(in source: PhotoSource) -> [Photo] {
+    /// The photos of a source before the person sorted them, for what needs no
+    /// order. Screens use `photos(in:)`.
+    func unsorted(in source: PhotoSource) -> [Photo] {
         switch source {
         case .all: index.grid
         case .month(let id): index.months.first { $0.id == id }?.photos ?? []

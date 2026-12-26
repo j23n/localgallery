@@ -62,7 +62,8 @@ public actor SyncedLibrary: Library {
     var waiting: Set<BlobReference>?
     /// When a file was last read, so that nothing deletes it meanwhile.
     var readAt: [BlobReference: Date] = [:]
-    /// What this device fetches now, by photo. Nil when there's nothing much.
+    /// How many pictures are here while others are missing. Nil when there's
+    /// nothing much.
     var fetching: SyncProgress?
     /// Whether every file has to stay here, because the library that has the
     /// others is about to be left.

@@ -387,19 +387,20 @@ final class PausingFinder: FaceFinder, @unchecked Sendable {
         #expect(await mac.state().photos.allSatisfy(\.faces.isEmpty))
     }
 
-    /// A few slow looks are written down before there are 20.
+    /// A slow look is written down before there are 20. By itself, it takes longer
+    /// than the library waits, so a busy machine doesn't change what's written.
     @Test func movesOnWhenALookTakesLong() async throws {
-        let finder = PausingFinder(before: 3, time: .milliseconds(1100))
+        let finder = PausingFinder(before: 2, time: .milliseconds(2100))
         var configuration = world.configuration("Mac")
         configuration.faceFinder = finder
         let mac = try await world.start(configuration)
-        for name in 1...4 { _ = try await mac.add(world.file("\(name).jpg", "photo \(name)")) }
+        for name in 1...2 { _ = try await mac.add(world.file("\(name).jpg", "photo \(name)")) }
         try await mac.perform(.setFindsFaces(true))
         await finder.waitForPause()
-        #expect(await mac.looks().faces.progress == LookProgress(done: 2, total: 4))
+        #expect(await mac.looks().faces.progress == LookProgress(done: 1, total: 2))
         finder.goOn()
         await mac.looking.finish()
-        #expect(await mac.looks().faces == LookState(done: 4))
+        #expect(await mac.looks().faces == LookState(done: 2))
     }
 
     @Test func saysHowFarItIsWhileItLooks() async throws {

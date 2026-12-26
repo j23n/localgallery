@@ -2,15 +2,14 @@ import GalleryModel
 import GalleryPlaces
 import SwiftUI
 
-/// All photos on a map that fills the screen or the window. Those close
-/// together share a pin, which opens them.
+/// All photos on a map. Those close together share a pin, which opens them. The
+/// map fills an iPhone's screen. On the Mac and iPad, it's next to the sidebar.
 ///
 /// Apple sends the map, and so learns the area. That's why nothing shows it
 /// before the person asks for it.
 struct PhotoMapView: View {
     @Environment(LibraryModel.self) private var library
     @Environment(ScreenPath.self) private var path
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.displayScale) private var scale
     /// Whose photos the map starts with; nil for all.
     let place: PhotoPlace.ID?
@@ -22,7 +21,7 @@ struct PhotoMapView: View {
                     area: area, places: { places }, map: library.places.map, version: library.places.version,
                     photos: library.index.photos, pictures: library.pictures, scale: scale, open: open
                 )
-                .ignoresSafeArea()
+                .ignoresSafeArea(edges: LibraryView.hasSidebar ? .vertical : .all)
             } else if library.places.isLoaded {
                 NoPlaces()
             } else {
@@ -31,40 +30,14 @@ struct PhotoMapView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Design.background)
-        .overlay(alignment: .top) { bar }
-        .navigationTitle("Map")
-        .withoutBars(isOnTop: path.isMapOnTop)
+        .navigationTitle(title)
+        .navigationSubtitle(count)
+        .inlineTitle()
+        .modifier(WholeScreen(title: title, count: count))
     }
 
-    private var bar: some View {
-        ZStack {
-            VStack(spacing: 0) {
-                Text(found?.name ?? "Places").font(.subheadline.weight(.semibold))
-                Text(Words.photos(found?.photos.count ?? library.places.count)).font(.caption)
-                    .foregroundStyle(Design.ink2)
-            }
-            .lineLimit(1)
-            .padding(.horizontal, 18)
-            .frame(minHeight: 44)
-            .glassEffect(.regular, in: .capsule)
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isHeader)
-            // Off the button beside it.
-            .padding(.horizontal, 56)
-            HStack {
-                #if os(macOS)
-                    Spacer()
-                #endif
-                RoundButton(title: "Close", symbol: "xmark") { dismiss() }
-                    .keyboardShortcut(.cancelAction)
-                #if os(iOS)
-                    Spacer()
-                #endif
-            }
-        }
-        .padding(.horizontal, 16)
-        .padding(.top, 8)
-    }
+    private var title: String { found?.name ?? "Places" }
+    private var count: String { Words.photos(found?.photos.count ?? library.places.count) }
 
     private func open(_ spot: PhotoSpot) {
         path.open(spot.photos.count == 1 ? .photo(spot.id, .spot(spot)) : .grid(.spot(spot)))
@@ -81,4 +54,51 @@ struct PhotoMapView: View {
         if let photos = found?.photos { return photos.compactMap { library.index.photos[$0]?.place } }
         return library.index.grid.compactMap(\.place).filter(PhotoMap.isOnMap)
     }
+}
+
+/// Leaves the whole screen of an iPhone to the map, with a button and a title
+/// floating over it.
+private struct WholeScreen: ViewModifier {
+    @Environment(\.dismiss) private var dismiss
+    let title: String
+    let count: String
+
+    func body(content: Content) -> some View {
+        #if os(iOS)
+            if LibraryView.hasSidebar {
+                content
+            } else {
+                content
+                    .overlay(alignment: .top) { bar }
+                    .toolbarVisibility(.hidden, for: .navigationBar, .tabBar)
+            }
+        #else
+            content
+        #endif
+    }
+
+    #if os(iOS)
+        private var bar: some View {
+            ZStack {
+                VStack(spacing: 0) {
+                    Text(title).font(.subheadline.weight(.semibold))
+                    Text(count).font(.caption).foregroundStyle(Design.ink2)
+                }
+                .lineLimit(1)
+                .padding(.horizontal, 18)
+                .frame(minHeight: 44)
+                .glassEffect(.regular, in: .capsule)
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isHeader)
+                // Off the button beside it.
+                .padding(.horizontal, 56)
+                HStack {
+                    RoundButton(title: "Close", symbol: "xmark") { dismiss() }
+                    Spacer()
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
+        }
+    #endif
 }

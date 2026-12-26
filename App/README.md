@@ -211,7 +211,7 @@ The app compares the 768 numbers that it keeps for each photo's tags, so photos 
 
 ## Places
 
-*Places* in *Collections*, and in the sidebar on the Mac and iPad, sorts the photos by town and country. A photo belongs to its nearest town, up to 50 km away. The small map at the top opens the large one, which fills the screen or the window. Photos close together share a pin with their number, and come apart as you zoom in. A click on a pin opens its photos.
+*Places* in *Collections*, and in the sidebar on the Mac and iPad, sorts the photos by town and country. A photo belongs to its nearest town, up to 50 km away. The small map at the top opens the large one, which fills an iPhone's screen. On the Mac and iPad, it's next to the sidebar. Photos close together share a pin with their number, and come apart as you zoom in. A click on a pin opens its photos.
 
 The app draws the small map itself, from outlines of all countries made from [Natural Earth](https://www.naturalearthdata.com) data (`Kit/tools/world.py`). When not all photos fit on it, it shows where most of them are. The large map comes from Apple, which learns the area. So it loads only when you open it.
 

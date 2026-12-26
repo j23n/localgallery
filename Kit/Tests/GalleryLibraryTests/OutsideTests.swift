@@ -99,6 +99,16 @@ extension SyncedLibrary {
         #expect(url.lastPathComponent == "IMG_1.jpg")
         #expect(try Data(contentsOf: url) == Data("photo one, warm".utf8))
 
+        // Each version has its own video, but one with the app's own steps has none.
+        #expect(edit.isLive && photo.playsLive)
+        #expect(try await mac.liveText(photo.id) == "live one, warm")
+        try await mac.perform(.showEdit(photo.id, nil))
+        #expect(try await mac.liveText(photo.id) == "live one")
+        try await mac.perform(.saveEdit(photo.id, EditSteps(mono: .init()), base: nil))
+        #expect(try await !mac.photo("IMG_1.HEIC").playsLive)
+        await #expect(throws: LibraryError.notFound) { try await mac.liveVideo(of: photo.id) }
+        try await mac.perform(.showEdit(photo.id, edit.id))
+
         let folder = world.folder.appendingPathComponent("out")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         for try await _ in mac.exportFiles(.photos([photo.id]), to: folder) {}

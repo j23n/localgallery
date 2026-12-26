@@ -24,6 +24,18 @@ private func state(of library: SampleLibrary) async throws -> LibraryState {
     }
 }
 
+@Test func theLivePhotoHasAVideo() async throws {
+    let library = filled()
+    let live = try await state(of: library).photos.filter(\.playsLive)
+    #expect(live.map(\.id) == ["photo:snow"])
+    let video = try await library.liveVideo(of: "photo:snow")
+    #expect(video.pathExtension == "mov")
+    #expect(try !Data(contentsOf: video).isEmpty)
+    await library.release(video)
+    #expect(!FileManager.default.fileExists(atPath: video.path))
+    await #expect(throws: LibraryError.notFound) { try await library.liveVideo(of: "photo:lake") }
+}
+
 @Test func everythingNamedExists() async throws {
     let state = try await state(of: filled())
     let photos = Set(state.photos.map(\.id))

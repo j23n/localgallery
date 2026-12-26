@@ -14,6 +14,14 @@ struct SampleContent: Sendable {
         return try Data(contentsOf: url)
     }
 
+    /// The video of a drawn Live Photo.
+    static func video(named name: String) throws -> URL {
+        guard let url = Bundle.module.url(forResource: name, withExtension: "mov", subdirectory: "Pictures") else {
+            throw LibraryError.notFound
+        }
+        return url
+    }
+
     static func empty() -> SampleContent {
         var content = SampleContent(state: LibraryState())
         content.state.faceFinding.isPossible = true
@@ -77,6 +85,7 @@ struct SampleContent: Sendable {
 
     private mutating func addPhotos() {
         add("snow", "First snow", Self.day(2026, 12, 5, 9), at: (47.57, 11.42), tags: ["Nature/Snow"])
+        change("snow") { $0.isLive = true }
         add("coffee", "", Self.day(2026, 12, 12, 10), tags: ["Food/Coffee"], favorite: true)
         add("city", "", Self.day(2026, 11, 21, 17), at: (50.11, 8.68), tags: ["Places/Frankfurt"])
         add("plant", "", Self.day(2026, 12, 2, 11), tags: ["Home"])

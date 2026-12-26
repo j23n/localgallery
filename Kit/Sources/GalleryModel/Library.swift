@@ -21,6 +21,10 @@ public protocol Library: Sendable {
     /// be downloaded, so this can take a while. Call `release(_:)` when done
     /// with it.
     func original(of photo: EntityID) async throws -> URL
+    /// A readable copy of a Live Photo's video, the one that goes with the
+    /// version that is shown (`Photo.playsLive`). Like the original, it may have
+    /// to be downloaded, and goes back with `release(_:)`.
+    func liveVideo(of photo: EntityID) async throws -> URL
     func release(_ url: URL) async
 
     /// Copies files, and what's in folders, into the library. The stream ends when it's done.

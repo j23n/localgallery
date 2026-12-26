@@ -44,6 +44,7 @@ public struct Photo: Identifiable, Hashable, Sendable {
     public var burst: String?
     /// False for the frames of a burst that the grid leaves out.
     public var isPick: Bool
+    /// Whether the original is a Live Photo.
     public var isLive: Bool
     public var hasRaw: Bool
     public var onDevice: PictureSizes
@@ -88,6 +89,10 @@ public struct Photo: Identifiable, Hashable, Sendable {
     public var sortDate: Date { taken?.date ?? added }
 
     public var shown: PhotoEdit? { edits.first { $0.id == shownEdit } }
+
+    /// Whether there's a video that looks like the version that is shown. The
+    /// original's doesn't have an edit's steps.
+    public var playsLive: Bool { shown.map { $0.steps == nil && $0.isLive } ?? isLive }
 }
 
 /// When a photo was taken, with the offset from UTC of the place it was taken in.

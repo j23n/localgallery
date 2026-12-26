@@ -167,4 +167,10 @@ extension SyncedLibrary {
     func text(_ photo: String, _ edit: EditID? = nil, _ size: PictureSize = .thumb) async throws -> String {
         String(decoding: try await picture(of: photo, edit: edit, size: size), as: UTF8.self)
     }
+    func liveText(_ photo: String) async throws -> String {
+        let video = try await liveVideo(of: photo)
+        let text = String(decoding: try Data(contentsOf: video), as: UTF8.self)
+        await release(video)
+        return text
+    }
 }

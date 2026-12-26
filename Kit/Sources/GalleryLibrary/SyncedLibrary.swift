@@ -342,12 +342,26 @@ public actor SyncedLibrary: Library {
         let entry = try entry(photo)
         let render = entry.photo.shown.flatMap { $0.steps == nil ? entry.blobs["render." + $0.id] : nil }
         guard let reference = render ?? entry.blobs["original"] else { throw LibraryError.notFound }
-        try await fetch(reference, of: photo)
+        let type = render == nil ? nil : entry.photo.shownEdit.flatMap { entry.finished[$0] }
+        return try await copy(reference, of: entry.photo, type: type)
+    }
+
+    public func liveVideo(of photo: String) async throws -> URL {
+        let entry = try entry(photo)
+        guard entry.photo.playsLive, let reference = entry.blobs["live" + (entry.photo.shownEdit.map { "." + $0 } ?? "")]
+        else { throw LibraryError.notFound }
+        return try await copy(reference, of: entry.photo, type: "mov")
+    }
+
+    /// A readable copy of one of a photo's files, under the photo's name.
+    /// - Parameter type: The file's extension, or nil for that of the original.
+    private func copy(_ reference: BlobReference, of photo: Photo, type: String?) async throws -> URL {
+        try await fetch(reference, of: photo.id)
         // A folder of its own, so that the file keeps its name.
         let folder = temporary.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        var name = entry.photo.name.replacingOccurrences(of: "/", with: "-")
-        if render != nil, let type = entry.photo.shownEdit.flatMap({ entry.finished[$0] }) { name = (name as NSString).deletingPathExtension + "." + type }
+        var name = photo.name.replacingOccurrences(of: "/", with: "-")
+        if let type { name = (name as NSString).deletingPathExtension + "." + type }
         let url = folder.appendingPathComponent(name)
         try await engine.export(reference, to: url)
         return url

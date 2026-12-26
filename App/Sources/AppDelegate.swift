@@ -1,5 +1,6 @@
 #if os(macOS)
     import AppKit
+    import SwiftUI
 #else
     import UIKit
 #endif
@@ -10,6 +11,15 @@
     final class AppDelegate: NSObject, NSApplicationDelegate {
         func applicationDidFinishLaunching(_ notification: Notification) {
             if Libraries.usesCloud { NSApplication.shared.registerForRemoteNotifications() }
+            Task { openMissingWindow() }
+        }
+
+        /// SwiftUI opens no window when the Mac remembers one that this version
+        /// doesn't know, such as an older version's.
+        @MainActor private func openMissingWindow() {
+            // An app that starts hidden has its window too, but it isn't visible.
+            guard !NSApplication.shared.windows.contains(where: { $0.styleMask.contains(.titled) }) else { return }
+            EnvironmentValues().openWindow(id: LocalGalleryApp.window)
         }
 
         func application(_ application: NSApplication, didReceiveRemoteNotification userInfo: [String: Any]) {

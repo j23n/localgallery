@@ -14,8 +14,12 @@ struct LocalGalleryApp: App {
     #endif
     @State private var app = model
 
+    /// The main window's ID. Without one, the Mac remembers the window under a
+    /// name made from the types of its views, which a new version may change.
+    static let window = "main"
+
     var body: some Scene {
-        WindowGroup {
+        WindowGroup(id: Self.window) {
             RootView()
                 .environment(app)
                 .tint(Design.accentText)

@@ -80,7 +80,8 @@ struct PhotoView: View {
         #if os(macOS)
             .scrollTargetBehavior(PageSnapping())
         #else
-            .scrollTargetBehavior(.paging)
+            // Paging would stay between two photos when the iPhone is turned.
+            .scrollTargetBehavior(.viewAligned(limitBehavior: .alwaysByOne))
         #endif
         // Or the photos next to it show through the sidebar.
         .mask { Rectangle().ignoresSafeArea(edges: Design.darkEdges) }

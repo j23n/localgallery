@@ -93,9 +93,9 @@ extension View {
     }
 
     /// A short title in the bar on iPhone; the Mac shows it in the window anyway.
-    @ViewBuilder func inlineTitle() -> some View {
+    @ViewBuilder func inlineTitle(_ isOn: Bool = true) -> some View {
         #if os(iOS)
-            navigationBarTitleDisplayMode(.inline)
+            navigationBarTitleDisplayMode(isOn ? .inline : .automatic)
         #else
             self
         #endif

@@ -42,7 +42,10 @@ private struct LibrarySearch: ViewModifier {
                 // In the tab, the field has its own cross for the text.
                 SearchBar(
                     search: $state.search, filter: $state.filter,
-                    close: isTab && !state.search.hasFilters ? nil : { state.close() })
+                    close: isTab && !state.search.hasFilters ? nil : { state.close() }
+                )
+                // A large title would keep its room above the bar, but not show there.
+                .inlineTitle(!isTab)
             }
         }
         .searchable(

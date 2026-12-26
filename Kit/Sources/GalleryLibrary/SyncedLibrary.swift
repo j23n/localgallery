@@ -120,29 +120,16 @@ public actor SyncedLibrary: Library {
         await publish()
     }
 
-    /// Reads many documents at the same time: working out what they say takes
-    /// longer than getting them.
     private func readAll(_ ids: [DocumentID]) async throws {
-        try await withThrowingTaskGroup(of: [(DocumentID, Reading)].self) { group in
-            let size = 50
-            var starts = stride(from: 0, to: ids.count, by: size).makeIterator()
-            func next() {
-                guard let start = starts.next() else { return }
-                group.addTask { [engine] in
-                    var result: [(DocumentID, Reading)] = []
-                    for id in ids[start..<min(start + size, ids.count)] {
-                        var reading = try await Reading(id, from: engine)
-                        reading.lookForFiles(engine)
-                        result.append((id, reading))
-                    }
-                    return result
-                }
-            }
-            for _ in 0..<max(2, ProcessInfo.processInfo.activeProcessorCount) { next() }
-            while let part = try await group.next() {
-                for (id, reading) in part { note(reading, of: id) }
-                next()
-            }
+        let readings = try await engine.readAll(ids) { [engine] id, document in
+            var reading = Reading(id, document)
+            reading.lookForFiles(engine)
+            return reading
+        }
+        for (id, reading) in zip(ids, readings) {
+            var reading = reading ?? Reading(id, nil)
+            try await reading.lookForDeletion(of: id, engine)
+            note(reading, of: id)
         }
     }
 
@@ -160,7 +147,9 @@ public actor SyncedLibrary: Library {
     }
 
     private func readOnce(_ id: DocumentID) async throws {
-        var reading = try await Reading(id, from: engine)
+        var reading = Reading(id, nil)
+        if id.kind != Layout.clues { reading = try await engine.read(id) { Reading(id, $0) } ?? reading }
+        try await reading.lookForDeletion(of: id, engine)
         // Here, so that no file can come or go before it's noted.
         reading.lookForFiles(engine)
         note(reading, of: id)

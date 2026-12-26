@@ -12,23 +12,29 @@ enum Reading: Sendable {
     /// One that this version doesn't know.
     case other
 
-    init(_ id: DocumentID, from engine: SyncEngine) async throws {
-        // The engine only gets the document. It reads one after the other.
-        func document() async throws -> Document? { try await engine.read(id) { $0 } }
+    /// - Parameter document: nil when there's none anymore.
+    init(_ id: DocumentID, _ document: Document?) {
         switch id.kind {
-        case Layout.photo:
-            var entry = try await document().flatMap { PhotoEntry(id, $0) }
-            if entry?.mayHaveBeenErased == true, let erasure = try await engine.revival(of: id) { entry?.noteErasure(erasure) }
-            self = .photo(entry)
-        case Layout.album:
-            var entry = try await document().flatMap { AlbumEntry(id, $0) }
-            if entry != nil, let revival = try await engine.revival(of: id) { entry?.noteDeletion(revival) }
-            self = .album(entry)
-        case Layout.person: self = .person(try await document().flatMap { PersonEntry(id, $0) })
-        case Layout.prints: self = .prints(try await document().flatMap { FacePrints($0) })
+        case Layout.photo: self = .photo(document.flatMap { PhotoEntry(id, $0) })
+        case Layout.album: self = .album(document.flatMap { AlbumEntry(id, $0) })
+        case Layout.person: self = .person(document.flatMap { PersonEntry(id, $0) })
+        case Layout.prints: self = .prints(document.flatMap { FacePrints($0) })
         case Layout.clues: self = .clues
-        case Layout.library where id == Layout.main: self = .library(try await document().map { LibraryEntry($0) } ?? LibraryEntry())
+        case Layout.library where id == Layout.main: self = .library(document.map { LibraryEntry($0) } ?? LibraryEntry())
         default: self = .other
+        }
+    }
+
+    /// Asks whether it was deleted by someone who didn't know of a change.
+    mutating func lookForDeletion(of id: DocumentID, _ engine: SyncEngine) async throws {
+        switch self {
+        case .photo(var entry?) where entry.mayHaveBeenErased:
+            if let erasure = try await engine.revival(of: id) { entry.noteErasure(erasure) }
+            self = .photo(entry)
+        case .album(var entry?):
+            if let revival = try await engine.revival(of: id) { entry.noteDeletion(revival) }
+            self = .album(entry)
+        default: break
         }
     }
 

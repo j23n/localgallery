@@ -49,22 +49,23 @@ struct PhotoPeople: Hashable, Sendable {
     /// People on the photo without a face.
     private(set) var others: Set<String> = []
 
-    init(_ document: Document) {
-        guard let map = document.map("faces"), let people = document.map("people") else { return }
+    /// - Parameter fields: those of the photo.
+    init(_ fields: Fields) {
+        let marked = fields.map("faces"), people = fields.map("people")
         var stored: [(id: String, area: FaceArea, by: String)] = []
-        for id in document.keys(obj: map) {
-            guard let face = document.string(id, in: map).flatMap({ StoredFace(text: $0) }), let area = face.place else { continue }
+        for id in marked.keys {
+            guard let face = marked.string(id).flatMap({ StoredFace(text: $0) }), let area = face.place else { continue }
             stored.append((id, area, face.by))
         }
         var names: [String: [StoredPerson]] = [:], refused: [String: Set<String>] = [:]
         let known = Set(stored.map(\.id))
-        for key in document.keys(obj: people) {
+        for key in people.keys {
             if let refusal = Self.refusal(key) {
                 refused[refusal.face, default: []].insert(refusal.person)
                 continue
             }
             // Every device picks the same one of several values as the first.
-            let values = ([document.string(key, in: people)].compactMap { $0 } + document.strings(key, in: people)).compactMap { StoredPerson(text: $0) }
+            let values = ([people.string(key)].compactMap { $0 } + people.strings(key)).compactMap { StoredPerson(text: $0) }
             if known.contains(key) { names[key] = values } else { others.formUnion(values.prefix(1).filter { $0.by != Mark.no }.map(\.person)) }
         }
 

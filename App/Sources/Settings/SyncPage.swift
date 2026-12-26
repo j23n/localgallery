@@ -7,7 +7,8 @@ struct SyncPage: View {
 
     var body: some View {
         if let syncing = app.syncing {
-            SyncView(model: syncing, options: { StorageSection() })
+            // Its own section also says which originals stay here.
+            SyncView(model: syncing, showsStorage: false, options: { StorageSection() })
                 .settingsPage()
         }
     }

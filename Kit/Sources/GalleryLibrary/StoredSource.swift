@@ -36,10 +36,12 @@ struct StoredSource: StoredText, Hashable, Sendable {
         edited = photo.isEdited ? photo.edited.map(Stamp.text) : nil
     }
 
-    static func all(in document: Document) -> [String: StoredSource] {
+    static func all(in document: Document) -> [String: StoredSource] { all(in: Fields(document)) }
+
+    static func all(in fields: Fields) -> [String: StoredSource] {
         var result: [String: StoredSource] = [:]
-        for key in document.keys(obj: .ROOT) where key.hasPrefix(prefix) {
-            if let source = document.string(key).flatMap({ StoredSource(text: $0) }) { result[String(key.dropFirst(prefix.count))] = source }
+        for key in fields.keys where key.hasPrefix(prefix) {
+            if let source = fields.string(key).flatMap({ StoredSource(text: $0) }) { result[String(key.dropFirst(prefix.count))] = source }
         }
         return result
     }

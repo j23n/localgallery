@@ -52,6 +52,8 @@ public actor SyncedLibrary: Library {
     var isUngrouped = false
     /// The last import from another app, until it has ended.
     var lastImport: Task<Void, Never>?
+    /// How many times it reads every document now, and what changed meanwhile.
+    private var loads = 0, touched: Set<DocumentID> = []
     /// How many syncs have ended, whether they worked or not.
     private var syncs = 0
     /// What there was to upload when the upload began.
@@ -101,11 +103,34 @@ public actor SyncedLibrary: Library {
     /// Reads every document. What other devices changed before is in there, and
     /// what isn't here anymore goes.
     func load() async throws {
+        loads += 1
+        defer {
+            loads -= 1
+            if loads == 0 { touched = [] }
+        }
         let report = try await engine.unhandledChanges()
-        let known = (Array(catalog.photos.keys) + catalog.albums.keys + catalog.people.keys + catalog.prints.keys).compactMap { DocumentID($0) }
-        for id in try await Set(engine.entities()).union(known + [Layout.main].compactMap(\.self)) { try await read(id) }
+        // In the order of the database, which has to decrypt much more otherwise.
+        let here = try await engine.entities(), kept = Set(here)
+        let gone = (Array(catalog.photos.keys) + catalog.albums.keys + catalog.people.keys + catalog.prints.keys).compactMap { DocumentID($0) }.filter { !kept.contains($0) }
+        // Clues are read when it's time to look for similar photos.
+        try await readAll(here.filter { $0.kind != Layout.clues } + gone + [Layout.main].compactMap(\.self))
+        isUngrouped = true
+        while let id = touched.popFirst() { try await readOnce(id) }
         try await handled(report)
         await publish()
+    }
+
+    private func readAll(_ ids: [DocumentID]) async throws {
+        let readings = try await engine.readAll(ids) { [engine] id, document in
+            var reading = Reading(id, document)
+            reading.lookForFiles(engine)
+            return reading
+        }
+        for (id, reading) in zip(ids, readings) {
+            var reading = reading ?? Reading(id, nil)
+            try await reading.lookForDeletion(of: id, engine)
+            note(reading, of: id)
+        }
     }
 
     /// Everything but the new recovery code, which the person hears of first.
@@ -117,47 +142,50 @@ public actor SyncedLibrary: Library {
     }
 
     private func read(_ id: DocumentID) async throws {
-        let key = id.description, before = catalog.photos[key]?.blobs ?? [:]
-        switch id.kind {
-        case Layout.photo:
-            var entry = try await engine.read(id) { PhotoEntry(id, $0) } ?? nil
-            if entry?.mayHaveBeenErased == true, let erasure = try await engine.revival(of: id) { entry?.noteErasure(erasure) }
-            if entry?.people != catalog.photos[key]?.people || (entry?.photo.trashed == nil) != (catalog.photos[key]?.photo.trashed == nil) { isUnsorted = true }
-            if entry.flatMap(SimilarFinder.Shot.init) != catalog.photos[key].flatMap(SimilarFinder.Shot.init) { isUngrouped = true }
+        try await readOnce(id)
+        if loads > 0 { touched.insert(id) }
+    }
+
+    private func readOnce(_ id: DocumentID) async throws {
+        var reading = Reading(id, nil)
+        if id.kind != Layout.clues { reading = try await engine.read(id) { Reading(id, $0) } ?? reading }
+        try await reading.lookForDeletion(of: id, engine)
+        // Here, so that no file can come or go before it's noted.
+        reading.lookForFiles(engine)
+        note(reading, of: id)
+    }
+
+    private func note(_ reading: Reading, of id: DocumentID) {
+        let key = id.description
+        switch reading {
+        case .photo(let entry):
+            let old = catalog.photos[key]
+            if entry?.people != old?.people || (entry?.photo.trashed == nil) != (old?.photo.trashed == nil) { isUnsorted = true }
+            if entry.flatMap(SimilarFinder.Shot.init) != old.flatMap(SimilarFinder.Shot.init) { isUngrouped = true }
             catalog.photos[key] = entry
-        case Layout.clues: isUngrouped = true
-        case Layout.album:
-            var entry = try await engine.read(id) { AlbumEntry(id, $0) } ?? nil
-            if entry != nil, let revival = try await engine.revival(of: id) { entry?.noteDeletion(revival) }
-            catalog.albums[key] = entry
-        case Layout.prints:
-            catalog.prints[key] = try await engine.read(id) { FacePrints($0) } ?? nil
+            // A file that is new and already here was made here, so it has to go up.
+            guard waiting != nil, let entry else { return }
+            for name in entry.here { if let blob = entry.blobs[name], old?.blobs.values.contains(blob) != true { waiting?.insert(blob) } }
+        case .clues: isUngrouped = true
+        case .album(let entry): catalog.albums[key] = entry
+        case .prints(let prints):
+            catalog.prints[key] = prints
             isUnsorted = true
-        case Layout.person:
+        case .person(let entry):
+            catalog.people[key] = entry
             isUnsorted = true
-            catalog.people[key] = try await engine.read(id) { PersonEntry(id, $0) } ?? nil
-        case Layout.library where id == Layout.main:
-            catalog.library = try await engine.read(id) { LibraryEntry($0) } ?? LibraryEntry()
+        case .library(let entry):
+            catalog.library = entry
             isUnsorted = true
-        default: break
-        }
-        lookForFiles(of: key)
-        // A file that is new and already here was made here, so it has to go up.
-        if waiting != nil, let entry = catalog.photos[key] {
-            for name in entry.here { if let blob = entry.blobs[name], !before.values.contains(blob) { waiting?.insert(blob) } }
+        case .other: break
         }
     }
 
     /// Notes which files of a photo are on this device. To ask the disk about
     /// every photo after every change would take seconds in a large library.
     func lookForFiles(of photo: String) {
-        guard var entry = catalog.photos[photo] else { return }
-        entry.here = Set(entry.blobs.filter { engine.isOnDevice($0.value) }.keys)
-        entry.photo.onDevice = []
-        if entry.here.contains(PhotoEntry.blob(.thumb, entry.photo.shownEdit)) { entry.photo.onDevice.insert(.thumb) }
-        if entry.here.contains(PhotoEntry.blob(.preview, entry.photo.shownEdit)) { entry.photo.onDevice.insert(.preview) }
-        if entry.here.contains("original") { entry.photo.onDevice.insert(.original) }
-        catalog.photos[photo] = entry
+        catalog.photos[photo]?.lookForFiles(engine)
+        if loads > 0, let id = DocumentID(photo) { touched.insert(id) }
     }
 
     func readAgain(_ id: DocumentID) async throws { try await read(id) }

@@ -11,10 +11,10 @@ struct Contest: Hashable, Sendable {
     var writers: [String: Writer]
 
     /// Nil when there's nothing to ask.
-    init?(_ key: String, in document: Document, _ history: () -> History) {
-        values = document.strings(key)
+    init?(_ key: String, in fields: Fields, _ history: () -> History) {
+        values = fields.strings(key)
         guard values.count > 1 else { return nil }
-        shown = document.string(key)
+        shown = fields.string(key)
         let history = history()
         writers = [:]
         for value in values { writers[value] = history.writer(of: key, value) }
@@ -76,14 +76,15 @@ struct PhotoEntry: Sendable {
 
     /// Nil while the photo isn't complete, such as when its import stopped.
     init?(_ id: DocumentID, _ document: Document) {
-        guard let name = document.string("name"), let hash = document.string("hash"), let added = document.string("added").flatMap(Stamp.date) else { return nil }
+        let fields = Fields(document)
+        guard let name = fields.string("name"), let hash = fields.string("hash"), let added = fields.string("added").flatMap(Stamp.date) else { return nil }
         self.hash = hash
-        tagged = document.number(Tags.field).map { Int($0) } ?? 0
-        tagRound = document.string(Tags.round)
-        clues = document.strings(Clues.field)
-        isChosen = document.flag(Self.chosen) ?? false
-        faced = document.string(FacePrints.field)
-        rawName = document.string("rawName")
+        tagged = fields.number(Tags.field).map { Int($0) } ?? 0
+        tagRound = fields.string(Tags.round)
+        clues = fields.strings(Clues.field)
+        isChosen = fields.flag(Self.chosen) ?? false
+        faced = fields.string(FacePrints.field)
+        rawName = fields.string("rawName")
         var history: History?
         func readHistory() -> History {
             let result = history ?? History(document)
@@ -92,17 +93,18 @@ struct PhotoEntry: Sendable {
         }
 
         blobs = [:]
-        for key in document.keys(obj: .ROOT) where key.hasPrefix("blob.") {
-            if let reference = document.string(key).flatMap({ BlobReference($0) }) { blobs[String(key.dropFirst(5))] = reference }
+        for key in fields.keys where key.hasPrefix("blob.") {
+            if let reference = fields.string(key).flatMap({ BlobReference($0) }) { blobs[String(key.dropFirst(5))] = reference }
         }
 
-        sources = StoredSource.all(in: document)
+        sources = StoredSource.all(in: fields)
 
         var edits: [PhotoEdit] = []
         editors = [:]
         finished = [:]
-        for (key, value) in Self.entries("edits", document) {
-            guard let stored = StoredEdit(text: value), let at = Stamp.date(stored.at) else { continue }
+        let storedEdits = fields.map("edits")
+        for key in storedEdits.keys {
+            guard let stored = storedEdits.string(key).flatMap({ StoredEdit(text: $0) }), let at = Stamp.date(stored.at) else { continue }
             editors[key] = Writer(device: stored.device, date: at)
             finished[key] = stored.file
             edits.append(PhotoEdit(id: key, steps: stored.steps, base: stored.base == StoredEdit.original ? nil : stored.base,
@@ -110,16 +112,16 @@ struct PhotoEntry: Sendable {
         }
         edits.sort { ($0.author.date, $0.id) < ($1.author.date, $1.id) }
 
-        people = PhotoPeople(document)
+        people = PhotoPeople(fields)
 
-        let touched = document.strings("touched")
-        let deletions = document.strings("trashed").compactMap { StoredTrash(text: $0) }
+        let touched = fields.strings("touched")
+        let deletions = fields.strings("trashed").compactMap { StoredTrash(text: $0) }
         let informed = deletions.filter { Set($0.seen).isSuperset(of: touched) }
         let trashed = informed.compactMap { Stamp.date($0.at) }.max()
 
-        restores = trashed == nil ? document.strings("restored").compactMap { StoredRestore(text: $0) } : []
+        restores = trashed == nil ? fields.strings("restored").compactMap { StoredRestore(text: $0) } : []
         contests = [:]
-        if trashed == nil { for key in Self.asked { contests[key] = Contest(key, in: document, readHistory) } }
+        if trashed == nil { for key in Self.asked { contests[key] = Contest(key, in: fields, readHistory) } }
 
         if trashed == nil, let deletion = deletions.max(by: { ($0.at, $0.device) < ($1.at, $1.device) }), let text = try? deletion.text() {
             let news = readHistory().changed(unknownTo: "trashed", text, among: Self.personal.map(\.key))
@@ -127,17 +129,17 @@ struct PhotoEntry: Sendable {
             comeback = Comeback(by: by, change: news.last ?? by, fields: Self.personal.filter { news.fields.contains($0.key) }.map(\.field))
         }
 
-        let tags = Tags(document)
+        let tags = Tags(fields)
         hasOwnTags = tags.isPersonal
-        let shown = document.string("edit"), kind = document.string("type") ?? ""
+        let shown = fields.string("edit"), kind = fields.string("type") ?? ""
         photo = Photo(
             id: id.description, name: name, kind: kind.hasPrefix("video/") ? .video : .image,
-            width: Int(document.number("width") ?? 0), height: Int(document.number("height") ?? 0), duration: document.number("duration"),
-            camera: document.string("camera"), originalBytes: Int64(blobs["original"]?.size ?? 0), added: added,
-            taken: document.string("taken").flatMap { CaptureDate(text: $0) }, place: document.string("place").flatMap { Place(text: $0) },
-            caption: document.string("caption") ?? "", isFavorite: document.flag("favorite") ?? false, isHidden: document.flag("hidden") ?? false,
+            width: Int(fields.number("width") ?? 0), height: Int(fields.number("height") ?? 0), duration: fields.number("duration"),
+            camera: fields.string("camera"), originalBytes: Int64(blobs["original"]?.size ?? 0), added: added,
+            taken: fields.string("taken").flatMap { CaptureDate(text: $0) }, place: fields.string("place").flatMap { Place(text: $0) },
+            caption: fields.string("caption") ?? "", isFavorite: fields.flag("favorite") ?? false, isHidden: fields.flag("hidden") ?? false,
             trashed: trashed, tags: tags.all, foundTags: tags.found, people: [], edits: edits, shownEdit: edits.contains { $0.id == shown } ? shown : nil,
-            burst: document.string("burst"), isPick: document.flag("pick") ?? true, isLive: blobs["live"] != nil, hasRaw: blobs["raw"] != nil,
+            burst: fields.string("burst"), isPick: fields.flag("pick") ?? true, isLive: blobs["live"] != nil, hasRaw: blobs["raw"] != nil,
             onDevice: [])
     }
 
@@ -151,9 +153,13 @@ struct PhotoEntry: Sendable {
                             change: Writer(device: last.device, date: Stamp.date(last.at) ?? .distantPast), fields: [.restored])
     }
 
-    private static func entries(_ key: String, _ document: Document) -> [(key: String, value: String)] {
-        guard let map = document.map(key) else { return [] }
-        return document.keys(obj: map).compactMap { entry in document.string(entry, in: map).map { (entry, $0) } }
+    /// Notes which of its files are on this device.
+    mutating func lookForFiles(_ engine: SyncEngine) {
+        here = Set(blobs.filter { engine.isOnDevice($0.value) }.keys)
+        photo.onDevice = []
+        if here.contains(Self.blob(.thumb, photo.shownEdit)) { photo.onDevice.insert(.thumb) }
+        if here.contains(Self.blob(.preview, photo.shownEdit)) { photo.onDevice.insert(.preview) }
+        if here.contains("original") { photo.onDevice.insert(.original) }
     }
 
     /// The pictures to have on every device, for each version that may be shown.
@@ -181,9 +187,8 @@ struct AlbumEntry: Sendable {
     init?(_ id: DocumentID, _ document: Document) {
         guard let name = document.string("name") else { return nil }
         var places: [(place: String, photo: String)] = []
-        if let map = document.map("photos") {
-            for photo in document.keys(obj: map) { if let place = document.string(photo, in: map) { places.append((place, photo)) } }
-        }
+        let photos = Fields(document, document.map("photos"))
+        for photo in photos.keys { if let place = photos.string(photo) { places.append((place, photo)) } }
         places.sort { $0 < $1 }
         album = Album(id: id.description, name: name, kind: document.string("kind").flatMap { Album.Kind(rawValue: $0) } ?? .album,
                       parent: document.string("parent"), order: document.string("order") ?? "", cover: document.string("cover"), photos: places.map(\.photo))
@@ -210,7 +215,7 @@ struct PersonEntry: Sendable {
         person = Person(id: id.description, name: name, isHidden: document.flag("hidden") ?? false, isFeatured: document.flag("featured") ?? false,
                         cover: document.string("cover"), contact: document.string("contact").flatMap { StoredContact(text: $0) }?.link)
         merged = document.string("merged")
-        contest = Contest("name", in: document) { History(document) }
+        contest = Contest("name", in: Fields(document)) { History(document) }
         if let first = document.getHistory().first.flatMap({ document.change(hash: $0) }) {
             added = Writer(device: SyncEngine.writer(of: first.actorId), date: first.timestamp)
         }

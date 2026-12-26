@@ -8,7 +8,7 @@ A photo library for iPhone, iPad and Mac. It keeps your photos in the app, encry
 
 ## Build it
 
-You need a Mac with macOS 26, Xcode 26 or newer, and XcodeGen, which `brew install xcodegen` installs. Run this in your clone, the first time and after every change on GitHub:
+You need a Mac with macOS 26, Xcode 26 or newer, and XcodeGen 2.45.1 or newer, which `brew install xcodegen` installs and `brew upgrade xcodegen` updates. Run this in your clone, the first time and after every change on GitHub:
 
 ```sh
 git pull

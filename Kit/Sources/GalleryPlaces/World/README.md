@@ -1,1 +1,0 @@
-`world.bin` has the outlines of all countries, made from [Natural Earth](https://www.naturalearthdata.com) data, which is in the public domain. `Kit/tools/world.py` makes it, and says what it changes.

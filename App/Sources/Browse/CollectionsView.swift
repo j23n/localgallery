@@ -26,7 +26,7 @@ struct CollectionsView: View {
                 if library.places.count > 0 { places }
                 if !library.index.albumsByNewest.isEmpty {
                     albums
-                } else if !library.state.photos.isEmpty {
+                } else if !library.state.photos.isEmpty || !library.state.albums.isEmpty {
                     noAlbums
                 }
                 if !library.state.similar.isEmpty { similar }
@@ -130,7 +130,8 @@ struct CollectionsView: View {
 
     private var noAlbums: some View {
         VStack(alignment: .leading, spacing: 10) {
-            TileRowTitle(title: "Albums")
+            // There can be folders without an album in them.
+            TileRowTitle(title: "Albums", link: library.state.albums.isEmpty ? nil : .albums)
             Button("New Album…", systemImage: "plus") { library.making = .init() }
                 .buttonStyle(SecondButtonStyle())
                 .padding(.horizontal, TileSize.margin)

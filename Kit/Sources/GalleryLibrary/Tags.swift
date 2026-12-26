@@ -32,10 +32,11 @@ struct Tags {
     var isPersonal = false
 
     /// One that a person added stays when another device said no at the same time.
-    init(_ document: Document) {
-        guard let map = document.map("tags") else { return }
-        for tag in document.keys(obj: map) {
-            let marks = document.strings(tag, in: map)
+    /// - Parameter fields: those of the photo.
+    init(_ fields: Fields) {
+        let tags = fields.map("tags")
+        for tag in tags.keys {
+            let marks = tags.strings(tag)
             if marks.contains(where: { $0 != Mark.auto }) { isPersonal = true }
             if marks.contains(Mark.me) {
                 all.append(tag)

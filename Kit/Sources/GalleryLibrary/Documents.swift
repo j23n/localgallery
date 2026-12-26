@@ -110,6 +110,52 @@ extension Document {
     }
 }
 
+/// Everything in a document, or in a map in it, read in one step. That's much
+/// faster than to ask for one field after the other.
+struct Fields {
+    private let document: Document
+    private let object: ObjId
+    private let values: [String: Value]
+
+    /// - Parameter object: nil for a map that isn't there.
+    init(_ document: Document, _ object: ObjId? = .ROOT) {
+        self.document = document
+        self.object = object ?? .ROOT
+        let entries = object.flatMap { try? document.mapEntries(obj: $0) } ?? []
+        values = Dictionary(entries, uniquingKeysWith: { first, _ in first })
+    }
+
+    var keys: some Collection<String> { values.keys }
+
+    func string(_ key: String) -> String? {
+        guard case .Scalar(.String(let text))? = values[key] else { return nil }
+        return text
+    }
+
+    /// Every value that devices set at the same time (`Document.strings`).
+    func strings(_ key: String) -> [String] { values[key] == nil ? [] : document.strings(key, in: object) }
+
+    func number(_ key: String) -> Double? {
+        switch values[key] {
+        case .Scalar(.Int(let value))?: Double(value)
+        case .Scalar(.Uint(let value))?: Double(value)
+        case .Scalar(.F64(let value))?: value
+        default: nil
+        }
+    }
+
+    func flag(_ key: String) -> Bool? {
+        guard case .Scalar(.Boolean(let value))? = values[key] else { return nil }
+        return value
+    }
+
+    /// What's in a map in the document.
+    func map(_ key: String) -> Fields {
+        guard case .Object(let id, .Map)? = values[key] else { return Fields(document, nil) }
+        return Fields(document, id)
+    }
+}
+
 // MARK: Values
 
 /// Dates in documents, in UTC to the second.

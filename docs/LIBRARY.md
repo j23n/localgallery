@@ -35,7 +35,7 @@ They're blobs of the photo:
 
 | Blob | What it is | Where it is |
 | --- | --- | --- |
-| `original`, `raw`, `live` | The original, its RAW file and its Live Photo video | In iCloud, and on devices that keep all originals |
+| `original`, `raw`, `live` | The original, its RAW file and its Live Photo video | Where the library syncs, and on devices that keep all originals |
 | `thumb`, `preview` | Two smaller pictures of the original | On every device |
 | `thumb.<edit>`, `preview.<edit>` | The same for an edited version | On every device |
 | `render.<edit>`, `live.<edit>` | A finished picture from another app, and its video | Like an original |

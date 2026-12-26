@@ -80,6 +80,7 @@ struct PhotoView: View {
         #if os(macOS)
             .scrollTargetBehavior(PageSnapping())
         #else
+            .modifier(StaysWhenTurned(photo: current))
             // Paging would stay between two photos when the iPhone is turned.
             .scrollTargetBehavior(.viewAligned(limitBehavior: .alwaysByOne))
         #endif
@@ -223,6 +224,25 @@ struct PhotoView: View {
 }
 
 #if os(iOS)
+    /// Keeps the open photo on the screen when its width changes. By itself, the
+    /// pager can end up at the one next to it, below the title and the buttons
+    /// of the open one.
+    private struct StaysWhenTurned: ViewModifier {
+        let photo: EntityID?
+
+        func body(content: Content) -> some View {
+            ScrollViewReader { scroll in
+                content.onGeometryChange(for: CGFloat.self) {
+                    $0.size.width
+                } action: { _ in
+                    guard let photo else { return }
+                    // Before the photos have their new width, it would miss.
+                    Task { scroll.scrollTo(photo, anchor: .center) }
+                }
+            }
+        }
+    }
+
     /// A white symbol, with as much room around it as the system's bars give.
     private struct DarkBarButtonStyle: ButtonStyle {
         @Environment(\.isEnabled) private var isEnabled

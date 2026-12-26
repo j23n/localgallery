@@ -5,7 +5,7 @@ import Testing
 @testable import GalleryLibrary
 
 /// Stands for iCloud: a folder that can say no.
-private actor CloudFolder: CloudStore {
+actor CloudFolder: CloudStore {
     let base: FolderObjectStore
     private(set) var subscriptions = 0
     var refusal: (any Error)?
@@ -49,7 +49,8 @@ private actor CloudFolder: CloudStore {
     private func start(_ world: World) async throws -> (SyncedLibrary, CloudFolder) {
         var configuration = world.configuration("Mac")
         let cloud = CloudFolder(world.folder.appendingPathComponent("store"))
-        configuration.store = cloud
+        configuration.cloud = cloud
+        configuration.store = SyncPlaceStore(cloud: cloud, folderName: LibraryConfiguration.placeName, reach: LocalFolderReach(), defaults: try world.defaults())
         return (try await world.start(configuration), cloud)
     }
 

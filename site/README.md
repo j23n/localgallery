@@ -11,7 +11,7 @@ python3 -m http.server --directory site
 ## Keep it true
 
 - The page says what the app does today. When something under "Not finished yet" ships, change that list, "Before you add photos" and the privacy page.
-- The page is about encrypted sync through iCloud, and about getting files back out. Sync through iCloud isn't tested on real devices yet, and the page says so under the headline, in "Sync" and under "Not finished yet". Change all of them together.
+- The page is about encrypted sync through iCloud, and about getting files back out. Sync through iCloud isn't tested on real devices yet, and the page says so under the headline, in "Sync" and under "Not finished yet". Change all of them together. A folder and Nextcloud are named as other places in the last two of these and on the privacy page.
 - The pictures of the app are screenshots of its sample library. When a screen changes, take new ones with the same names and sizes.
 - The photos and people are drawn too. Don't use real ones.
 

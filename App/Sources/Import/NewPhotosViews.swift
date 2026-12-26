@@ -53,8 +53,11 @@ struct NewPhotosSection: View {
                 Text("Turn on sync first. Until then, the copies are only on this device.").font(.subheadline)
                     .foregroundStyle(Design.ink2)
             } else if model.deletable.isEmpty, !model.isDeleting {
-                Text("Nothing to delete now. A photo can go once iCloud has its copy.").font(.subheadline)
-                    .foregroundStyle(Design.ink2)
+                Text(
+                    "Nothing to delete now. A photo can go once its copy has gone up with sync. While you sync through a folder, all photos stay, because the folder may be on this device only."
+                )
+                .font(.subheadline)
+                .foregroundStyle(Design.ink2)
             } else {
                 DeleteCopiedButton(
                     model: model, title: "Delete \(Words.photos(model.deletable.count)) in Apple Photos…"
@@ -110,7 +113,7 @@ struct NewPhotosCards: View {
     private var delete: some View {
         card(
             "\(Words.photos(model.deletable.count)) copied from Apple Photos",
-            "Your library and iCloud have them, so you can delete them in Apple Photos. "
+            "They’re in your library and have gone up with sync, so you can delete them in Apple Photos. "
                 + NewPhotosSection.aboutDeleting
         ) {
             DeleteCopiedButton(model: model, title: "Delete in Apple Photos…").buttonStyle(MainButtonStyle())

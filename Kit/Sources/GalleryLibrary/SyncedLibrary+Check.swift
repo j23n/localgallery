@@ -66,6 +66,8 @@ extension SyncedLibrary {
         // The files alone wouldn't do: another device finds them by what this
         // one says about the photos.
         guard await engine.phase == .on, try await !engine.hasUnsentEdits() else { return [] }
+        // A folder may be on this device only, so what's in it is no second copy.
+        guard configuration.places?.isFolder != true else { return [] }
         let waiting = try await Set(engine.blobsToUpload()), known = sources()
         var result: Set<OutsidePhoto.ID> = []
         for photo in contents.photos {

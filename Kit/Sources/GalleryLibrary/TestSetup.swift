@@ -59,36 +59,35 @@ struct TestStore: ObjectStore {
     func isStored(_ name: String) async throws -> Bool { try await reach().isStored(name) }
 }
 
-/// Stands for iCloud in a build that can't use it.
-struct NoStore: ObjectStore {
-    private var refusal: ObjectStoreError { .unavailable("This copy of LocalGallery can’t use iCloud") }
-    func list(_ prefix: String) async throws -> [String] { throw refusal }
-    func get(_ name: String) async throws -> Data { throw refusal }
-    func create(_ name: String, _ data: Data) async throws { throw refusal }
-    func delete(_ name: String) async throws { throw refusal }
-    func isStored(_ name: String) async throws -> Bool { throw refusal }
-}
-
 extension LibraryConfiguration {
-    /// A library in a build without iCloud. It doesn't sync, or for trying that
-    /// out, the devices meet in a folder.
+    /// A library in a build without iCloud. It syncs through a folder that the
+    /// person picks, or for trying sync out, through one that the app is told to
+    /// use. It offers no storage service, because its keys aren't protected, and
+    /// the password for one would be next to them.
     ///
     /// - Parameters:
     ///   - profile: names this device's own copy, so that two copies of the app
     ///     on one Mac are two devices.
     ///   - home: where the copies go, one folder for each profile.
-    ///   - store: the folder where the devices meet, or nil for no sync.
-    public static func test(profile: String, home: URL, store: URL?, connection: TestConnection = TestConnection(), deviceName: String,
+    ///   - store: the folder where the devices meet, or nil to let the person
+    ///     pick one.
+    ///   - defaults: keeps which folder the person picked.
+    public static func test(profile: String, home: URL, store: URL?, defaults: UserDefaults, connection: TestConnection = TestConnection(), deviceName: String,
                             deviceKind: Device.Kind, reader: any MediaReader, renderer: @escaping PictureRenderer,
                             tagger: (any PhotoTagger)? = nil, faceFinder: (any FaceFinder)? = nil) -> LibraryConfiguration {
         let folder = home.appendingPathComponent(profile.replacingOccurrences(of: "/", with: "-"))
-        let place: any ObjectStore = store.map { TestStore(base: FolderObjectStore(folder: $0), connection: connection) } ?? NoStore()
+        #if canImport(Darwin)
+        let reach = PickedFolderReach()
+        #else
+        let reach = LocalFolderReach()
+        #endif
+        let place: any ObjectStore = store.map { TestStore(base: FolderObjectStore(folder: $0), connection: connection) }
+            ?? SyncPlaceStore(cloud: nil, folderName: placeName, reach: reach, defaults: defaults)
         var result = LibraryConfiguration(
             folder: folder.appendingPathComponent("Library"), store: place,
             secrets: TestSecrets(folder: folder.appendingPathComponent("Keys")), deviceName: deviceName, deviceKind: deviceKind,
             reader: reader, renderer: renderer, tagger: tagger, faceFinder: faceFinder)
         result.usesEnclave = false
-        result.hasStore = store != nil
         return result
     }
 }

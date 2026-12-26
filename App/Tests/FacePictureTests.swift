@@ -24,7 +24,7 @@ struct FacePictureTests {
         try #require(CIContext().jpegRepresentation(of: red.composited(over: blue), colorSpace: space)).write(to: file)
         let library = try await SyncedLibraryOpener(
             .test(
-                profile: "Mac", home: folder, store: nil, deviceName: "Mac", deviceKind: .mac,
+                profile: "Mac", home: folder, store: nil, defaults: .standard, deviceName: "Mac", deviceKind: .mac,
                 reader: SystemMediaReader(), renderer: Renderer.jpeg)
         ).open()
         for try await progress in library.importFiles([file]) { #expect(progress.failed.isEmpty) }

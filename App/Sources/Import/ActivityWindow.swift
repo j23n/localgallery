@@ -219,7 +219,7 @@
                 case .uploading:
                     BarCard(fraction: look.fraction ?? 0, text: look.brief, detail: look.filesLeft ?? "")
                 // The text above says why.
-                case .waiting: Fact("exclamationmark.icloud", look.headline.title)
+                case .waiting: Fact("pause.circle", look.headline.title)
                 case .done: Fact("checkmark.circle", look.headline.title, look.headline.detail)
                 }
             } buttons: {
@@ -287,7 +287,7 @@
                     fraction: look.fraction, text: "\(look.brief) of \(Words.photos(look.total))",
                     detail: "\(look.state.ready.formatted()) left", note: look.reason, isStopped: true)
             case .failed: Fact("exclamationmark.triangle", look.brief, look.reason)
-            case .away: Fact("icloud.and.arrow.down", look.brief, look.reason)
+            case .away: Fact("arrow.down.circle", look.brief, look.reason)
             case .done:
                 Fact("checkmark.circle", "Up to date", "LocalGallery has looked at \(Words.photos(look.state.done)).")
             }

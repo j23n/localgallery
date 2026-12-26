@@ -44,6 +44,9 @@ final class World {
 
     deinit { try? FileManager.default.removeItem(at: folder) }
 
+    /// Settings that no other test sees.
+    func defaults() throws -> UserDefaults { try #require(UserDefaults(suiteName: "kit-" + UUID().uuidString)) }
+
     @discardableResult
     func file(_ name: String, _ text: String) throws -> URL {
         let url = folder.appendingPathComponent("files/" + name)

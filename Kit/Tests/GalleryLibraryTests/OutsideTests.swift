@@ -577,6 +577,23 @@ extension SyncedLibrary {
         #expect(try await mac.backedUp(from: outside.contents, comparing: outside).isEmpty)
     }
 
+    /// The folder may be on the same device.
+    @Test func nothingIsBackedUpInAFolder() async throws {
+        var setup = world.configuration("Phone", .phone)
+        let places = SyncPlaceStore(cloud: nil, folderName: LibraryConfiguration.placeName, reach: LocalFolderReach(), defaults: try world.defaults())
+        try places.tryFolder(world.folder)
+        try places.makeFolder()
+        places.keep()
+        setup.store = places
+        let phone = try await world.start(setup)
+        outside.put("1", [.original: "photo one"])
+        try await phone.bring(outside)
+        try await phone.sync()
+        #expect(try await phone.engine.blobsToUpload().isEmpty)
+        #expect(try await phone.backedUp(from: outside.contents, comparing: nil).isEmpty)
+        await phone.close()
+    }
+
     @Test func nothingIsBackedUpWithoutSync() async throws {
         let alone = try await world.open("Phone")
         outside.put("1", [.original: "photo one"])

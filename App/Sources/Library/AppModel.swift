@@ -17,8 +17,6 @@ final class AppModel {
     private(set) var phase = Phase.opening
     /// Runs sync for the open library, and is what the shared screens show.
     private(set) var syncing: SyncModel?
-    /// Whether there's a place to sync with. A build without a team has none.
-    private(set) var canSync = false
     /// Shows the file picker.
     var isImporting = false
     #if os(iOS)
@@ -85,7 +83,6 @@ final class AppModel {
             answers = Libraries.answers(for: source)
             let model = SyncModel(app: Libraries.info, service: opened.sync, defaults: answers)
             syncing = model
-            canSync = await opened.sync.hasStore
             following?.cancel()
             following = Task {
                 await model.start()
@@ -126,7 +123,7 @@ final class AppModel {
         copyNewPhotos()
     }
 
-    /// Syncs when iCloud says that there's something new, or while the app is
+    /// Syncs when a push says that there's something new, or while the app is
     /// away. Returns once the files are there too, and whether all went well.
     /// The sync screens say what didn't.
     /// - Parameter copies: whether new photos from Apple Photos come first.

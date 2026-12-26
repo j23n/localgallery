@@ -11,8 +11,20 @@ public struct LibrarySync: SyncService {
     public init(_ library: SyncedLibrary) { self.library = library }
 
     public var engine: SyncEngine { library.engine }
-    public var cloud: CloudKitObjectStore? { library.configuration.store as? CloudKitObjectStore }
-    public var hasStore: Bool { library.configuration.hasStore }
+    public var cloud: CloudKitObjectStore? { library.configuration.cloud as? CloudKitObjectStore }
+    public var places: SyncPlaceStore? { library.configuration.places }
+
+    /// A library that syncs already counts as having a store, even when this
+    /// build can't use it. Then sync says that it can't be reached.
+    public var hasStore: Bool {
+        get async {
+            if library.configuration.hasStore { return true }
+            return await engine.phase != .off
+        }
+    }
+
+    /// The pictures of faces are in a folder next to SyncKit's.
+    public func ownStorage() async -> [SyncStoragePart] { [SyncStoragePart("Pictures of faces", files: [SealedShelf.folder(of: library.configuration.folder)])] }
 
     public func contents() async -> SyncContents? { await library.contents() }
     public func title(of id: SyncKit.EntityID) async -> String? { await library.title(of: id) }

@@ -8,9 +8,9 @@ public struct LibraryConfiguration: Sendable {
     public var folder: URL
     /// Where the sealed objects go that the devices share.
     public var store: any ObjectStore
-    /// Whether `store` can ever be reached. A build that isn't signed for iCloud
-    /// has none, unless it's told to use a folder.
-    public var hasStore = true
+    /// The store in iCloud, in an app that is signed for it. ``store`` uses it
+    /// until the person chooses another place.
+    var cloud: (any CloudStore)?
     public var secrets: any SecretStore
     public var deviceName: String
     public var deviceKind: Device.Kind

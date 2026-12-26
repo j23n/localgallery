@@ -7,7 +7,7 @@ extension SyncedLibrary {
     static func sentence(_ error: any Error) -> String {
         switch error {
         case let error as SyncError: sentence(error)
-        case is CloudDataCleared: "LocalGallery’s data was deleted in iCloud. Your photos are still on this device."
+        case is CloudDataCleared: "LocalGallery’s data was deleted where it syncs. Your photos are still on this device."
         case is CloudAccountChanged: "Another iCloud account is signed in on this device. Your library isn’t synced with it."
         case ObjectStoreError.unavailable(TestStore.offline): "Offline"
         case ObjectStoreError.unavailable(let reason): "The other devices can’t be reached: \(reason)"
@@ -19,7 +19,7 @@ extension SyncedLibrary {
     /// It has no default, so that a new error needs a sentence.
     private static func sentence(_ error: SyncError) -> String {
         switch error {
-        case .damaged, .unknownKeyring: "Something in iCloud is damaged, or hasn’t all arrived yet."
+        case .damaged, .unknownKeyring: "Something that your devices sent is damaged, or hasn’t all arrived yet."
         case .untrusted: "It isn’t certain that this comes from your other device. Get a new code and try again."
         case .alreadySetUp: "There’s already a library here. Join it from this device instead."
         case .notSetUp: "This device isn’t in a library."
@@ -28,12 +28,12 @@ extension SyncedLibrary {
         case .removed: "This device was removed from the library on another device."
         case .wrongCode: "That recovery code doesn’t open this library."
         case .codeExpired: "That code has expired. Get a new one on your other device."
-        case .incomplete: "Not everything that your devices wrote has arrived in iCloud yet. Try again later."
-        case .keyringIncomplete: "The list of your devices in iCloud isn’t complete. Open LocalGallery on a device that has your library, and it puts the list right."
+        case .incomplete: "Not everything that your devices wrote has arrived yet. Try again later."
+        case .keyringIncomplete: "The list of your devices isn’t complete. Open LocalGallery on a device that has your library, and it puts the list right."
         case .notOnEverySide: "One of the devices can’t stay, because your devices don’t agree about it. Add it again afterwards."
         case .needsNewerApp: "Another device uses a newer version of LocalGallery. Update this one."
         case .keyringStalemate: "Your devices don’t agree on which of them are in the library. Your recovery code settles it."
-        case .replaced: "This device’s copy is older than what it put into iCloud. The next sync puts it right."
+        case .replaced: "This device’s copy is older than what it sent. The next sync puts it right."
         case .deleted: LibraryError.notFound.localizedDescription
         case .tooLarge: "This holds too much to be synced."
         case .unsound: "This change can’t be saved."

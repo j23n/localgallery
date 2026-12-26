@@ -41,7 +41,8 @@ public protocol Library: Sendable {
     func check(_ contents: OutsideContents) -> AsyncThrowingStream<OutsideCheck, any Error>
 
     /// The photos that the outside library no longer has to keep: what it has for
-    /// them is here, and iCloud has every file too.
+    /// them is here, and every file has gone up with sync too. None while the
+    /// library syncs through a folder, which may be on this device only.
     /// - Parameter comparing: also reads the files here back, and compares the
     ///   originals with those in the outside library.
     func backedUp(from contents: OutsideContents, comparing outside: (any OutsideLibrary)?) async throws -> Set<OutsidePhoto.ID>
@@ -59,7 +60,7 @@ public protocol Library: Sendable {
 
     /// Says whether this device keeps every original (`DeviceStorage`).
     func setKeepsOriginals(_ keeps: Bool) async throws
-    /// Deletes the originals on this device that are in iCloud. They come back
+    /// Deletes the originals on this device that sync has elsewhere too. They come back
     /// when they're opened. Returns how many bytes that freed.
     func freeUpSpace() async throws -> Int64
 

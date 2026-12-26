@@ -2,7 +2,7 @@
 
 One app for iPhone, iPad and Mac. Its library is in the app, encrypted, and syncs between your devices with [SyncKit](https://github.com/j23n/synckit). `Sources/` has the screens, and `../Kit` has everything below them.
 
-A library starts on one device and stays there until you turn on sync, which goes through your iCloud. For that, the app has to be signed with your team. Without a team it does everything else and says that it can't sync. The sync screens are SyncKit's own, the same in all apps that use it.
+A library starts on one device and stays there until you turn on sync, which goes through your iCloud, or through a folder or a Nextcloud account that you choose. For iCloud and Nextcloud, the app has to be signed with your team. Without a team it syncs through a folder only. The sync screens are SyncKit's own, the same in all apps that use it.
 
 **Only use copies of photos.** The format can still change, and nobody outside has reviewed SyncKit. The keys of the test libraries are in a file next to them.
 
@@ -30,7 +30,7 @@ The script can do more:
 
 A change goes out after a few seconds. The other device looks for it once a minute, when you come back to the app, and when you choose *Sync Now*.
 
-To stop, choose *Turn Off Sync* at the end of the *Sync* page. That device first fetches the files that are only in iCloud and keeps its photos. It syncs again after you join it to another device, or with the recovery code when it was the only one.
+To stop, choose *Turn Off Sync* at the end of the *Sync* page. That device first fetches the files that it doesn't have and keeps its photos. It syncs again after you join it to another device, or with the recovery code when it was the only one.
 
 Other conflicts to try: a different date or caption on each device, a photo deleted on one and edited on the other, an album deleted on one and renamed on the other, or a photo erased from *Recently Deleted* on one and restored on the other.
 
@@ -62,7 +62,7 @@ The Camera app always saves to Apple Photos. LocalGallery can copy new photos fr
 - **Later changes:** a new edit, date or favorite in Apple Photos comes along the next time. What you changed in LocalGallery stays.
 - **No photo twice:** one that's in the library already, such as from the import on your Mac, is found by its original. What you deleted in LocalGallery doesn't come back.
 
-*Offer to delete copied photos* is off at first. Turned on, LocalGallery offers to delete those photos in Apple Photos that it copied and that iCloud has all files of. Before that, it reads each copy back and compares the original with the one in Apple Photos. Then the system asks you. If you use iCloud Photos, they go from Apple Photos on all your devices, and stay in its *Recently Deleted* album for up to 30 days. Test sync with a second device before you use it.
+*Offer to delete copied photos* is off at first. Turned on, LocalGallery offers to delete those photos in Apple Photos that it copied and whose files have all gone up with sync. While you sync through a folder it offers none, because the folder may be on this device only. Before that, it reads each copy back and compares the original with the one in Apple Photos. Then the system asks you. If you use iCloud Photos, they go from Apple Photos on all your devices, and stay in its *Recently Deleted* album for up to 30 days. Test sync with a second device before you use it.
 
 A simulator has photos to try this with, but no background time. `-library sample -newPhotos YES` uses drawn ones.
 
@@ -89,6 +89,17 @@ An app from Xcode uses the container's development environment. Apps from TestFl
 
 `run.sh` ignores the team, so its test libraries never get to iCloud.
 
+## Sync through a folder or Nextcloud
+
+*Use Another Place* on the *Sync* page has the library sync through another place than iCloud. The app makes a folder called *LocalGallery Sync* there, and everything in it is encrypted.
+
+- **A folder** that you pick, such as one in iCloud Drive or on a server. LocalGallery deletes originals here to make room only where the folder says that it has uploaded them. Only iCloud Drive and services like it do.
+- **Nextcloud,** with your server's address, which needs HTTPS. You sign in on the server's own page. The app gets a password of its own there, which opens all of your files. A build without a team doesn't offer Nextcloud, because it couldn't protect that password.
+
+Both devices have to use the same place. No push comes from either, so a device looks for changes once a minute while the app is open. To move to another place, turn sync off and set it up again.
+
+Neither has been tried on a real iPhone or iPad yet.
+
 ## What the app works on
 
 While photos come in, or the app looks for faces and tags, a bar floats low over the photos. It says how far that is. For several things, it shows the percentage of the one that has the most left to do. An import doesn't wait for faces and tags: the app looks at its photos meanwhile, the newest first, and goes on after the import. The bar leaves out photos whose pictures aren't on this device yet, and goes away while the device is hot or saves power. A photo that's open shows without it. The upload after you turn on sync is in the bar too, until fewer than 20 files are left. While it doesn't work, the bar leaves it out, and *Activity* says why.
@@ -104,7 +115,7 @@ While photos come in, or the app looks for faces and tags, a bar floats low over
 
 An iPhone or iPad goes on with an upload after you leave the app: for some seconds to send your last change, after an import until it's done, for some seconds now and then, and at times while it charges and you don't use it. The system shows the upload after an import and lets you stop it. It can end any of these early; then the upload goes on later where it stopped. If you swipe the app away in the app switcher, it uploads nothing until you open it again. A Mac uploads while the app is running, also without a window, and doesn't go to sleep by itself meanwhile.
 
-Thumbnails are on every device. Whether all originals are too is a switch in *Settings > Sync*, which shows while sync is on. A Mac keeps them all at first. While it's off, the button below it deletes the originals here that are in iCloud. When less than 5 GB are free, the app does that by itself, for the oldest photos first, and after the originals the larger previews. An original comes back when you zoom into the photo, edit, share or export it, or play a video. If you turn the switch off on all your devices, the only copy of an original may be the one in iCloud.
+Thumbnails are on every device. Whether all originals are too is a switch in *Settings > Sync*. A Mac keeps them all at first. While it's off and sync is on, the button below it deletes the originals here that have gone up with sync. When less than 5 GB are free, the app does that by itself, for the oldest photos first, and after the originals the larger previews. An original comes back when you zoom into the photo, edit, share or export it, or play a video. If you turn the switch off on all your devices, the only copy of an original may be the one where the library syncs.
 
 ## Work on it
 
@@ -136,7 +147,7 @@ On an iPhone or iPad, *Show photos in the Files app* in *Settings* is off at fir
 
 There are two folders: *Recents* with the 100 newest photos and videos, and *Favorites* with the 100 newest favorites. Each file is what other apps get when you share the photo: the original, or a JPEG with your edit. Nothing you do in the Files app changes the library.
 
-- **Left out:** hidden and deleted photos, photos of people you hid, files over 250 MB, and originals that are only in iCloud.
+- **Left out:** hidden and deleted photos, photos of people you hid, files over 250 MB, and originals that aren't on this device.
 - **Room:** the files are copies, because the Files app can't open the library. Together they take at most 1 GB, and less when under 6 GB are free.
 - **When:** LocalGallery updates them while it's open, for some seconds after you leave it, and when it works in the background.
 - **Encryption:** the copies that the app leaves are encrypted with a key of their own, like those for the widgets. The system knows the files' names and dates, and its search finds the names. Files that you open are copied by the system, and the app can't encrypt those.

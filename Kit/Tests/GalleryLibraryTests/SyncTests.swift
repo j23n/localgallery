@@ -250,13 +250,13 @@ import Testing
 
 /// A build that can't use iCloud.
 @Suite struct TestSetupTests {
-    private func configuration(_ world: World, store: Bool = true, connection: TestConnection = TestConnection()) -> LibraryConfiguration {
-        .test(profile: "a/b", home: world.folder, store: store ? world.folder.appendingPathComponent("store") : nil, connection: connection, deviceName: "Mac",
+    private func configuration(_ world: World, store: Bool = true, connection: TestConnection = TestConnection()) throws -> LibraryConfiguration {
+        try .test(profile: "a/b", home: world.folder, store: store ? world.folder.appendingPathComponent("store") : nil, defaults: world.defaults(), connection: connection, deviceName: "Mac",
               deviceKind: .mac, reader: TextReader(), renderer: { base, _, _ in base })
     }
 
     @Test func worksOffline() async throws {
-        let world = try World(), connection = TestConnection(), mac = try await world.start(configuration(world, connection: connection))
+        let world = try World(), connection = TestConnection(), mac = try await world.start(try configuration(world, connection: connection))
         connection.isOn = false
         #expect(try await mac.add(world.file("a.jpg", "photo a")).added.count == 1)
         await #expect(throws: ObjectStoreError.self) { try await mac.sync() }
@@ -270,22 +270,24 @@ import Testing
     /// A library that syncs through a folder still opens when the app isn't
     /// told of the folder, and goes on when it is again.
     @MainActor @Test func aLibraryStaysWithoutItsFolder() async throws {
-        let world = try World(), first = try await world.start(configuration(world))
+        let world = try World(), first = try await world.start(try configuration(world))
         _ = try await first.add(world.file("a.jpg", "photo a"))
         try await first.sync()
         await first.close()
 
-        let alone = try await SyncedLibraryOpener(configuration(world, store: false)).open()
+        let alone = try await SyncedLibraryOpener(try configuration(world, store: false)).open()
         #expect(await !alone.isNew())
         #expect(await alone.state().photos.map(\.name) == ["a.jpg"])
         let defaults = try #require(UserDefaults(suiteName: "TestSetupTests-" + UUID().uuidString))
         let model = SyncModel(app: SyncAppInfo(name: "LocalGallery", tagline: "", content: "photos", isPlural: true), service: LibrarySync(alone), defaults: defaults)
         await model.start()
         #expect(model.isOn && !model.isPaused && model.badge == 0 && !model.offersSync)
+        // It doesn't say that it's up to date.
+        #expect(model.summary.kind == .waits)
         #expect(try await alone.add(world.file("b.jpg", "photo b")).added.count == 1)
         await alone.close()
 
-        let again = try await SyncedLibraryOpener(configuration(world)).open()
+        let again = try await SyncedLibraryOpener(try configuration(world)).open()
         try await again.sync()
         #expect(await again.state().sync.phase == .idle)
         #expect(try await again.engine.blobsToUpload().isEmpty)
@@ -294,7 +296,7 @@ import Testing
     }
 
     @Test func aLibraryWithoutItsKeyMovesAside() async throws {
-        let world = try World(), setup = configuration(world), mac = try await world.start(setup)
+        let world = try World(), setup = try configuration(world), mac = try await world.start(setup)
         _ = try await mac.add(world.file("a.jpg", "photo a"))
         await mac.close()
         let home = world.folder.appendingPathComponent("a-b")

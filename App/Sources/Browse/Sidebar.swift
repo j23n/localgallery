@@ -50,7 +50,7 @@ struct Sidebar: View {
         .focused($isFocused)
         .onKeyPress(.rightArrow) { setOpen(true) }
         .onKeyPress(.leftArrow) { setOpen(false) }
-        .safeAreaInset(edge: .bottom) { SidebarSync() }
+        .safeAreaBar(edge: .bottom) { SidebarSync() }
         .onChange(of: isGone) { if isGone { section = .collections } }
     }
 

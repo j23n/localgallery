@@ -15,7 +15,7 @@ import SyncKitUI
                 if let library = app.library {
                     TabView(selection: $app.settingsTab) {
                         Tab("General", systemImage: "gearshape", value: Page.general) { SettingsView() }
-                        Tab("Sync", systemImage: "icloud", value: Page.sync) { SyncPage() }
+                        Tab("Sync", systemImage: SyncSummary.pageSymbol, value: Page.sync) { SyncPage() }
                     }
                     .environment(library)
                 } else {
@@ -55,15 +55,11 @@ struct SettingsView: View {
         Form {
             #if os(iOS)
                 if let syncing = app.syncing {
-                    Section {
+                    Section("Sync") {
                         NavigationLink {
                             SyncPage()
                         } label: {
-                            LabeledContent {
-                                Text(state(of: syncing))
-                            } label: {
-                                Label("Sync", systemImage: syncing.badge > 0 ? "exclamationmark.icloud" : "icloud")
-                            }
+                            SyncStatusRow(model: syncing)
                         }
                     }
                 }
@@ -126,11 +122,6 @@ struct SettingsView: View {
         }
     }
 
-    private func state(of syncing: SyncModel) -> String {
-        if syncing.badge > 0 { return "Needs you" }
-        return syncing.isOn && app.canSync ? "On" : "Off"
-    }
-
     private static var version: String {
         func value(_ key: String) -> String { Bundle.main.object(forInfoDictionaryKey: key) as? String ?? "" }
         return "\(value("CFBundleShortVersionString")) (\(value("CFBundleVersion")))"
@@ -171,8 +162,8 @@ private struct SettingsButton: ViewModifier {
                 .toolbar {
                     if isShown {
                         ToolbarItem {
-                            let needsPerson = app.syncing.map { $0.badge > 0 } ?? false
-                            Button("Settings", systemImage: needsPerson ? "exclamationmark.icloud" : "gearshape") {
+                            let warning = app.syncing.flatMap { $0.badge > 0 ? $0.summary.symbol : nil }
+                            Button("Settings", systemImage: warning ?? "gearshape") {
                                 app.showsSettings = true
                             }
                         }

@@ -175,15 +175,16 @@ struct CollectionsView: View {
     }
 }
 
-/// The shared cards about sync: how much of the library has arrived, and the
-/// offer to turn it on. They take no room when there's nothing to say.
+/// The shared cards about sync: how much of the library has arrived, the offer
+/// to turn it on, and that the storage is full. They take no room when there's
+/// nothing to say.
 private struct SyncCards: View {
     let model: SyncModel
 
     var body: some View {
         VStack(spacing: 0) {
             SyncProgressView(model: model).padding(.top, 12)
-            SyncOfferView(model: model).padding(.top, model.offersSync ? 12 : 0)
+            SyncOfferView(model: model).padding(.top, 12)
         }
         .padding(.horizontal, 16)
     }

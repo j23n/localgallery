@@ -133,7 +133,7 @@ private struct PhotoFacts: View {
             Text(Words.size(photo))
             if let camera = photo.camera { Text(camera) }
             if !photo.onDevice.contains(.original) {
-                Label("Original not on this device", systemImage: "icloud.and.arrow.down")
+                Label("Original not on this device", systemImage: "arrow.down.circle")
             }
         }
     }

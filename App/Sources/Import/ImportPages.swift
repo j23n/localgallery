@@ -266,11 +266,11 @@
                         + "are left, and resumes when you make room.",
                     isWarning: true)
             }
-            if Libraries.usesCloud, app.syncing?.isOn == true {
+            if app.syncing?.isOn == true {
                 let bytes = contents.photos.reduce(Int64(0)) { $0 + $1.bytes }
                 Fact(
-                    "icloud", "iCloud holds a second copy",
-                    "LocalGallery puts about \(Words.bytes(bytes)) into iCloud, beside what Apple Photos has there.")
+                    SyncSummary.pageSymbol, "Sync needs room for a second copy",
+                    "About \(Words.bytes(bytes)) go up with sync, beside what Apple Photos has in iCloud.")
             }
             if !contents.photos.contains(where: \.isHidden) {
                 Fact(
@@ -591,10 +591,13 @@
                     "minus.circle", "\(Words.photos(check.gone)) no longer in Apple Photos",
                     "What you imported stays in LocalGallery.")
             }
-            if let syncing = app.syncing, !syncing.isOn { alone(syncing) }
+            if let syncing = app.syncing {
+                SyncOfferView(model: syncing)
+                if !syncing.isOn, !syncing.offersSync { alone }
+            }
             if let upload = app.library?.state.sync.upload {
                 Fact(
-                    "icloud.and.arrow.up", "\(Words.bytes(upload.total - upload.done)) still have to go up",
+                    "arrow.up.circle", "\(Words.bytes(upload.total - upload.done)) still have to go up",
                     "Until then, they’re only on this Mac.")
             }
             Fact(
@@ -606,14 +609,11 @@
         }
 
         /// Without sync, the new library has no second copy.
-        @ViewBuilder private func alone(_ syncing: SyncModel) -> some View {
-            SyncOfferView(model: syncing)
-            if !syncing.offersSync {
-                Fact(
-                    "icloud.slash", "Only on this Mac",
-                    "Backups of this Mac don’t hold LocalGallery’s library. Until you turn on sync, a plain copy on a "
-                        + "drive is the only other one.")
-            }
+        private var alone: some View {
+            Fact(
+                "icloud.slash", "Only on this Mac",
+                "Backups of this Mac don’t hold LocalGallery’s library. Until you turn on sync, a plain copy on a "
+                    + "drive is the only other one.")
         }
     }
 #endif

@@ -1,7 +1,6 @@
 import Foundation
 import GalleryModel
 import GalleryPlaces
-import SyncKitUI
 
 #if os(iOS)
     import UIKit
@@ -60,24 +59,6 @@ enum Words {
         var style = style
         style.timeZone = .gmt
         return day.noon(in: .gmt).formatted(style)
-    }
-
-    /// What the first line of the sync page says, in one line.
-    @MainActor static func sync(_ model: SyncModel?) -> String {
-        guard let headline = model?.headline else {
-            return model?.foundLibrary == true ? "Sync is off" : "Only on this device"
-        }
-        return headline.kind == .good ? headline.detail ?? headline.title : headline.title
-    }
-
-    @MainActor static func symbol(_ model: SyncModel?) -> String {
-        if let model, model.badge > 0 { return "exclamationmark.icloud" }
-        return switch model?.headline?.kind {
-        case nil: "icloud.slash"
-        case .good: "checkmark"
-        case .busy: "arrow.triangle.2.circlepath"
-        case .waits: "exclamationmark.triangle"
-        }
     }
 
     /// The date and time on the clock where the photo was taken.

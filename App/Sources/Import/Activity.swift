@@ -21,7 +21,7 @@ struct Activity: Identifiable, Equatable {
             switch self {
             case .files: "folder"
             case .applePhotos: "photo.on.rectangle.angled"
-            case .sync: "icloud.and.arrow.up"
+            case .sync: SyncSummary.pageSymbol
             case .faces: LookKind.faces.symbol
             case .tags: LookKind.tags.symbol
             }

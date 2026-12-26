@@ -305,7 +305,7 @@ extension View {
     ) -> some View { modifier(DropsAlbums(row: row, drag: drag, spot: spot)) }
 }
 
-/// At the bottom of the sidebar: when it last synced, and how much there is.
+/// At the bottom of the sidebar: how sync is, and how much there is.
 private struct SidebarSync: View {
     @Environment(AppModel.self) private var app
     @Environment(LibraryModel.self) private var library
@@ -318,21 +318,17 @@ private struct SidebarSync: View {
         #endif
     }
 
-    /// Nil in a build that can't sync, also when the library did before.
-    private var syncing: SyncModel? { app.canSync ? app.syncing : nil }
-
     private var texts: some View {
+        // The row says how long ago the last sync was.
         TimelineView(.everyMinute) { _ in
-            // The sidebar would show only the icon of a label.
-            HStack(spacing: 10) {
-                Image(systemName: Words.symbol(syncing)).foregroundStyle(Design.accentText)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(Words.sync(syncing))
-                    Text("\(Words.photos(library.index.grid.count)), \(Words.bytes(library.state.sync.libraryBytes))")
-                }
+            VStack(alignment: .leading, spacing: 4) {
+                if let syncing = app.syncing { SyncStatusRow(model: syncing) }
+                Text("\(Words.photos(library.index.grid.count)), \(Words.bytes(library.state.sync.libraryBytes))")
+                    .font(.caption)
+                    .foregroundStyle(Design.ink2)
+                    // Below the row's text, not its symbol.
+                    .padding(.leading, 34)
             }
-            .font(.caption)
-            .foregroundStyle(Design.ink2)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(12)
             .contentShape(.rect)

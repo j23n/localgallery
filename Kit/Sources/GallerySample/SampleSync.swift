@@ -61,6 +61,12 @@ public actor SampleSync: SyncService {
         return SyncContents("\(state.photos.count) photos and \(albums) albums", bytes: state.sync.libraryBytes)
     }
 
+    /// The photos aren't in the engine, so it can't tell their size.
+    public func localSize() async -> LocalSize {
+        let state = await library.updates().first { _ in true }
+        return LocalSize(blobs: state?.sync.localBytes ?? 0, database: await engine.localSize().database)
+    }
+
     /// There's nothing to work out again: the photos aren't in the engine.
     public func apply(_ report: SyncReport) async throws {}
 

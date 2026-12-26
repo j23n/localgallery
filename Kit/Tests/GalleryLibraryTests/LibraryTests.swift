@@ -39,6 +39,34 @@ import Testing
         #expect(await again.state().photos.map(\.name) == ["a.jpg"])
     }
 
+    /// More documents than are read at the same time, of every kind.
+    @Test func opensALargerLibraryAsItWas() async throws {
+        let world = try World(), secrets = MemorySecrets(), configuration = world.configuration("Mac", secrets: secrets)
+        let mac = try await world.start(configuration), album = Album.newID(), person = Person.newID()
+        for number in 0..<230 { try world.file("photos/\(number).jpg", "photo \(number)") }
+        let photos = try await mac.add(world.folder.appendingPathComponent("files/photos")).added
+        #expect(photos.count == 230)
+        try await mac.perform(.makeAlbum(id: album, name: "Trip", kind: .album, parent: nil))
+        try await mac.perform(.addToAlbum(album, Array(photos.prefix(120))))
+        try await mac.perform(.addPerson(Array(photos.suffix(60)), .new(id: person, name: "Ada")))
+        try await mac.perform(.trash(Array(photos.prefix(3))))
+        let before = await mac.state()
+        await mac.close()
+        let again = try await SyncedLibraryOpener(configuration).open().state()
+        #expect(again.photos == before.photos && again.albums == before.albums && again.people == before.people)
+    }
+
+    @Test func keepsChangesMadeWhileItReadsEverything() async throws {
+        let world = try World(), mac = try await world.first()
+        for number in 0..<230 { try world.file("photos/\(number).jpg", "photo \(number)") }
+        let photos = try await mac.add(world.folder.appendingPathComponent("files/photos")).added
+        let reload = Task { for _ in 0..<5 { try await LibrarySync(mac).reload() } }
+        for photo in photos { try await mac.perform(.setCaption(photo, "of " + photo)) }
+        try await reload.value
+        let state = await mac.state()
+        #expect(state.photos.count == 230 && state.photos.allSatisfy { $0.caption == "of " + $0.id && $0.onDevice == .all })
+    }
+
     @Test func hiddenMemoriesAreHiddenOnAllDevices() async throws {
         let world = try World(), mac = try await world.first(), phone = try await world.join("Phone", to: mac)
         try await mac.perform(.setMemoriesHidden(["days/2024-05-10", "on/12-23"], true))

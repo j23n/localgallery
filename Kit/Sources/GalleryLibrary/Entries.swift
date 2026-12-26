@@ -156,6 +156,15 @@ struct PhotoEntry: Sendable {
         return document.keys(obj: map).compactMap { entry in document.string(entry, in: map).map { (entry, $0) } }
     }
 
+    /// Notes which of its files are on this device.
+    mutating func lookForFiles(_ engine: SyncEngine) {
+        here = Set(blobs.filter { engine.isOnDevice($0.value) }.keys)
+        photo.onDevice = []
+        if here.contains(Self.blob(.thumb, photo.shownEdit)) { photo.onDevice.insert(.thumb) }
+        if here.contains(Self.blob(.preview, photo.shownEdit)) { photo.onDevice.insert(.preview) }
+        if here.contains("original") { photo.onDevice.insert(.original) }
+    }
+
     /// The pictures to have on every device, for each version that may be shown.
     func reference(_ size: PictureSize, _ edit: EditID?) -> BlobReference? { blobs[Self.blob(size, edit)] }
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Makes Kit/Sources/GalleryPlaces/World/world.bin, the outlines of all
+"""Makes Kit/Sources/GalleryPlaces/WorldData.swift, the outlines of all
 countries for the small map that the app draws itself.
 
 They come from Natural Earth (https://www.naturalearthdata.com, public domain),
@@ -11,12 +11,16 @@ at 1:50 million:
 Natural Earth draws borders as they are controlled. Here Crimea belongs to
 Ukraine, as the United Nations see it.
 
-The file, little-endian:
+They're in the code rather than in a file next to it. When an app was built
+before, Xcode didn't always copy a new file into it, and the map was all sea.
+
+The data, little-endian, in Base64:
     "WLD1", the number of outlines as UInt32
     for each outline, the number of its points as UInt32, then the points:
     longitude and latitude in 1/100 degree as Int16. The last point isn't the
     first one again. An outline across the date line goes on past 180 degrees.
 """
+import base64
 import json
 import pathlib
 import struct
@@ -90,6 +94,11 @@ outlines = [ring for rings in countries.values() for ring in rings]
 data = b"WLD1" + struct.pack("<I", len(outlines))
 for ring in outlines:
     data += struct.pack("<I", len(ring)) + b"".join(struct.pack("<hh", *point) for point in ring)
-target = pathlib.Path(__file__).parent.parent / "Sources/GalleryPlaces/World/world.bin"
-target.write_bytes(data)
+target = pathlib.Path(__file__).parent.parent / "Sources/GalleryPlaces/WorldData.swift"
+target.write_text(f"""// swift-format-ignore-file
+
+/// The outlines of all countries, made by `Kit/tools/world.py` from Natural
+/// Earth's data, which is in the public domain. `WorldOutline` reads them.
+let worldData = "{base64.b64encode(data).decode()}"
+""")
 print(f"{len(outlines)} outlines, {sum(map(len, outlines))} points, {len(data)} bytes")

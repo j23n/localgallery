@@ -17,9 +17,9 @@ public struct MapFrame: Hashable, Sendable {
         }
     }
 
-    /// How large a degree of longitude can get, in points. Closer than that,
-    /// the lines of `WorldOutline` would look coarse.
-    static let largestDegree = 60.0
+    /// How large a degree of longitude can get, in points. Closer than that, a
+    /// map often has no coast on it, and nobody could tell where it is.
+    static let largestDegree = 20.0
     /// The least width of the whole world, in points. Any smaller, and few pins
     /// would cover whole continents.
     static let smallestWorld = 1200.0

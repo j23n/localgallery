@@ -34,7 +34,7 @@ enum Design {
     /// The map that the app draws itself.
     static let sea = Color(red: 0.796, green: 0.839, blue: 0.831)
     static let land = Color(red: 0.922, green: 0.867, blue: 0.765)
-    static let border = Color(red: 0.984, green: 0.965, blue: 0.925)
+    /// For borders too.
     static let coast = Color(red: 0.725, green: 0.651, blue: 0.498)
 
     static let cardRadius: CGFloat = 16
@@ -108,20 +108,6 @@ extension View {
             foregroundStyle(Design.accentText)
         #else
             self
-        #endif
-    }
-
-    /// Leaves the whole screen or window to what's on it, which then needs a
-    /// button of its own to go back.
-    @ViewBuilder func withoutBars(isOnTop: Bool) -> some View {
-        #if os(iOS)
-            toolbarVisibility(.hidden, for: .navigationBar, .tabBar)
-        #else
-            // Without the toolbar itself, the window's buttons would be gone too.
-            // A screen over this one would have no way back if it stayed hidden.
-            navigationBarBackButtonHidden(isOnTop)
-                .toolbar(removing: .title)
-                .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
         #endif
     }
 

@@ -24,7 +24,7 @@ A photo library for iPhone, iPad and Mac. The library is in the app, encrypted, 
   - `GalleryLibrary`: the library on SyncKit. Its documents are the truth, and the state for the screens is worked out from them. `LibrarySync` is what the shared sync screens need from it.
   - `GalleryFaces`: finds faces with two Core ML models. Its README names them and their licenses.
   - `GalleryTags`: finds tags with SigLIP 2, a Core ML model in `App/Resources`, and the system's classifier. `Tags/tags.txt` is the list of tags. Its README says how to change it.
-  - `GalleryPlaces`: names for places, from a list of towns in the app that `tools/towns.py` makes. Also sorts photos by town and country, and into pins for the map. `World/world.bin` has the outlines of all countries for the small map, made by `tools/world.py`.
+  - `GalleryPlaces`: names for places, from a list of towns in the app that `tools/towns.py` makes. Also sorts photos by town and country, and into pins for the map. `WorldData.swift` has the outlines of all countries for the small map, made by `tools/world.py`.
   - `GalleryWidgets`: what the app hands to its widgets, sealed. The widgets don't open the library.
   - `GalleryFiles`: the same for the Files app, and `FilesProvider`, which does the extension's work.
   - `GallerySealed`: the folder with a key of its own that both use.

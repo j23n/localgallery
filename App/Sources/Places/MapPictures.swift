@@ -124,9 +124,9 @@ enum WorldPicture {
         context.setStrokeColor(Design.coast.opacity(0.55).fixed)
         context.setLineWidth(2.6)
         context.strokePath()
+        // Over the inner half of the coasts, which leaves the borders thin.
         context.addPath(lines)
         context.setFillColor(Design.land.fixed)
-        context.setStrokeColor(Design.border.fixed)
         context.setLineWidth(0.9)
         context.drawPath(using: .fillStroke)
         return context.makeImage().map { Bitmap(image: $0) }

@@ -7,7 +7,7 @@ import Foundation
 /// The outlines of all countries, for a small map that needs no map service.
 /// They come with the app, so nobody learns which part it shows.
 public final class WorldOutline: Sendable {
-    public static let shared = WorldOutline(Bundle.module.url(forResource: "world", withExtension: "bin"))
+    public static let shared = WorldOutline(Data(base64Encoded: worldData))
 
     /// Around one island, or one part of a country.
     private struct Outline {
@@ -18,8 +18,8 @@ public final class WorldOutline: Sendable {
 
     private let outlines: [Outline]
 
-    /// - Parameter file: outlines from `Kit/tools/world.py`. Without them, the map is all sea.
-    init(_ file: URL?) { outlines = file.flatMap { try? Data(contentsOf: $0) }.flatMap(Self.read) ?? [] }
+    /// - Parameter data: outlines from `Kit/tools/world.py`. Without them, the map is all sea.
+    init(_ data: Data?) { outlines = data.flatMap(Self.read) ?? [] }
 
     /// The outlines that show in the frame, in its points. They're closed, and
     /// leave out what's too small to see.
@@ -49,7 +49,7 @@ public final class WorldOutline: Sendable {
         return lines
     }
 
-    /// The layout is in `Kit/tools/world.py`. Nil when the file isn't one.
+    /// The layout is in `Kit/tools/world.py`. Nil when the data isn't that.
     private static func read(_ data: Data) -> [Outline]? {
         guard data.count >= 8, data.prefix(4) == Data("WLD1".utf8) else { return nil }
         return data.withUnsafeBytes { bytes in

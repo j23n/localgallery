@@ -68,23 +68,50 @@ import Testing
         /// A trackpad's report of how hard the finger presses.
         private final class Pressure: NSEvent {
             private let pressed: Int
-            init(stage: Int) {
+            private let target: NSWindow
+            private let number: Int
+            @MainActor init(stage: Int, in window: NSWindow) {
                 pressed = stage
+                target = window
+                number = window.windowNumber
                 super.init()
             }
             required init?(coder: NSCoder) { nil }
             override var type: NSEvent.EventType { .pressure }
             override var stage: Int { pressed }
+            override var phase: NSEvent.Phase { .changed }
+            override var window: NSWindow? { target }
+            override var windowNumber: Int { number }
+            override var locationInWindow: NSPoint { NSPoint(x: 50, y: 50) }
         }
 
-        @Test func onlyAForceClickBegins() {
-            let click = ForceClickRecognizer()
-            click.pressureChange(with: Pressure(stage: 1))
+        /// Takes clicks also while another app is in front.
+        private final class Pad: NSView {
+            override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+        }
+
+        /// In a window, because AppKit decides which events the recognizer gets.
+        @Test func onlyAForceClickBegins() throws {
+            let area = NSRect(x: 0, y: 0, width: 100, height: 100)
+            let window = NSWindow(contentRect: area, styleMask: .borderless, backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            let pad = Pad(frame: area), click = ForceClickRecognizer()
+            pad.addGestureRecognizer(click)
+            window.contentView = pad
+            // It gets no events in a window that isn't on the screen.
+            window.orderFrontRegardless()
+            defer { window.close() }
+            let down = try #require(
+                NSEvent.mouseEvent(
+                    with: .leftMouseDown, location: NSPoint(x: 50, y: 50), modifierFlags: [], timestamp: 0,
+                    windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+            window.sendEvent(down)
+            window.sendEvent(Pressure(stage: 1, in: window))
             #expect(click.state == .possible)
-            click.pressureChange(with: Pressure(stage: 2))
+            window.sendEvent(Pressure(stage: 2, in: window))
             #expect(click.state == .began)
             // Easing off goes on until the finger lets go.
-            click.pressureChange(with: Pressure(stage: 1))
+            window.sendEvent(Pressure(stage: 1, in: window))
             #expect(click.state == .began)
         }
     #endif

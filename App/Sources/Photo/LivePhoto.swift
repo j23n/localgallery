@@ -232,6 +232,9 @@ struct LiveVideo: View {
 
         @available(*, unavailable) required init?(coder: NSCoder) { nil }
 
+        /// Without its own, AppKit doesn't send it the pressure or the mouse up.
+        override func mouseDown(with event: NSEvent) { super.mouseDown(with: event) }
+
         override func pressureChange(with event: NSEvent) {
             // The second stage is the force click. The first is any click.
             if event.stage >= 2, state == .possible { state = .began }

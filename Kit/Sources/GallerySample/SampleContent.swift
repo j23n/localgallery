@@ -196,6 +196,8 @@ struct SampleContent: Sendable {
             return SimilarGroup(photos: [first.id] + more)
         }
         state.photos.sort { ($0.sortDate, $0.id) > ($1.sortDate, $1.id) }
+        let places = Dictionary(uniqueKeysWithValues: zip(state.photos.map(\.id), state.photos.indices))
+        state.similar.sort { places[$0.id] ?? 0 < places[$1.id] ?? 0 }
     }
 
     private mutating func addAlbums() {

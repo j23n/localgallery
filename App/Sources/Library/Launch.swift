@@ -4,7 +4,7 @@ import GalleryModel
 /// Launch arguments that open a screen right away, for trying the app out and
 /// for screenshots:
 /// - `-show photos`: a section, by its name in `LibraryView.Section`, or an
-///   album or a folder by its ID. An iPhone shows the Albums tab for those.
+///   album or a folder by its ID. An iPhone shows all albums for those.
 ///   `search` is the start of a search, over the photos on iPad and Mac.
 /// - `-open photo:lake`: a photo, an album, a person, or a review by its ID.
 /// - `-open days/2026-10-09`: a memory by its ID, or all of them for `memories`.
@@ -43,7 +43,7 @@ import GalleryModel
 enum Launch {
     static var section: LibraryView.Section? {
         switch text("show") {
-        case let id? where id.hasPrefix("album:"): .album(id)
+        case let id? where id.hasPrefix("album:"): LibraryView.hasSidebar ? .album(id) : .collections
         case "photos": .photos
         case "people": .people
         case "places": .places
@@ -55,7 +55,10 @@ enum Launch {
     }
 
     static var route: Route? {
-        guard let id = text("open") else { return nil }
+        guard let id = text("open") else {
+            // Without a sidebar, the albums are a page in Collections.
+            return !LibraryView.hasSidebar && text("show")?.hasPrefix("album:") == true ? .albums : nil
+        }
         if id.hasPrefix("photo:") { return .photo(id, .all) }
         if id.hasPrefix("album:") { return .album(id) }
         if id.hasPrefix("person:") { return .person(id) }

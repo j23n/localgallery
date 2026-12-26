@@ -159,7 +159,7 @@ The extension is `App/Files`, and `Kit/Sources/GalleryFiles` does its work. It g
 
 ## Albums and folders
 
-An album holds photos, and a folder holds albums and other folders. The sidebar shows them as a tree on the Mac and iPad, and the *Albums* tab on an iPhone:
+An album holds photos, and a folder holds albums and other folders. The sidebar shows them as a tree on the Mac and iPad, and so does *Show All* next to *Albums* in *Collections*, also on an iPhone:
 
 - **Look at a folder:** choose it, and you see the photos of all albums in it, also of those in folders inside. The newest are first, and each photo is there once. The arrow next to a folder opens it in the tree.
 - **Move:** on the Mac and iPad, drag an album or a folder between two others, or onto a folder to put it inside. Hold it over a closed folder, and the folder opens. *Move To* in the menu does the same, also on an iPhone.

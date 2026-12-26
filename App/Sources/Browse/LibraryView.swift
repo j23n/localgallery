@@ -41,7 +41,7 @@ enum Route: Hashable {
 /// bar when it's turned and gets wide.
 struct LibraryView: View {
     enum Section: Hashable {
-        case albums, collections, photos, search
+        case photos, collections, search
         case people, places, favorites, similar, reviews, trash
         case album(EntityID)
     }
@@ -127,17 +127,12 @@ struct LibraryView: View {
 
     private var tabs: some View {
         TabView(
-            selection: Binding {
-                if case .album = section { .albums } else { section ?? .collections }
-            } set: {
-                section = $0
-            }
+            selection: Binding { section ?? .collections } set: { section = $0 }
         ) {
-            Tab("Albums", systemImage: "folder", value: Section.albums) { screens(of: .albums) }
+            Tab("Photos", systemImage: "photo.on.rectangle", value: Section.photos) { screens(of: .photos) }
             Tab("Collections", systemImage: "rectangle.stack", value: Section.collections) {
                 screens(of: .collections)
             }
-            Tab("Photos", systemImage: "photo.on.rectangle", value: Section.photos) { screens(of: .photos) }
             Tab("Search", systemImage: "magnifyingglass", value: Section.search, role: .search) {
                 screens(of: .search)
             }
@@ -147,9 +142,8 @@ struct LibraryView: View {
 
     @ViewBuilder private func screens(of section: Section) -> some View {
         switch section {
-        case .albums: Screens { AlbumsView() }
-        case .collections: Screens(followsLinks: true, hasSharedParts: true) { CollectionsView() }
         case .photos: Screens { PhotosView() }
+        case .collections: Screens(followsLinks: true, hasSharedParts: true) { CollectionsView() }
         case .search: Screens { SearchTab() }
         case .people: Screens { PeopleView() }
         case .places: Screens { PlacesView() }

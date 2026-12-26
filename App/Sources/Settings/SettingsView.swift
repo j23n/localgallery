@@ -5,14 +5,17 @@ import SyncKitUI
 #if os(macOS)
     /// The Settings window. It has no library before the first launch is done.
     struct SettingsWindow: View {
+        enum Page { case general, sync }
+
         @Environment(AppModel.self) private var app
 
         var body: some View {
+            @Bindable var app = app
             Group {
                 if let library = app.library {
-                    TabView {
-                        Tab("General", systemImage: "gearshape") { SettingsView() }
-                        Tab("Sync", systemImage: "icloud") { SyncPage() }
+                    TabView(selection: $app.settingsTab) {
+                        Tab("General", systemImage: "gearshape", value: Page.general) { SettingsView() }
+                        Tab("Sync", systemImage: "icloud", value: Page.sync) { SyncPage() }
                     }
                     .environment(library)
                 } else {

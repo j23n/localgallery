@@ -17,6 +17,7 @@
                         ActivityCard("Importing files", symbol: "folder", done: importing.done, total: importing.total)
                     }
                     if let newPhotos = app.newPhotos, newPhotos.isOn { NewPhotosCard(model: newPhotos) }
+                    if let look = SyncLook(app, library.state) { SyncActivityCard(look: look) }
                     if let stopped = looks.first(where: \.canResume) { ResumeCard(look: stopped) }
                     ForEach(looks, id: \.kind) { look in LookCard(look: look) { resetting = look.kind } }
                     Text("Faces and tags are found on your devices. Nobody else learns of them.")
@@ -131,6 +132,18 @@
             if let progress = model.progress { return "\(progress.done.formatted()) of \(progress.total.formatted())" }
             guard model.isUnfinished else { return "Up to date" }
             return model.waiting > 0 ? "\(Words.photos(model.waiting)) left" : "Stopped"
+        }
+    }
+
+    private struct SyncActivityCard: View {
+        let look: SyncLook
+
+        var body: some View {
+            ActivityCard(title: "Sync", symbol: Activity.Kind.sync.symbol, state: look.brief, fraction: look.fraction) {
+                Text([look.filesLeft, look.text].compactMap(\.self).joined(separator: ". "))
+                    .font(.subheadline)
+                    .foregroundStyle(Design.ink2)
+            }
         }
     }
 

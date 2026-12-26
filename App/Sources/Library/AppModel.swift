@@ -23,6 +23,8 @@ final class AppModel {
     var isImporting = false
     #if os(iOS)
         var showsSettings = false
+    #else
+        var settingsTab = SettingsWindow.Page.general
     #endif
     /// Opens the activity window as soon as there's a library.
     var opensActivity = Launch.importStep != nil || Launch.showsActivity

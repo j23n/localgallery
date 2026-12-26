@@ -36,8 +36,9 @@ public struct LibrarySync: SyncService {
     public func fetchEverything() async throws { try await library.fetchEverything() }
     public func startAgain() async throws { try await library.startAgain() }
 
+    /// The first sync comes afterwards, because it sends the whole library.
     public func start(savedCode code: RecoveryCode, besidesOthers: Bool) async throws {
-        try await engine.start(savedCode: code, besidesOthers: besidesOthers)
+        try await engine.start(savedCode: code, besidesOthers: besidesOthers, syncs: false)
         await library.letGo()
     }
 

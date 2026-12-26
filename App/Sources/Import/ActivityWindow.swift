@@ -47,6 +47,7 @@
             var topics: [Activity.Kind] = []
             if app.photosImport != nil { topics.append(.applePhotos) }
             if library.importing != nil { topics.append(.files) }
+            if SyncLook(app, library.state) != nil { topics.append(.sync) }
             if library.state.faceFinding.isPossible { topics.append(.faces) }
             return topics + [.tags]
         }
@@ -55,6 +56,7 @@
             switch topic {
             case .applePhotos: if let model = app.photosImport { ImportPage(model: model) }
             case .files: if let progress = library.importing { FilesPage(progress: progress) }
+            case .sync: if let look = SyncLook(app, library.state) { SyncActivityPage(look: look) }
             case .faces: LookPage(look: Look(.faces, library.state)).id(topic)
             case .tags: LookPage(look: Look(.tags, library.state)).id(topic)
             }
@@ -78,20 +80,24 @@
                     }
                 }
                 Spacer()
-                Text(
-                    chosen == .applePhotos
-                        ? "Apple Photos stays as it is. The import only copies."
-                        : "Faces and tags are found on your devices. Nobody else learns of them."
-                )
-                .font(.callout)
-                .foregroundStyle(Design.ink2)
-                .padding(.horizontal, 10)
+                Text(note)
+                    .font(.callout)
+                    .foregroundStyle(Design.ink2)
+                    .padding(.horizontal, 10)
             }
             .padding(12)
             .padding(.bottom, 12)
             .frame(width: 236, alignment: .leading)
             .frame(maxHeight: .infinity)
             .background(Design.grouped)
+        }
+
+        private var note: String {
+            switch chosen {
+            case .applePhotos: "Apple Photos stays as it is. The import only copies."
+            case .sync: "Everything is encrypted before it leaves this Mac. Only your devices can read it."
+            case .files, .faces, .tags: "Faces and tags are found on your devices. Nobody else learns of them."
+            }
         }
 
         private func row(_ topic: Activity.Kind) -> some View {
@@ -141,6 +147,9 @@
                     part(progress.done, progress.total),
                     false
                 )
+            case .sync:
+                guard let look = SyncLook(app, library.state) else { return ("", nil, false) }
+                return (look.brief, look.fraction, false)
             case .faces, .tags:
                 let look = Look(topic == .faces ? .faces : .tags, library.state)
                 return (look.brief, look.hasBar ? look.fraction : nil, look.status != .running)
@@ -186,6 +195,39 @@
                     fraction: Double(progress.done) / Double(max(1, progress.total)),
                     text: "\(progress.done.formatted()) of \(progress.total.formatted())")
             } buttons: {
+            }
+        }
+    }
+
+    /// How far sync is, and the way to its page in the settings.
+    private struct SyncActivityPage: View {
+        @Environment(AppModel.self) private var app
+        @Environment(\.openSettings) private var openSettings
+        let look: SyncLook
+
+        var body: some View {
+            StepPage(title: "Sync", text: look.text) {
+                switch look.status {
+                case .starting, .busy:
+                    HStack(spacing: 12) {
+                        ProgressView().controlSize(.small)
+                        Text(look.headline.title).font(.headline)
+                    }
+                    .padding(16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .card()
+                case .uploading:
+                    BarCard(fraction: look.fraction ?? 0, text: look.brief, detail: look.filesLeft ?? "")
+                // The text above says why.
+                case .waiting: Fact("exclamationmark.icloud", look.headline.title)
+                case .done: Fact("checkmark.circle", look.headline.title, look.headline.detail)
+                }
+            } buttons: {
+                Button("Sync Settings…") {
+                    app.settingsTab = .sync
+                    openSettings()
+                }
+                .buttonStyle(SecondButtonStyle())
             }
         }
     }

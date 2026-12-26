@@ -1,5 +1,5 @@
 {
-  "originHash" : "54296106268635947f7755ea83d9fd82ee4a1734cc1df849e5f0dc81ed3a7546",
+  "originHash" : "6173fdfe83f9928e73f0611582c4099cf9643f40a3d4bc038274bb11de6e09c7",
   "pins" : [
     {
       "identity" : "automerge-swift",
@@ -42,7 +42,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/j23n/synckit.git",
       "state" : {
-        "revision" : "df646668975a2bc5c42f6333a06e4fb0ebcdfae7"
+        "revision" : "c9207d5de812a7be7c8ed1b20073b2eeca0e1716"
       }
     }
   ],

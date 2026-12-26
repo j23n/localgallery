@@ -11,6 +11,9 @@ struct PhotoView: View {
     @Environment(\.horizontalSizeClass) private var width
     let source: PhotoSource
     @State private var current: EntityID?
+    @State private var nearby: NearbyPhotos
+    /// While it moves, the pager keeps the photos it has.
+    @State private var isScrolling = false
     @State private var isZoomed = false
     @State private var isEditing = Launch.edits
     @State private var showsDetails = Self.detailsAtStart
@@ -25,6 +28,7 @@ struct PhotoView: View {
     init(first: EntityID, source: PhotoSource) {
         self.source = source
         _current = State(initialValue: first)
+        _nearby = State(initialValue: NearbyPhotos(around: first))
     }
 
     var body: some View {
@@ -67,7 +71,7 @@ struct PhotoView: View {
     private func pager(_ photos: [Photo]) -> some View {
         ScrollView(.horizontal) {
             LazyHStack(spacing: 0) {
-                ForEach(photos) { photo in
+                ForEach(nearby.part(of: photos)) { photo in
                     PhotoPage(
                         photo: photo, isOpen: photo.id == current,
                         isZoomed: photo.id == current ? $isZoomed : .constant(false), isMarking: isMarking
@@ -81,13 +85,18 @@ struct PhotoView: View {
         #if os(macOS)
             .scrollTargetBehavior(PageSnapping())
         #else
-            .modifier(StaysWhenTurned(photo: current))
             // Paging would stay between two photos when the iPhone is turned.
             .scrollTargetBehavior(.viewAligned(limitBehavior: .alwaysByOne))
         #endif
+        .modifier(StaysOnPhoto(photo: current, nearby: nearby))
         // Or the photos next to it show through the sidebar.
         .mask { Rectangle().ignoresSafeArea(edges: Design.darkEdges) }
         .scrollPosition(id: $current)
+        .onScrollPhaseChange { _, phase in
+            isScrolling = phase != .idle
+            follow(in: photos)
+        }
+        .onChange(of: current, initial: true) { follow(in: photos) }
         .scrollIndicators(.never)
         .scrollDisabled(isZoomed || isMarking)
         .background(Design.dark, ignoresSafeAreaEdges: Design.darkEdges)
@@ -129,6 +138,16 @@ struct PhotoView: View {
         // On an iPhone, the details would cover the new screen too.
         if width == .compact { showsDetails = false }
         path.open(route)
+    }
+
+    private func follow(in photos: [Photo]) {
+        // Together with another open photo, the pager would stop at a wrong one.
+        Task {
+            guard !isScrolling else { return }
+            var next = nearby
+            next.follow(current, in: photos)
+            if next != nearby { nearby = next }
+        }
     }
 
     private func move(_ step: Int, in photos: [Photo]) -> KeyPress.Result {
@@ -224,26 +243,36 @@ struct PhotoView: View {
     #endif
 }
 
-#if os(iOS)
-    /// Keeps the open photo on the screen when its width changes. By itself, the
-    /// pager can end up at the one next to it, below the title and the buttons
-    /// of the open one.
-    private struct StaysWhenTurned: ViewModifier {
-        let photo: EntityID?
+/// Keeps the open photo on the screen when the pager gets other photos or another
+/// width. By itself, it can end up at a photo nearby, below the title and the
+/// buttons of the open one.
+private struct StaysOnPhoto: ViewModifier {
+    let photo: EntityID?
+    let nearby: NearbyPhotos
 
-        func body(content: Content) -> some View {
-            ScrollViewReader { scroll in
-                content.onGeometryChange(for: CGFloat.self) {
-                    $0.size.width
-                } action: { _ in
+    func body(content: Content) -> some View {
+        ScrollViewReader { scroll in
+            content
+                .onChange(of: nearby) {
                     guard let photo else { return }
-                    // Before the photos have their new width, it would miss.
+                    scroll.scrollTo(photo, anchor: .center)
+                    // Once may be too early.
                     Task { scroll.scrollTo(photo, anchor: .center) }
                 }
-            }
+                #if os(iOS)
+                    .onGeometryChange(for: CGFloat.self) {
+                        $0.size.width
+                    } action: { _ in
+                        guard let photo else { return }
+                        // Before the photos have their new width, it would miss.
+                        Task { scroll.scrollTo(photo, anchor: .center) }
+                    }
+                #endif
         }
     }
+}
 
+#if os(iOS)
     /// A white symbol, with as much room around it as the system's bars give.
     private struct DarkBarButtonStyle: ButtonStyle {
         @Environment(\.isEnabled) private var isEnabled

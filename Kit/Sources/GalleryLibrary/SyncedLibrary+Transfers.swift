@@ -52,22 +52,26 @@ extension SyncedLibrary {
     }
 
     /// Fetches what every device has: thumbnails first, then previews, and the
-    /// originals where they're kept. Stops when it's asked for again, because
-    /// then there may be something that goes first. Leaves some room on the
-    /// device, so what doesn't fit is only fetched when it's opened.
+    /// originals where they're kept. Only what has gone up, because another
+    /// device may still be busy with a large library. Stops when it's asked for
+    /// again, because then there may be something that goes first. Leaves some
+    /// room on the device, so what doesn't fit is only fetched when it's opened.
     private func fetchPictures(until isAskedAgain: @escaping @Sendable () -> Bool) async throws {
         try await makeRoom()
-        let wanted = fitting(missingPictures())
-        guard !wanted.isEmpty else { return }
-        var left = Dictionary(wanted.map { ($0.photo, 1) }, uniquingKeysWith: +)
-        note(left: left.count)
-        defer { fetching = nil }
+        let missing = fitting(missingPictures())
+        noteDownloads()
+        // Without sync, there's nowhere to fetch them from.
+        guard !missing.isEmpty, await engine.phase == .on else { return }
+        let stored = try await engine.blobsInStore(missing.map(\.blob)), wanted = missing.filter { stored.contains($0.blob) }
+        let coming = Set(wanted.filter { !$0.isThumb }.map(\.photo))
+        noteDownloads(of: coming)
+        defer { noteDownloads() }
         try await withThrowingTaskGroup(of: String.self) { group in
             var next = wanted.makeIterator(), count = 0
             func add() {
                 guard !isAskedAgain(), let file = next.next() else { return }
                 group.addTask { [engine] in
-                    // One that isn't there yet comes with a later sync.
+                    // One that can't be read yet comes with a later sync.
                     do { try await engine.download(file.blob) } catch is SyncError {}
                     return file.photo
                 }
@@ -76,20 +80,29 @@ extension SyncedLibrary {
             while let photo = try await group.next() {
                 try Task.checkCancellation()
                 lookForFiles(of: photo)
-                left[photo] = left[photo].flatMap { $0 > 1 ? $0 - 1 : nil }
-                note(left: left.count)
                 count += 1
-                if count % 20 == 0 { await publish() }
+                if count % 20 == 0 {
+                    noteDownloads(of: coming)
+                    await publish()
+                }
                 add()
             }
         }
         await publish()
     }
 
-    /// Says how much of the library is here, unless only a few photos are new.
-    private func note(left: Int) {
-        let total = catalog.photos.count
-        fetching = left >= 20 && left <= total ? SyncProgress(done: total - left, total: total, unit: "photos") : nil
+    /// Says how many photos have their thumbnail here, also while the others
+    /// haven't gone up yet. Once all do, it says the same about the previews
+    /// that come now: a full device doesn't get all of them. A few are no news.
+    /// - Parameter coming: the photos whose larger files are fetched now.
+    private func noteDownloads(of coming: Set<String> = []) {
+        func progress(_ size: String, _ unit: String, _ isWanted: (String) -> Bool) -> SyncProgress? {
+            let total = catalog.photos.count, left = catalog.photos.count { id, entry in
+                isWanted(id) && entry.blobs.keys.contains { ($0 == size || $0.hasPrefix(size + ".")) && !entry.here.contains($0) }
+            }
+            return left >= 20 ? SyncProgress(done: total - left, total: total, unit: unit) : nil
+        }
+        fetching = progress("thumb", "thumbnails") { _ in true } ?? progress("preview", "previews", coming.contains)
     }
 
     private func missingPictures() -> [StoredFile] {

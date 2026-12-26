@@ -24,7 +24,7 @@ The script can do more:
 | `App/tools/run.sh reset` | Deletes all of these libraries with every photo in them, after it asked |
 
 1. **Start a library.** On the Mac, choose *Get Started*. Then import some photos, or drag files or a folder into the window.
-2. **Turn on sync.** Choose *Turn On Sync* on the card in *Collections*, or in *LocalGallery > Settings > Sync*. The app shows a recovery code. Confirm that you saved it.
+2. **Turn on sync.** Choose *Turn On Sync* on the card in *Collections*, or in *LocalGallery > Settings > Sync*. The app shows a recovery code. Confirm that you saved it. The rest happens in the background, and *Activity* shows how far it is.
 3. **Add the second device.** On the Mac, choose *Add a Device* on the *Sync* page. On the second device, choose *Join Another Device* and type the code from the Mac. Check that both show the same number, and approve it on both. Then the photos appear.
 4. **Make a conflict.** Open *Settings* on both and turn off *Connected to the other devices*. Edit the same photo on both, such as a crop on one and black and white on the other. Turn the switch on again on both. The question appears on both, and one answer settles it everywhere.
 
@@ -91,14 +91,14 @@ An app from Xcode uses the container's development environment. Apps from TestFl
 
 ## What the app works on
 
-While photos come in, or the app looks for faces and tags, a bar floats low over the photos. It says how far that is. For several things, it shows the percentage of the one that has the most left to do. An import doesn't wait for faces and tags: the app looks at its photos meanwhile, the newest first, and goes on after the import. The bar leaves out photos whose pictures aren't on this device yet, and goes away while the device is hot or saves power. A photo that's open shows without it.
+While photos come in, or the app looks for faces and tags, a bar floats low over the photos. It says how far that is. For several things, it shows the percentage of the one that has the most left to do. An import doesn't wait for faces and tags: the app looks at its photos meanwhile, the newest first, and goes on after the import. The bar leaves out photos whose pictures aren't on this device yet, and goes away while the device is hot or saves power. A photo that's open shows without it. The upload after you turn on sync is in the bar too, until fewer than 20 files are left. While it doesn't work, the bar leaves it out, and *Activity* says why.
 
-*Activity* shows all of it, also while nothing happens: the imports, and for faces and tags how many photos were looked at and what was found. Click the bar to open it. On the Mac, it's also in the *Window* menu, and on an iPhone or iPad in the settings.
+*Activity* shows all of it, also while nothing happens: the imports, sync while it's on, and for faces and tags how many photos were looked at and what was found. Click the bar to open it. On the Mac, it's also in the *Window* menu, and on an iPhone or iPad in the settings.
 
 - **Resume:** when faces or tags haven't gone through every photo, it says why. They go on by themselves once the device has cooled down or no longer saves power. *Resume* has them go on right away, unless the device is too hot, and tries again where a look failed. An import from Apple Photos that stopped, also because the app was closed, goes on with *Resume* too. It looks at Apple Photos first, then copies what's missing.
 - **Reset:** *Reset Faces* and *Reset Tags* have the app look at every photo again, on all your devices. *Keep what I did* only forgets what the app found itself. *Delete everything* also removes your people and the names you gave, or the tags you added. That can't be undone.
 
-`App/tools/run.sh mac main -library sample-looking` shows the bar with made-up numbers.
+`App/tools/run.sh mac main -library sample-looking` shows the bar with made-up numbers, and `-library sample-uploading` does for an upload.
 
 ## Uploads and space
 

@@ -15,6 +15,7 @@ public actor SampleSync: SyncService {
     /// Whether another device changed the recovery code, and the person hasn't
     /// read that yet.
     private var hasNews: Bool
+    private let uploadsLeft: Int
 
     #if os(iOS)
         static let name = "iPhone", kind = Device.Kind.phone
@@ -29,9 +30,11 @@ public actor SampleSync: SyncService {
     /// - Parameters:
     ///   - isOn: whether sync is on already.
     ///   - hasNews: whether there's something that the person has to know.
-    public init(_ library: SampleLibrary, isOn: Bool, hasNews: Bool = false) async throws {
+    ///   - uploadsLeft: how many files still go up. The number stays.
+    public init(_ library: SampleLibrary, isOn: Bool, hasNews: Bool = false, uploadsLeft: Int = 0) async throws {
         self.library = library
         self.hasNews = hasNews
+        self.uploadsLeft = uploadsLeft
         folder = FileManager.default.temporaryDirectory.appendingPathComponent("Sample-" + UUID().uuidString)
         let store = folder.appendingPathComponent("Store")
         try FileManager.default.createDirectory(at: store, withIntermediateDirectories: true)
@@ -67,6 +70,8 @@ public actor SampleSync: SyncService {
         report.recoveryCodeChanged = hasNews
         return report
     }
+
+    public func transfers() async -> SyncTransfers { SyncTransfers(uploadsLeft: uploadsLeft) }
 
     public func acknowledgeCodeChange() async throws { hasNews = false }
 

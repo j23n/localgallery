@@ -1,6 +1,7 @@
 import Foundation
 import GalleryModel
 import GallerySample
+import SyncKitUI
 import Testing
 
 @testable import LocalGallery
@@ -8,10 +9,10 @@ import Testing
 @Suite struct ActivityTests {
     private func activities(
         files: ImportProgress? = nil, photos: OutsideProgress? = nil, faces: LookProgress? = nil,
-        tags: LookProgress? = nil, findsFaces: Bool? = true
+        tags: LookProgress? = nil, findsFaces: Bool? = true, syncing: SyncLook.Status? = nil
     ) -> Activities {
         Activities(
-            files: files, applePhotos: photos, tagging: Tagging(look: state(tags)),
+            files: files, applePhotos: photos, syncing: syncing, tagging: Tagging(look: state(tags)),
             faces: FaceFinding(isOn: findsFaces, isPossible: true, look: state(faces)))
     }
 
@@ -57,9 +58,48 @@ import Testing
         #expect(activities(photos: done, tags: tags).title == "Finding tags, 90 of 100")
     }
 
+    @Test func theUploadIsInTheBar() {
+        let upload = SyncLook.Status.uploading(Transfer(done: 1_000_000_000, total: 4_000_000_000), files: 300)
+        #expect(activities(syncing: .starting).title == "Syncing for the first time")
+        #expect(
+            activities(syncing: upload).title
+                == "Uploading \(Words.bytes(1_000_000_000)) of \(Words.bytes(4_000_000_000))"
+        )
+        let faces = LookProgress(done: 20, total: 50)
+        let tags = LookProgress(done: 30, total: 50)
+        let all = activities(faces: faces, tags: tags, syncing: upload)
+        #expect(all.list.map(\.kind) == [.sync, .faces, .tags])
+        #expect(all.title == "Uploading, finding faces and tags, 25%")
+        // Nobody knows how far that is.
+        #expect(activities(faces: faces, syncing: .starting).title == "Syncing and finding faces, 40%")
+        let photos = OutsideProgress(done: 10, total: 100)
+        let three = activities(photos: photos, faces: faces, syncing: upload)
+        #expect(three.title == "Importing, uploading, finding faces, 10%")
+    }
+
+    @Test func aFewFilesOrAProblemArentInTheBar() {
+        let few = SyncLook.Status.uploading(Transfer(done: 1, total: 4), files: 19)
+        for status in [few, .busy, .waiting, .done] { #expect(activities(syncing: status).list.isEmpty) }
+    }
+
     @Test func whatThePersonTurnedOffIsLeftOut() {
         #expect(activities(faces: LookProgress(done: 1, total: 2), findsFaces: nil).list.isEmpty)
     }
+}
+
+@MainActor @Test func theActivitySaysHowFarSyncIs() async throws {
+    let library = SampleLibrary(filled: true, isUploading: true, render: Renderer.jpeg)
+    let model = SyncModel(
+        app: Libraries.info, service: try await SampleSync(library, isOn: true, uploadsLeft: 300),
+        defaults: try freshDefaults())
+    await model.start()
+    let headline = try #require(model.headline)
+    let upload = Transfer(done: 1_000_000_000, total: 4_000_000_000)
+    let look = SyncLook(headline, isFirst: model.isFirstSync, upload: upload, files: model.transfers.uploadsLeft)
+    #expect(look.status == .uploading(upload, files: 300) && look.fraction == 0.25)
+    #expect(look.brief == "\(Words.bytes(1_000_000_000)) of \(Words.bytes(4_000_000_000))")
+    #expect(look.filesLeft == "300 files left")
+    #expect(SyncLook(headline, isFirst: true, upload: upload, files: 300).status == .starting)
 }
 
 @MainActor @Suite struct LookTests {

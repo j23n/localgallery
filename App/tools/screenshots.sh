@@ -60,6 +60,8 @@ screens=(
     "activity|-library sample -show photos -activity faces"
     "activity-running|-library sample-looking -show photos -activity faces"
     "activity-stopped|-library sample-paused -show photos -activity tags"
+    "uploading|-library sample-uploading -show photos"
+    "activity-sync|-library sample-uploading -show photos -activity sync"
     "activity-reset|-library sample -show photos -activity faces -reset found"
     "activity-reset-all|-library sample -show photos -activity tags -reset everything"
     "sync-notices|-library sample-notices -open sync"

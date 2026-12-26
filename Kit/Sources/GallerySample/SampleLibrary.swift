@@ -37,14 +37,16 @@ public actor SampleLibrary: Library {
     /// - Parameter similar: How many groups of photos of nearly the same thing to add.
     /// - Parameter isLooking: Is halfway through looking for faces and tags, and stays there.
     /// - Parameter pause: Why it doesn't go on with that.
+    /// - Parameter isUploading: Is partway through the upload after sync was turned on, and stays there.
     public init(
         filled: Bool, findsFaces: Bool = false, similar: Int = 0, isLooking: Bool = false, pause: LookPause? = nil,
-        render: @escaping PictureRenderer
+        isUploading: Bool = false, render: @escaping PictureRenderer
     ) {
         var content = filled ? SampleContent.drawn() : .empty()
         if findsFaces { content.addFaces() }
         if similar > 0 { content.addSimilar(similar) }
         if isLooking { content.addLooks(pause: pause) }
+        if isUploading { content.state.sync.upload = Transfer(done: 6_200_000_000, total: 41_500_000_000) }
         self.init(content: content, render: render)
     }
 

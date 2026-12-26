@@ -18,8 +18,9 @@ import SyncKitUI
 ///   something to tell about sync, `-library sample-faces` has faces without a
 ///   name, `-library sample-similar` has photos that look alike,
 ///   `-library sample-many-similar` has 500 groups of them,
-///   `-library sample-looking` is looking for faces and tags, and
-///   `-library sample-paused` has stopped halfway.
+///   `-library sample-looking` is looking for faces and tags,
+///   `-library sample-paused` has stopped halfway, and
+///   `-library sample-uploading` is sending its photos to iCloud.
 /// - `-library sample-large` has 50,000 photos and 300 albums, and
 ///   `-library sample-busy` also changes every few seconds.
 /// - `-profile <name>` keeps a library of its own under that name, so a second
@@ -46,6 +47,7 @@ enum Libraries {
         case "sample-many-similar": .sample(.manySimilar)
         case "sample-looking": .sample(.looking)
         case "sample-paused": .sample(.paused)
+        case "sample-uploading": .sample(.uploading)
         case "sample-large": .sample(.large)
         case "sample-busy": .sample(.busy)
         case "sample-new": .sample(.new)

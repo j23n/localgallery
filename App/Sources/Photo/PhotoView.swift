@@ -44,7 +44,7 @@ struct PhotoView: View {
             // Light text over the black background, which has to reach under the
             // details' column too.
             .background(Design.dark, ignoresSafeAreaEdges: Design.darkEdges)
-            .toolbarColorScheme(.dark, for: .navigationBar, .bottomBar)
+            .toolbarColorScheme(.dark, for: .navigationBar)
             // In a wide window, the bar reaches over the light details.
             .toolbarBackground(Design.dark, for: .navigationBar)
             .toolbarBackgroundVisibility(width == .regular && showsDetails ? .visible : .automatic, for: .navigationBar)
@@ -139,33 +139,28 @@ struct PhotoView: View {
 
     @ToolbarContentBuilder private func actions(_ photo: Photo) -> some ToolbarContent {
         if photo.trashed != nil {
-            ToolbarItem(placement: actionPlacement) {
-                Button("Put Back", systemImage: "arrow.uturn.backward") { library.send(.restore([photo.id])) }
-            }
+            bar { Button("Put Back", systemImage: "arrow.uturn.backward") { library.send(.restore([photo.id])) } }
         } else {
-            ToolbarItemGroup(placement: actionPlacement) {
-                Group {
-                    let shared = SharedPhoto(photo: photo, library: library.library)
-                    ShareLink(item: shared, preview: shared.preview)
-                    Button(
-                        photo.isFavorite ? "Remove from Favorites" : "Favorite",
-                        systemImage: photo.isFavorite ? "heart.fill" : "heart"
-                    ) { library.send(.setFavorite([photo.id], !photo.isFavorite)) }
-                    if photo.kind == .image {
-                        Button("Edit", systemImage: "slider.horizontal.3") { isEditing = true }
-                    }
-                    #if os(iOS)
-                        // The Mac has them beside the photo.
-                        Button("Versions", systemImage: "clock.arrow.circlepath") {
-                            showsVersions = true
-                            showsDetails = true
-                        }
-                        .disabled(photo.edits.isEmpty)
-                    #endif
-                    Button("Delete", systemImage: "trash") { library.send(.trash([photo.id])) }
-                        .keyboardShortcut(.delete, modifiers: .command)
+            bar {
+                let shared = SharedPhoto(photo: photo, library: library.library)
+                ShareLink(item: shared, preview: shared.preview)
+                Button(
+                    photo.isFavorite ? "Remove from Favorites" : "Favorite",
+                    systemImage: photo.isFavorite ? "heart.fill" : "heart"
+                ) { library.send(.setFavorite([photo.id], !photo.isFavorite)) }
+                if photo.kind == .image {
+                    Button("Edit", systemImage: "slider.horizontal.3") { isEditing = true }
                 }
-                .tint(Self.actionTint)
+                #if os(iOS)
+                    // The Mac has them beside the photo.
+                    Button("Versions", systemImage: "clock.arrow.circlepath") {
+                        showsVersions = true
+                        showsDetails = true
+                    }
+                    .disabled(photo.edits.isEmpty)
+                #endif
+                Button("Delete", systemImage: "trash") { library.send(.trash([photo.id])) }
+                    .keyboardShortcut(.delete, modifiers: .command)
             }
         }
         ToolbarItemGroup(placement: .primaryAction) {
@@ -196,11 +191,25 @@ struct PhotoView: View {
 
     /// At the bottom only on iPhone: in a wide window, the bar there would
     /// reach into the details, where nobody sees its white buttons.
-    private var actionPlacement: ToolbarItemPlacement {
+    @ToolbarContentBuilder private func bar(@ViewBuilder _ buttons: () -> some View) -> some ToolbarContent {
         #if os(iOS)
-            if width == .compact { return .bottomBar }
+            if width == .compact {
+                // The system's own glass there stays light, whatever the
+                // toolbar's color scheme is, and would be gray on black.
+                ToolbarItem(placement: .bottomBar) {
+                    HStack(spacing: 8) { buttons() }
+                        .buttonStyle(DarkBarButtonStyle())
+                        .padding(.horizontal, 10)
+                        .glassEffect(.regular.interactive(), in: .capsule)
+                        .environment(\.colorScheme, .dark)
+                }
+                .sharedBackgroundVisibility(.hidden)
+            } else {
+                ToolbarItemGroup(placement: .primaryAction) { buttons().tint(Self.actionTint) }
+            }
+        #else
+            ToolbarItemGroup(placement: .primaryAction) { buttons().tint(Self.actionTint) }
         #endif
-        return .primaryAction
     }
 
     #if os(macOS)
@@ -211,6 +220,23 @@ struct PhotoView: View {
         private static var detailsAtStart: Bool { Launch.showsDetails }
     #endif
 }
+
+#if os(iOS)
+    /// A white symbol, with as much room around it as the system's bars give.
+    private struct DarkBarButtonStyle: ButtonStyle {
+        @Environment(\.isEnabled) private var isEnabled
+
+        func makeBody(configuration: Configuration) -> some View {
+            configuration.label
+                .labelStyle(.iconOnly)
+                .imageScale(.large)
+                .foregroundStyle(.white)
+                .opacity(!isEnabled ? 0.35 : configuration.isPressed ? 0.6 : 1)
+                .frame(width: 44, height: 48)
+                .contentShape(.rect)
+        }
+    }
+#endif
 
 #if os(macOS)
     /// Stops at one photo. When the photo's place is first set, the system's

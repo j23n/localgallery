@@ -21,7 +21,7 @@ struct PhotoMapView: View {
                     area: area, places: { places }, map: library.places.map, version: library.places.version,
                     photos: library.index.photos, pictures: library.pictures, scale: scale, open: open
                 )
-                .ignoresSafeArea(edges: LibraryView.hasSidebar ? .vertical : .all)
+                .ignoresSafeArea(edges: Self.edges)
             } else if library.places.isLoaded {
                 NoPlaces()
             } else {
@@ -34,6 +34,16 @@ struct PhotoMapView: View {
         .navigationSubtitle(count)
         .inlineTitle()
         .modifier(WholeScreen(title: title, count: count))
+    }
+
+    /// Where the map goes on behind the bars. The Mac's title bar has nothing
+    /// behind its text, which would be hard to read over a map.
+    private static var edges: Edge.Set {
+        #if os(macOS)
+            .bottom
+        #else
+            LibraryView.hasSidebar ? .vertical : .all
+        #endif
     }
 
     private var title: String { found?.name ?? "Places" }

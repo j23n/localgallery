@@ -229,7 +229,7 @@ A photo's place shows the nearest town, and a search finds photos by town and co
 
 ## Memories
 
-*Collections* shows up to eight memories each day: the photos of this day in earlier years, trips, days at home with many photos, and albums. *Show All* has every trip, busy day and album. A memory opens with its photos, and *Play* shows them one after the other.
+*Collections* shows up to ten memories each day: the photos of this day in earlier years, trips, days at home with many photos, and albums. *Show All* has every trip, busy day and album. A memory opens with its photos, and *Play* shows them one after the other.
 
 - **A trip** is a time away from home. Home is wherever there are photos from many days over half a year or longer, so nobody has to set it.
 - **An album** with mostly the same photos gives a trip its name. Otherwise the towns and countries do.

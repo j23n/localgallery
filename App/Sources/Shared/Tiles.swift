@@ -7,8 +7,8 @@ struct TileSize {
     var width: CGFloat = 124
     /// How wide it is at least on a narrow page.
     var narrowest: CGFloat = 104
-    /// How wide it is in a row that scrolls sideways, if not as in a wide window.
-    var scrolling: CGFloat?
+    /// How wide it is in a row on a narrow page, if not as in a wide window.
+    var narrowRow: CGFloat?
     /// Nil for a square.
     var height: CGFloat?
     /// The room above its picture.
@@ -17,17 +17,27 @@ struct TileSize {
 
     static let gap: CGFloat = 12
     static let margin: CGFloat = 16
+    /// How much of the last tile in a row has to show, so that it looks as if
+    /// there's more.
+    static let peek: CGFloat = 20
 
     /// People and places.
     static let small = TileSize()
     static let album = TileSize(width: 168)
     static let similar = TileSize(width: 140, narrowest: 150, top: 12, radius: 12)
-    static let memory = TileSize(width: 220, narrowest: 240, scrolling: 264, height: 290, radius: 20)
+    static let memory = TileSize(width: 220, narrowest: 240, narrowRow: 264, height: 290, radius: 20)
 
     /// How many fit next to each other on a page with a margin on both sides.
     func columns(onPage page: CGFloat, isNarrow: Bool = false) -> Int {
         let tile = isNarrow ? narrowest : width
         return max(1, Int((page - 2 * Self.margin + Self.gap) / (tile + Self.gap)))
+    }
+
+    /// How many a row has next to each other when it goes past the edge of the
+    /// page: those that fit, and one more that's cut off there. A tile that ends
+    /// just before the edge stays whole.
+    func columns(inRowOn page: CGFloat) -> Int {
+        max(1, Int((page - Self.margin - Self.peek) / (width + Self.gap))) + 1
     }
 
     /// How many of the `ready` tiles go into the room for `room` of them. When
@@ -145,13 +155,16 @@ struct TileRowTitle: View {
     }
 }
 
-/// One row of tiles from a page with more of them: as many as fit, or on a narrow
-/// page, where that's only a few, some that scroll sideways.
+/// Tiles from a page with more of them, in one or two rows. They go a little past
+/// the edge of the page and scroll sideways, and the last one leads to the rest.
 struct TileRow<Tiles: View>: View {
     @Environment(\.horizontalSizeClass) private var width
     let title: String
     let link: Route
     var size = TileSize.small
+    var rows = 1
+    /// Whether all tiles are there to scroll to, not only as many as fit.
+    var hasAllReady = false
     /// How many tiles there are for this row.
     let ready: Int
     /// How many there are on the page behind the link.
@@ -162,35 +175,80 @@ struct TileRow<Tiles: View>: View {
     /// Nil until the width is known.
     @State private var columns: Int?
 
-    /// How many tiles a row that scrolls has at most, with the last one.
-    private static var most: Int { 13 }
+    /// How many tiles there are at least to scroll to on a narrow page, where
+    /// only a few fit.
+    private static var narrowRoom: Int { 13 }
 
     var body: some View {
-        let scrolls = width == .compact
-        let shown = TileSize.shown(ready, of: total, room: scrolls ? Self.most : columns ?? 1)
         VStack(alignment: .leading, spacing: 10) {
-            // The last tile is out of sight in a row that scrolls.
-            TileRowTitle(title: title, link: scrolls || shown >= total ? link : nil)
-            if scrolls {
+            TileRowTitle(title: title, link: link)
+            if let room {
+                let shown = TileSize.shown(ready, of: total, room: room)
                 ScrollView(.horizontal) {
-                    LazyHStack(alignment: .top, spacing: TileSize.gap) {
-                        Group { content(shown) }.frame(width: size.scrolling ?? size.width)
+                    Group {
+                        if rows == 1 {
+                            LazyHStack(alignment: .top, spacing: TileSize.gap) {
+                                Group { content(shown) }.frame(width: tileWidth)
+                            }
+                        } else {
+                            TileColumns(rows: rows, width: tileWidth) { content(shown) }
+                        }
                     }
                     .padding(.horizontal, TileSize.margin)
                 }
                 .scrollIndicators(.never)
-            } else if let columns {
-                TileGrid(size: size, columns: columns) { content(shown) }
-                    .padding(.horizontal, TileSize.margin)
+                .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
             }
         }
-        .countsTiles(size, $columns)
+        .onGeometryChange(for: Int.self) { [size] in
+            size.columns(inRowOn: $0.size.width)
+        } action: {
+            columns = $0
+        }
     }
+
+    /// The room for tiles, with the one that leads to the rest.
+    private var room: Int? {
+        if hasAllReady { return ready + 1 }
+        if width == .compact { return (Self.narrowRoom + rows - 1) / rows * rows }
+        return columns.map { $0 * rows }
+    }
+
+    private var tileWidth: CGFloat { width == .compact ? size.narrowRow ?? size.width : size.width }
 
     @ViewBuilder private func content(_ shown: Int) -> some View {
         tiles(shown)
         if shown < total {
             NavigationLink(value: link) { ShowAllTile(what: title, size: size) }
         }
+    }
+}
+
+/// Puts tiles of one width below each other, then into the next column. So
+/// another column at the end moves none of those before it.
+private struct TileColumns: Layout {
+    let rows: Int
+    let width: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout Void) -> CGSize {
+        let columns = (subviews.count + rows - 1) / rows, filled = min(rows, subviews.count)
+        return CGSize(
+            width: max(0, CGFloat(columns) * (width + TileSize.gap) - TileSize.gap),
+            height: max(0, CGFloat(filled) * (height(of: subviews) + TileSize.gap) - TileSize.gap))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Void) {
+        let height = height(of: subviews)
+        for (index, tile) in subviews.enumerated() {
+            let place = CGPoint(
+                x: bounds.minX + CGFloat(index / rows) * (width + TileSize.gap),
+                y: bounds.minY + CGFloat(index % rows) * (height + TileSize.gap))
+            tile.place(at: place, proposal: ProposedViewSize(width: width, height: nil))
+        }
+    }
+
+    /// The highest tile's, so that the rows are straight.
+    private func height(of tiles: Subviews) -> CGFloat {
+        tiles.map { $0.sizeThatFits(ProposedViewSize(width: width, height: nil)).height }.max() ?? 0
     }
 }

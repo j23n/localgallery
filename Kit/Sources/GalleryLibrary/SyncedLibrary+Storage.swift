@@ -41,7 +41,7 @@ extension SyncedLibrary {
 
     /// Whether it's one of the large files: the original, what belongs to it,
     /// or a finished picture.
-    private static func isOriginal(_ name: String) -> Bool { !name.hasPrefix("thumb") && !name.hasPrefix("preview") }
+    static func isOriginal(_ name: String) -> Bool { !name.hasPrefix("thumb") && !name.hasPrefix("preview") }
 
     // MARK: Fetching
 

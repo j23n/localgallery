@@ -69,7 +69,8 @@ struct PhotoView: View {
             LazyHStack(spacing: 0) {
                 ForEach(photos) { photo in
                     PhotoPage(
-                        photo: photo, isZoomed: photo.id == current ? $isZoomed : .constant(false), isMarking: isMarking
+                        photo: photo, isOpen: photo.id == current,
+                        isZoomed: photo.id == current ? $isZoomed : .constant(false), isMarking: isMarking
                     )
                     .containerRelativeFrame(.horizontal)
                     .frame(maxHeight: .infinity)
@@ -293,6 +294,8 @@ private struct ReviewCapsule: View {
 private struct PhotoPage: View {
     @Environment(LibraryModel.self) private var library
     let photo: Photo
+    /// Pages next to the open photo's are there too.
+    let isOpen: Bool
     @Binding var isZoomed: Bool
     let isMarking: Bool
     @State private var player: AVPlayer?
@@ -300,6 +303,7 @@ private struct PhotoPage: View {
     @State private var isFetching = false
     /// The original's pixels, only while the photo is zoomed.
     @State private var sharp: Bitmap?
+    @State private var live = LivePlayer()
 
     private struct Zoomed: Equatable {
         let edit: EditID?
@@ -336,12 +340,14 @@ private struct PhotoPage: View {
                         if let sharp {
                             Image(decorative: sharp.image, scale: 1).resizable().aspectRatio(contentMode: .fit)
                         }
+                        LiveVideo(live: live)
                     }
                 }
                 .task(id: Zoomed(edit: photo.shownEdit, isZoomed: isZoomed)) { await sharpen() }
                 .accessibilityElement()
                 .accessibilityLabel(label)
                 .accessibilityAddTraits(.isImage)
+                .modifier(PlaysLive(photo: photo, live: live, isOpen: isOpen, showsBadge: !isZoomed))
                 if photo.kind == .video {
                     Button("Play", systemImage: "play.fill", action: play)
                         .labelStyle(.iconOnly)
@@ -357,7 +363,7 @@ private struct PhotoPage: View {
     }
 
     private var label: String {
-        let kind = photo.kind == .video ? "Video" : "Photo"
+        let kind = Words.kind(photo)
         let parts = [kind, photo.caption, photo.taken.map(Words.day) ?? photo.name]
         return parts.filter { !$0.isEmpty }.joined(separator: ", ")
     }

@@ -13,7 +13,7 @@ import GalleryModel
 /// - `-open similar:photo:snow`: a group by its first photo.
 /// - `-open place:DE`: the photos of a country, `places` for all places, or
 ///   `map` for the map.
-/// - `-play YES`: the memory's slideshow.
+/// - `-play YES`: the memory's slideshow, or the open Live Photo's video.
 /// - `-today 2027-10-10`: the memories of that day.
 /// - `-edit YES`: the photo's editor.
 /// - `-details YES`: the photo's details.

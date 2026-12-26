@@ -67,7 +67,8 @@ struct CollectionsView: View {
     private var memories: some View {
         let today = library.memories.today
         return TileRow(
-            title: "Memories", link: .memories, size: .memory, ready: today.count, total: library.memories.all.count
+            title: "Memories", link: .memories, size: .memory, hasAllReady: true, ready: today.count,
+            total: library.memories.all.count
         ) { count in
             ForEach(today.prefix(count)) { memory in
                 NavigationLink(value: Route.memory(memory.id)) { MemoryCard(memory: memory) }
@@ -95,7 +96,8 @@ struct CollectionsView: View {
         let first = groups.prefix(3)
         let people = library.visiblePeople
         return TileRow(
-            title: "People", link: .people, ready: first.count + people.count, total: groups.count + people.count
+            title: "People", link: .people, rows: 2, ready: first.count + people.count,
+            total: groups.count + people.count
         ) { count in
             ForEach(first.prefix(count)) { FaceGroupCard(group: $0) }
             ForEach(people.prefix(max(0, count - first.count))) { person in
@@ -118,7 +120,7 @@ struct CollectionsView: View {
     private var albums: some View {
         let albums = library.index.albumsByNewest
         return TileRow(
-            title: "Albums", link: .albums, size: .album, ready: albums.count, total: albums.count
+            title: "Albums", link: .albums, size: .album, rows: 2, ready: albums.count, total: albums.count
         ) { count in
             ForEach(albums.prefix(count)) { album in
                 NavigationLink(value: Route.album(album.id)) { AlbumCard(album: album) }

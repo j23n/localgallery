@@ -14,6 +14,15 @@ import Testing
     #expect(size.columns(onPage: 32 + 3 * 92 - 12, isNarrow: true) == 3)
 }
 
+@MainActor @Test func aRowGoesPastTheEdgeOfThePage() {
+    let size = TileSize(width: 100)
+    // A margin of 16, three tiles with gaps, and at least 20 of the fourth.
+    #expect(size.columns(inRowOn: 16 + 3 * 112 + 20) == 4)
+    #expect(size.columns(inRowOn: 16 + 3 * 112 + 19) == 3)
+    #expect(size.columns(inRowOn: 16 + 4 * 112 + 20) == 5)
+    #expect(size.columns(inRowOn: 0) == 2)
+}
+
 @MainActor @Test func theLastPlaceIsForShowAllWhenNotEverythingFits() {
     #expect(TileSize.shown(5, of: 5, room: 16) == 5)
     #expect(TileSize.shown(16, of: 16, room: 16) == 16)

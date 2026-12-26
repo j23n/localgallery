@@ -101,6 +101,19 @@ extension View {
         #endif
     }
 
+    /// The page's color behind the Mac's title bar, or the page shows through the
+    /// title when it scrolls. The main window hides its toolbar's background, and
+    /// any edge effect with it.
+    @ViewBuilder func coversTitleBar() -> some View {
+        #if os(macOS)
+            safeAreaInset(edge: .top, spacing: 0) {
+                Color.clear.frame(height: 0).background(Design.background, ignoresSafeAreaEdges: .top)
+            }
+        #else
+            self
+        #endif
+    }
+
     /// Amber on iPhone and iPad, where a button in a form would look like
     /// text. The Mac draws a frame around it.
     @ViewBuilder func formButton() -> some View {

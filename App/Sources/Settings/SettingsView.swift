@@ -149,13 +149,7 @@ extension View {
     /// The app's background behind a form, and a short title.
     func settingsPage() -> some View {
         scrollContentBackground(.hidden)
-            #if os(macOS)
-                // Or the headings show through the title. The main window hides its
-                // toolbar's background, and any edge effect with it.
-                .safeAreaInset(edge: .top, spacing: 0) {
-                    Color.clear.frame(height: 0).background(Design.background, ignoresSafeAreaEdges: .top)
-                }
-            #endif
+            .coversTitleBar()
             .background(Design.background)
             .inlineTitle()
     }

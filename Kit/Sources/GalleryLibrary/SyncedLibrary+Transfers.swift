@@ -52,22 +52,24 @@ extension SyncedLibrary {
     }
 
     /// Fetches what every device has: thumbnails first, then previews, and the
-    /// originals where they're kept. Stops when it's asked for again, because
-    /// then there may be something that goes first. Leaves some room on the
-    /// device, so what doesn't fit is only fetched when it's opened.
+    /// originals where they're kept. Only what has gone up, because another
+    /// device may still be busy with a large library. Stops when it's asked for
+    /// again, because then there may be something that goes first. Leaves some
+    /// room on the device, so what doesn't fit is only fetched when it's opened.
     private func fetchPictures(until isAskedAgain: @escaping @Sendable () -> Bool) async throws {
         try await makeRoom()
-        let wanted = fitting(missingPictures())
-        guard !wanted.isEmpty else { return }
-        var left = Dictionary(wanted.map { ($0.photo, 1) }, uniquingKeysWith: +)
-        note(left: left.count)
-        defer { fetching = nil }
+        let missing = fitting(missingPictures()), blobs = Set(missing.map(\.blob))
+        noteDownloads(of: blobs)
+        // Without sync, there's nowhere to fetch them from.
+        guard !missing.isEmpty, await engine.phase == .on else { return }
+        let stored = try await engine.blobsInStore(missing.map(\.blob)), wanted = missing.filter { stored.contains($0.blob) }
+        defer { noteDownloads(of: blobs) }
         try await withThrowingTaskGroup(of: String.self) { group in
             var next = wanted.makeIterator(), count = 0
             func add() {
                 guard !isAskedAgain(), let file = next.next() else { return }
                 group.addTask { [engine] in
-                    // One that isn't there yet comes with a later sync.
+                    // One that can't be read yet comes with a later sync.
                     do { try await engine.download(file.blob) } catch is SyncError {}
                     return file.photo
                 }
@@ -76,20 +78,33 @@ extension SyncedLibrary {
             while let photo = try await group.next() {
                 try Task.checkCancellation()
                 lookForFiles(of: photo)
-                left[photo] = left[photo].flatMap { $0 > 1 ? $0 - 1 : nil }
-                note(left: left.count)
                 count += 1
-                if count % 20 == 0 { await publish() }
+                if count % 20 == 0 {
+                    noteDownloads(of: blobs)
+                    await publish()
+                }
                 add()
             }
         }
         await publish()
     }
 
-    /// Says how much of the library is here, unless only a few photos are new.
-    private func note(left: Int) {
-        let total = catalog.photos.count
-        fetching = left >= 20 && left <= total ? SyncProgress(done: total - left, total: total, unit: "photos") : nil
+    /// Says how many photos have their thumbnail here. Once all do, it says the
+    /// same about the previews, and then about the originals where they're kept.
+    /// It also counts what hasn't gone up yet as missing, but not what doesn't
+    /// fit on this device. A few are no news.
+    /// - Parameter wanted: the missing files that belong on this device.
+    private func noteDownloads(of wanted: Set<BlobReference>) {
+        func progress(_ unit: String, _ isMeant: (String) -> Bool) -> SyncProgress? {
+            var done = 0, left = 0
+            for entry in catalog.photos.values {
+                let missing = entry.blobs.filter { isMeant($0.key) && !entry.here.contains($0.key) }
+                if missing.isEmpty { done += 1 } else if missing.values.contains(where: wanted.contains) { left += 1 }
+            }
+            return left >= 20 ? SyncProgress(done: done, total: done + left, unit: unit) : nil
+        }
+        fetching = wanted.isEmpty ? nil : progress("thumbnails") { $0.hasPrefix("thumb") } ?? progress("previews") { $0.hasPrefix("preview") }
+            ?? progress("originals", Self.isOriginal)
     }
 
     private func missingPictures() -> [StoredFile] {

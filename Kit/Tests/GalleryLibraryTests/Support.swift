@@ -157,7 +157,8 @@ extension SyncedLibrary {
     }
     func state() async -> LibraryState { broadcast.current ?? LibraryState() }
     /// Adds files, and waits until the library has looked at them.
-    func add(_ urls: URL...) async throws -> ImportProgress {
+    func add(_ urls: URL...) async throws -> ImportProgress { try await add(contentsOf: urls) }
+    func add(contentsOf urls: [URL]) async throws -> ImportProgress {
         var last = ImportProgress(done: 0, total: 0)
         for try await progress in importFiles(urls) { last = progress }
         await looking.finish()

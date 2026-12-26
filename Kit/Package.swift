@@ -8,7 +8,7 @@ import PackageDescription
 let synckit: Package.Dependency = if let path = ProcessInfo.processInfo.environment["SYNCKIT_PATH"] {
     .package(name: "synckit", path: path)
 } else {
-    .package(url: "https://github.com/j23n/synckit.git", revision: "df646668975a2bc5c42f6333a06e4fb0ebcdfae7")
+    .package(url: "https://github.com/j23n/synckit.git", revision: "74352c70c2d3bbc9f5e54bb3b9dd0f530e4502a6")
 }
 
 // Also in a debug build, such as one from Xcode. Without it, one photo takes

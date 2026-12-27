@@ -8,7 +8,15 @@ extension SyncedLibrary {
     typealias Step = (id: DocumentID, change: @Sendable (Document) throws -> Void)
 
     public func perform(_ change: LibraryChange) async throws {
-        do { try await apply(change) } catch SyncError.deleted { throw LibraryError.notFound } catch let error as SyncError {
+        do {
+            _ = await recoverIndex()
+            do { try await apply(change) } catch LibraryError.notFound {
+                // Maybe the index failed just then.
+                guard await recoverIndex() else { throw LibraryError.notFound }
+                try await apply(change)
+            }
+            _ = await recoverIndex()
+        } catch SyncError.deleted { throw LibraryError.notFound } catch let error as SyncError {
             throw LibraryError.failed(Self.sentence(error))
         }
         wake()
@@ -31,7 +39,7 @@ extension SyncedLibrary {
             startLooking()
         case .resetTags(let reset):
             guard let main = Layout.main else { throw LibraryError.notFound }
-            let round = Face.newID(), own = reset == .everything ? catalog.photos.values.filter(\.hasOwnTags).map(\.photo.id) : []
+            let round = Face.newID(), own = reset == .everything ? photos(with: .hasOwnTags) : []
             // It isn't a change to these photos by the person: one that another
             // device deletes meanwhile doesn't come back for it.
             let library: Step = (main, { try $0.put(Tags.round, round) })
@@ -51,7 +59,7 @@ extension SyncedLibrary {
         case .chooseSimilar(let keep, let trash): try await choose(keep, trash)
         case .restore(let ids): try await restore(ids)
         case .erase(let ids):
-            let known = try ids.filter { catalog.photos[$0] != nil }.map(documentID)
+            let known = try ids.filter(catalog.has).map(documentID)
             try await erase(known)
 
         case .makeAlbum(let id, let name, let kind, let parent):
@@ -227,6 +235,8 @@ extension SyncedLibrary {
         try await run(documentID(id), change)
     }
 
+    private func photos(with flag: PhotoNote.Flags) -> [String] { catalog.notes.filter { $0.value.flags.contains(flag) }.map(\.key) }
+
     /// What's in a folder, or at the top for nil.
     private func neighbors(in parent: String?) -> [Album] {
         catalog.albums.values.map(\.album).filter { catalog.parent(of: $0.id) == parent }
@@ -271,7 +281,7 @@ extension SyncedLibrary {
     /// open the group again, so those in Recently Deleted are noted too.
     private func choose(_ keep: [String], _ trash: [String]) async throws {
         // Another device may have erased some meanwhile.
-        let keep = keep.filter { catalog.photos[$0] != nil }, trash = trash.filter { catalog.photos[$0] != nil && !keep.contains($0) }
+        let keep = keep.filter(catalog.has), trash = trash.filter { catalog.has($0) && !keep.contains($0) }
         let isPicked = !trash.isEmpty
         let kept = try steps(keep) { document in
             try document.put(PhotoEntry.chosen, true)
@@ -337,7 +347,7 @@ extension SyncedLibrary {
             for pair in apart { try document.put(pair, in: "apart", nil) }
         })
         // As with the tags, it's no change to these photos by the person.
-        let photos: [Step] = try catalog.photos.values.filter(\.people.isPersonal).map { try (documentID($0.photo.id), { try PhotoPeople.forget(in: $0) }) }
+        let photos: [Step] = try photos(with: .hasOwnPeople).map { try (documentID($0), { try PhotoPeople.forget(in: $0) }) }
         let steps = [library] + photos
         try await engine.edit(steps, deleting: gone)
         try await refresh(steps.map(\.id) + gone)
@@ -377,7 +387,7 @@ extension SyncedLibrary {
     /// are gone meanwhile are left out.
     private func each(_ faces: [FaceRef], _ change: @escaping @Sendable (PhotoPeople.Marks, Document) throws -> Void) throws -> [Step] {
         try Dictionary(grouping: faces, by: \.photo).sorted { $0.key < $1.key }.flatMap { photo, faces -> [Step] in
-            guard let people = catalog.photos[photo]?.people else { return [] }
+            guard let people = catalog.entry(photo)?.people else { return [] }
             let marks = faces.compactMap { people.marks($0.face) }
             return marks.isEmpty ? [] : try steps([photo]) { document in for one in marks { try change(one, document) } }
         }

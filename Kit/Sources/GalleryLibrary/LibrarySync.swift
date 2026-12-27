@@ -26,7 +26,7 @@ public struct LibrarySync: SyncService {
     /// The pictures of faces are in a folder next to SyncKit's.
     public func ownStorage() async -> [SyncStoragePart] {
         let folder = library.configuration.folder
-        return [SyncStoragePart("Pictures of faces", files: [SealedShelf.folder(of: folder)]), SyncStoragePart("Index for a quick start", files: [KeptCatalog.file(of: folder), KeptState.file(of: folder)])]
+        return [SyncStoragePart("Pictures of faces", files: [SealedShelf.folder(of: folder)]), SyncStoragePart("Index for a quick start", files: [CatalogIndex.folder(of: folder), KeptState.file(of: folder)])]
     }
 
     public func contents() async -> SyncContents? { await library.contents() }
@@ -73,7 +73,7 @@ public struct LibrarySync: SyncService {
 
 extension SyncedLibrary {
     func contents() async -> SyncContents? {
-        let videos = catalog.photos.values.count { $0.photo.kind == .video }
+        let videos = catalog.photos.count { $0.kind == .video }
         let parts = [(catalog.photos.count - videos, "photo"), (videos, "video"), (catalog.albums.count { $0.value.album.kind == .album }, "album"),
                      (catalog.people.count, "person")]
         let texts = parts.filter { $0.0 > 0 }.map { count, name in
@@ -86,14 +86,14 @@ extension SyncedLibrary {
 
     /// The bytes of all files. Two photos may share one.
     private var size: Int64 {
-        var known: Set<BlobReference> = []
-        return catalog.photos.values.reduce(0) { sum, entry in entry.blobs.values.reduce(sum) { known.insert($1).inserted ? $0 + Int64($1.size) : $0 } }
+        var known: Set<UInt64> = []
+        return catalog.notes.values.reduce(0) { sum, note in note.files.reduce(sum) { known.insert($1.key).inserted ? $0 + $1.size : $0 } }
     }
 
     /// What the person calls it.
     func title(of id: DocumentID) -> String? {
         let key = id.description
-        return catalog.albums[key]?.album.name ?? catalog.people[key]?.person.name ?? catalog.photos[key]?.photo.name
+        return catalog.albums[key]?.album.name ?? catalog.people[key]?.person.name ?? catalog.photo(key)?.name
     }
 
     func transfers() -> SyncTransfers { SyncTransfers(uploadsLeft: waiting?.count ?? 0, download: fetching) }

@@ -53,8 +53,10 @@ struct ByteReader {
     private let bytes: UnsafeRawBufferPointer
     private(set) var position = 0
     private var texts: [String] = []
+    private let pool: TextPool?
 
-    init(_ bytes: UnsafeRawBufferPointer) { self.bytes = bytes }
+    /// - Parameter pool: for shared texts that others have too.
+    init(_ bytes: UnsafeRawBufferPointer, pool: TextPool? = nil) { (self.bytes, self.pool) = (bytes, pool) }
 
     var isAtEnd: Bool { position == bytes.count }
     /// The next byte, which stays the next one.
@@ -104,11 +106,18 @@ struct ByteReader {
     mutating func sharedText() throws -> String {
         let number = try number()
         if number == 0 {
-            let text = try text()
+            let new = try text(), text = pool?.one(new) ?? new
             texts.append(text)
             return text
         }
         guard number <= UInt64(texts.count) else { throw CompactCoding.Mismatch() }
         return texts[Int(number) - 1]
     }
+}
+
+/// Keeps equal texts in memory only once.
+final class TextPool {
+    private var texts: Set<String> = []
+
+    func one(_ text: String) -> String { texts.insert(text).memberAfterInsert }
 }

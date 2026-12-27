@@ -8,7 +8,7 @@ import GalleryModel
 /// It's in a ``SealedFile``. Nothing is lost without it.
 enum KeptState {
     /// Raise it when something is written in another way than before.
-    private static let format: UInt64 = 1
+    static let format: UInt64 = 1
     private static let kind = "state"
     /// How many photos are in one part of the file. Several parts are sealed
     /// and opened at the same time.
@@ -109,14 +109,14 @@ private struct PhotoFlags: OptionSet {
 }
 
 extension ByteWriter {
-    fileprivate mutating func write<Element>(list: some Collection<Element>, _ write: (inout ByteWriter, Element) throws -> Void) rethrows {
+    mutating func write<Element>(list: some Collection<Element>, _ write: (inout ByteWriter, Element) throws -> Void) rethrows {
         self.write(count: list.count)
         for element in list { try write(&self, element) }
     }
 
     /// By hand and not with ``CompactCoding``, which takes ten times as long. A
     /// large library has tens of thousands of them.
-    fileprivate mutating func write(_ photo: Photo) throws {
+    mutating func write(_ photo: Photo) throws {
         write(number: PhotoFlags(photo).rawValue)
         write(text: photo.id)
         write(text: photo.name)
@@ -156,7 +156,7 @@ extension ByteWriter {
 }
 
 extension ByteReader {
-    fileprivate mutating func list<Element>(_ element: (inout ByteReader) throws -> Element) throws -> [Element] {
+    mutating func list<Element>(_ element: (inout ByteReader) throws -> Element) throws -> [Element] {
         let count = try count()
         var result: [Element] = []
         result.reserveCapacity(count)
@@ -166,7 +166,7 @@ extension ByteReader {
 
     private mutating func int() throws -> Int { Int(clamping: try signed()) }
 
-    fileprivate mutating func photo() throws -> Photo {
+    mutating func photo() throws -> Photo {
         let flags = PhotoFlags(rawValue: try number())
         func has(_ flag: PhotoFlags) -> Bool { flags.contains(flag) }
         var photo = Photo(

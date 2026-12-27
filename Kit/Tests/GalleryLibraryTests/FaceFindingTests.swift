@@ -175,13 +175,13 @@ final class PausingFinder: FaceFinder, @unchecked Sendable {
         await rest(mac)
         let phone = try await world.join(device("Phone", .phone, TextFinder()), to: mac)
         try await world.settle(mac, phone)
-        #expect(await phone.catalog.prints.count == 4)
+        #expect(await phone.look { $0.index.allPrints().count } == 4)
         try await mac.perform(.setFindsFaces(false))
         await rest(mac)
         try await world.settle(mac, phone)
         await rest(phone)
         for library in [mac, phone] {
-            #expect(await library.catalog.prints.isEmpty)
+            #expect(await library.look { $0.index.allPrints().isEmpty })
             #expect(try await library.engine.entities(kind: Layout.prints).isEmpty)
             let state = await library.state()
             #expect(state.faceGroups.isEmpty && state.faceFinding.isOn == false)
@@ -202,13 +202,13 @@ final class PausingFinder: FaceFinder, @unchecked Sendable {
         let faces = try #require(await mac.state().faceGroups.first?.faces)
         try await mac.perform(.nameFaces(Array(faces.prefix(2)), .new(id: ada, name: "Ada")))
         await rest(mac)
-        let token = await mac.catalog.library.faceRound
+        let token = await mac.look { $0.library.faceRound }
         // Nothing looks until it's settled what shows right after.
         await mac.looking.stop()
         try await mac.perform(.resetFaces(.found))
         await mac.sorting.finish()
-        #expect(await mac.catalog.library.faceRound != token)
-        #expect(await mac.catalog.prints.isEmpty)
+        #expect(await mac.look { $0.library.faceRound } != token)
+        #expect(await mac.look { $0.index.allPrints().isEmpty })
         #expect(await mac.state().photos.flatMap(\.faces).count == 2)
         #expect(await mac.state().faceGroups.isEmpty)
         #expect(await mac.state().faceFinding.look.ready == 4)
@@ -314,7 +314,7 @@ final class PausingFinder: FaceFinder, @unchecked Sendable {
         try await mac.perform(.setFindsFaces(true))
         try await add(mac, "ada:1")
         let id = try #require(await mac.state().photos.first?.id), looks = finder.count
-        let token = try #require(await mac.catalog.library.faceRound), print = TextFinder.print("ada", 1)
+        let token = try #require(await mac.look { $0.library.faceRound }), print = TextFinder.print("ada", 1)
         // As a newer app on another device writes it.
         let photo = try #require(DocumentID(id)), prints = try #require(DocumentID.random(kind: Layout.prints))
         let newer = "\(FacePrints.version + 1)/\(token)"
@@ -327,7 +327,7 @@ final class PausingFinder: FaceFinder, @unchecked Sendable {
         try await mac.dropOldPrints()
         await rest(mac)
         #expect(finder.count == looks)
-        #expect(await mac.catalog.prints[prints.description]?.round == newer)
+        #expect(await mac.look { $0.index.prints(prints.description)?.round } == newer)
         #expect(FacePrints.covers("2/a", "1/a") && !FacePrints.covers("1/a", "2/a") && !FacePrints.covers("2/b", "1/a"))
     }
 
@@ -338,7 +338,7 @@ final class PausingFinder: FaceFinder, @unchecked Sendable {
         let id = try #require(await mac.state().photos.first { $0.name == "ada:1.jpg" }?.id)
         try await mac.perform(.trash([id]))
         try await mac.perform(.erase([id]))
-        #expect(await mac.catalog.prints.count == 1)
+        #expect(await mac.look { $0.index.allPrints().count } == 1)
         #expect(try await mac.engine.entities(kind: Layout.prints).count == 1)
     }
 

@@ -94,7 +94,7 @@ extension SyncedLibrary {
     private func freeID(_ hash: String) async throws -> DocumentID? {
         for number in 0..<100 {
             guard let id = Layout.photoID(hash: hash, variant: number == 0 ? "" : "again/\(number)") else { return nil }
-            if let entry = catalog.photos[id.description] {
+            if let entry = catalog.entry(id.description) {
                 if entry.photo.trashed != nil { try await perform(.restore([id.description])) }
                 return nil
             }

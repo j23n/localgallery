@@ -25,6 +25,12 @@ enum SimilarFinder {
             self.init(id: photo.id, taken: taken.date, burst: photo.burst, clues: entry.clues)
         }
 
+        /// The same from what the library knows all the time.
+        init?(_ photo: Photo, _ note: PhotoNote) {
+            guard photo.kind == .image, photo.trashed == nil, !photo.isHidden, let taken = photo.taken else { return nil }
+            self.init(id: photo.id, taken: taken.date, burst: photo.burst, clues: note.clues)
+        }
+
         init(id: String, taken: Date, burst: String? = nil, clues: [String] = []) {
             self.id = id
             self.taken = taken
@@ -159,20 +165,20 @@ extension SyncedLibrary {
         grouping.start { [weak self] _ in await self?.groupPhotos() }
     }
 
+    func shots() -> [SimilarFinder.Shot] { catalog.photos.compactMap { photo in catalog.notes[photo.id].flatMap { SimilarFinder.Shot(photo, $0) } } }
+
     private func groupPhotos() async {
         guard isUngrouped else { return }
         isUngrouped = false
         isGrouping = true
         defer { isGrouping = false }
-        let shots = catalog.photos.values.compactMap(SimilarFinder.Shot.init), began = ContinuousClock.now
+        let shots = shots(), began = ContinuousClock.now
         do {
             let found = try await similar.groups(shots) { [weak self] in try await self?.allClues(of: $0) }
-            (isGrouping, hasAllClues, hasNewGroups) = (false, found.isWhole, true)
-            if found.groups != catalog.similar {
-                catalog.similar = found.groups
-                await publish()
-            }
-            keepSometimes()
+            (isGrouping, hasAllClues) = (false, found.isWhole)
+            if found.groups != catalog.similar { catalog.similar = found.groups }
+            // Also when nothing is new, to write down that it's done.
+            await publish()
         } catch {
             // It stopped, or the library is closing. The next start has another go.
             isUngrouped = true

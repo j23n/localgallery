@@ -8,6 +8,7 @@
         @Environment(AppModel.self) private var app
         @Environment(LibraryModel.self) private var library
         @State private var resetting = Launch.reset == nil ? nil : Launch.activityTopic.flatMap(\.look)
+        @State private var showsSync = false
 
         var body: some View {
             let looks = Look.all(library.state)
@@ -17,7 +18,9 @@
                         ActivityCard("Importing files", symbol: "folder", done: importing.done, total: importing.total)
                     }
                     if let newPhotos = app.newPhotos, newPhotos.isOn { NewPhotosCard(model: newPhotos) }
-                    if let look = SyncLook(app, library.state) { SyncActivityCard(look: look) }
+                    if let look = SyncLook(app, library.state) {
+                        SyncActivityCard(look: look) { showsSync = true }
+                    }
                     if let stopped = looks.first(where: \.canResume) { ResumeCard(look: stopped) }
                     ForEach(looks, id: \.kind) { look in LookCard(look: look) { resetting = look.kind } }
                     Text("Faces and tags are found on your devices. Nobody else learns of them.")
@@ -35,6 +38,8 @@
             .navigationTitle("Activity")
             .inlineTitle()
             .sheet(item: $resetting) { ResetSheet(kind: $0) }
+            // Here and not in the card, which goes away when sync is turned off there.
+            .navigationDestination(isPresented: $showsSync) { SyncPage() }
         }
     }
 
@@ -137,12 +142,15 @@
 
     private struct SyncActivityCard: View {
         let look: SyncLook
+        let openSettings: () -> Void
 
         var body: some View {
             ActivityCard(title: "Sync", symbol: Activity.Kind.sync.symbol, state: look.brief, fraction: look.fraction) {
                 Text([look.filesLeft, look.text].compactMap(\.self).joined(separator: ". "))
                     .font(.subheadline)
                     .foregroundStyle(Design.ink2)
+                Divider()
+                Button("Sync Settings", action: openSettings).foregroundStyle(Design.accentText)
             }
         }
     }

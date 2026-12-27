@@ -29,7 +29,9 @@ enum CompactCoding {
 }
 
 /// A dictionary by text is a list of its pairs. As something with fields, one
-/// would have to know all of them before reading the first.
+/// would have to know all of them before reading the first. A set of texts is a
+/// list, too. Both are in the order of the alphabet, so that the same value
+/// always becomes the same bytes.
 private protocol Pairs {
     func write(to encoder: CompactEncoder) throws
     static func read(from decoder: CompactDecoder) throws -> any Pairs
@@ -38,7 +40,7 @@ private protocol Pairs {
 extension Dictionary: Pairs where Key == String, Value: Codable {
     fileprivate func write(to encoder: CompactEncoder) throws {
         encoder.out.write(count: count)
-        for (key, value) in self {
+        for (key, value) in sorted(by: { $0.key < $1.key }) {
             encoder.out.write(text: key)
             try encoder.write(value)
         }
@@ -55,9 +57,22 @@ extension Dictionary: Pairs where Key == String, Value: Codable {
     }
 }
 
-/// Which types aren't written the way they say themselves: dates, data, and
-/// dictionaries by text. To ask Swift each time takes longer than to read most
-/// values.
+extension Set: Pairs where Element == String {
+    fileprivate func write(to encoder: CompactEncoder) throws {
+        encoder.out.write(count: count)
+        for text in sorted() { encoder.out.write(text: text) }
+    }
+
+    fileprivate static func read(from decoder: CompactDecoder) throws -> any Pairs {
+        var result = Self()
+        for _ in 0..<(try decoder.bytes.count()) { result.insert(try decoder.bytes.text()) }
+        return result
+    }
+}
+
+/// Which types aren't written the way they say themselves: dates, data,
+/// dictionaries by text and sets of texts. To ask Swift each time takes longer
+/// than to read most values.
 private struct OwnWays {
     private var known: [ObjectIdentifier: Bool] = [ObjectIdentifier(Date.self): true, ObjectIdentifier(Data.self): true]
 

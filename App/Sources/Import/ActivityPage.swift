@@ -186,6 +186,7 @@
 
     private struct LookCard: View {
         @Environment(LibraryModel.self) private var library
+        @Environment(\.dynamicTypeSize) private var textSize
         let look: Look
         let reset: () -> Void
 
@@ -198,7 +199,12 @@
                 if !look.canResume, let reason = look.reason {
                     Text(reason).font(.subheadline).foregroundStyle(Design.ink2)
                 }
-                HStack(alignment: .top, spacing: 10) {
+                // Three columns are too narrow for the words in large text.
+                let layout =
+                    textSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+                    : AnyLayout(HStackLayout(alignment: .top, spacing: 10))
+                layout {
                     ForEach(look.numbers(library.state), id: \.name) { number in
                         VStack(alignment: .leading, spacing: 1) {
                             Text(number.value.formatted()).font(.title3.bold()).monospacedDigit()

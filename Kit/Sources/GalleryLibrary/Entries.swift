@@ -4,7 +4,7 @@ import GalleryModel
 import SyncKit
 
 /// A field's values from devices that set it at the same time, and who did.
-struct Contest: Hashable, Sendable {
+struct Contest: Hashable, Codable, Sendable {
     /// In the same order on every device.
     var values: [String]
     var shown: String?
@@ -24,7 +24,7 @@ struct Contest: Hashable, Sendable {
 }
 
 /// What a photo's document says, read once and kept in memory.
-struct PhotoEntry: Sendable {
+struct PhotoEntry: Hashable, Codable, Sendable {
     /// Without the names of its editors and without what's on this device.
     var photo: Photo
     var hash: String
@@ -59,7 +59,7 @@ struct PhotoEntry: Sendable {
     /// the same time.
     private var restores: [StoredRestore]
 
-    struct Comeback: Hashable, Sendable {
+    struct Comeback: Hashable, Codable, Sendable {
         var by: Writer
         var change: Writer
         var fields: [ChangedField]
@@ -170,14 +170,14 @@ struct PhotoEntry: Sendable {
     }
 }
 
-struct AlbumEntry: Sendable {
+struct AlbumEntry: Hashable, Codable, Sendable {
     var album: Album
     /// Set when it was deleted by someone who didn't know of another change.
     var comeback: Comeback?
     /// The deletions after which the person kept it.
     private var kept: Set<String>
 
-    struct Comeback: Hashable, Sendable {
+    struct Comeback: Hashable, Codable, Sendable {
         var by: Writer
         var change: Writer
         /// What `kept` says once the person keeps it.
@@ -203,7 +203,7 @@ struct AlbumEntry: Sendable {
     }
 }
 
-struct PersonEntry: Sendable {
+struct PersonEntry: Hashable, Codable, Sendable {
     var person: Person
     /// The person this one became part of.
     var merged: String?
@@ -223,7 +223,7 @@ struct PersonEntry: Sendable {
 }
 
 /// What `library:main` says.
-struct LibraryEntry: Sendable {
+struct LibraryEntry: Hashable, Codable, Sendable {
     /// Pairs of people with one name that the person keeps apart.
     var apart: Set<String> = []
     var hiddenMemories: Set<String> = []

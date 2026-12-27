@@ -25,6 +25,9 @@ public struct LibraryConfiguration: Sendable {
     public var keepsOriginals: Bool
     /// The bytes that the library leaves free for everything else.
     var reserve: Int64 = 5_000_000_000
+    /// The app's version. After an update, the library reads everything once
+    /// more, because it may read it in another way.
+    public var version = ""
     /// Whether this device's signing keys are made in the Secure Enclave.
     public var usesEnclave = true
     /// How much room an import from another app leaves on the disk.
@@ -80,5 +83,6 @@ public actor SyncedLibraryOpener {
         let aside = folder.deletingLastPathComponent().appendingPathComponent(name)
         try FileManager.default.moveItem(at: folder, to: aside)
         try? FileManager.default.moveItem(at: DeviceNotes.file(of: folder), to: DeviceNotes.file(of: aside))
+        try? FileManager.default.removeItem(at: KeptCatalog.file(of: folder))
     }
 }

@@ -110,10 +110,22 @@ enum SimilarFinder {
 actor SimilarSearch {
     private var known: [[SimilarFinder.Shot]: [[String]]] = [:]
 
+    /// Takes over what an earlier start of the app found for these shots.
+    func remember(_ shots: [SimilarFinder.Shot], _ groups: [[String]]) {
+        guard known.isEmpty else { return }
+        var place: [String: Int] = [:]
+        for (index, group) in groups.enumerated() { for photo in group { place[photo] = index } }
+        for run in SimilarFinder.runs(shots) {
+            var seen: Set<Int> = []
+            known[run] = run.compactMap { place[$0.id] }.filter { seen.insert($0).inserted }.map { groups[$0] }
+        }
+    }
+
     /// - Parameter read: gets the clues of a photo; nil when they haven't all
     ///   arrived yet.
-    func groups(_ shots: [SimilarFinder.Shot], read: @Sendable (SimilarFinder.Shot) async throws -> [Clues]?) async throws -> [[String]] {
-        var found: [[SimilarFinder.Shot]: [[String]]] = [:], result: [[String]] = []
+    /// - Returns: the groups, and whether all clues were there.
+    func groups(_ shots: [SimilarFinder.Shot], read: @Sendable (SimilarFinder.Shot) async throws -> [Clues]?) async throws -> (groups: [[String]], isWhole: Bool) {
+        var found: [[SimilarFinder.Shot]: [[String]]] = [:], result: [[String]] = [], isWhole = true
         for run in SimilarFinder.runs(shots) {
             try Task.checkCancellation()
             if let groups = known[run] {
@@ -132,11 +144,11 @@ actor SimilarSearch {
                 for one in all where one.version > clues[shot.id]?.version ?? -1 { clues[shot.id] = one }
             }
             let groups = SimilarFinder.groups(run, clues)
-            if isComplete { found[run] = groups }
+            if isComplete { found[run] = groups } else { isWhole = false }
             result += groups
         }
         known = found
-        return result
+        return (result, isWhole)
     }
 }
 
@@ -150,13 +162,17 @@ extension SyncedLibrary {
     private func groupPhotos() async {
         guard isUngrouped else { return }
         isUngrouped = false
+        isGrouping = true
+        defer { isGrouping = false }
         let shots = catalog.photos.values.compactMap(SimilarFinder.Shot.init), began = ContinuousClock.now
         do {
-            let groups = try await similar.groups(shots) { [weak self] in try await self?.allClues(of: $0) }
-            if groups != catalog.similar {
-                catalog.similar = groups
+            let found = try await similar.groups(shots) { [weak self] in try await self?.allClues(of: $0) }
+            (isGrouping, hasAllClues, hasNewGroups) = (false, found.isWhole, true)
+            if found.groups != catalog.similar {
+                catalog.similar = found.groups
                 await publish()
             }
+            keepSometimes()
         } catch {
             // It stopped, or the library is closing. The next start has another go.
             isUngrouped = true

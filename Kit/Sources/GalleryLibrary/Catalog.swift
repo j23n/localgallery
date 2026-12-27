@@ -4,7 +4,7 @@ import GalleryModel
 /// Everything read from the documents, and the state that the screens get
 /// from it. It asks nobody, so every device works out the same from the same
 /// documents.
-struct Catalog: Sendable {
+struct Catalog: Equatable, Sendable {
     var photos: [String: PhotoEntry] = [:]
     var albums: [String: AlbumEntry] = [:]
     var people: [String: PersonEntry] = [:]
@@ -14,6 +14,8 @@ struct Catalog: Sendable {
     var sorted = FaceSorter.Result()
     /// Photos of nearly the same thing, also those that the person chose from.
     var similar: [[String]] = []
+
+    var count: Int { photos.count + albums.count + people.count + prints.count }
 
     /// - Parameter author: turns a device's ID into the name to show.
     func state(author: (Writer) -> Author) -> LibraryState {

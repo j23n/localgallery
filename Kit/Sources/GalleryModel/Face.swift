@@ -1,7 +1,7 @@
 import Foundation
 
 /// A face on a photo, found by the app or marked by the person.
-public struct Face: Identifiable, Hashable, Sendable {
+public struct Face: Identifiable, Hashable, Codable, Sendable {
     /// Only unique within its photo.
     public let id: String
     public var area: FaceArea
@@ -21,7 +21,7 @@ public struct Face: Identifiable, Hashable, Sendable {
 }
 
 /// One face on one photo.
-public struct FaceRef: Hashable, Sendable {
+public struct FaceRef: Hashable, Codable, Sendable {
     public var photo: EntityID
     public var face: Face.ID
 
@@ -32,7 +32,7 @@ public struct FaceRef: Hashable, Sendable {
 }
 
 /// Faces without a name that look like one person.
-public struct FaceGroup: Identifiable, Hashable, Sendable {
+public struct FaceGroup: Identifiable, Hashable, Codable, Sendable {
     public var id: FaceRef
     /// Those that look most like the others first.
     public var faces: [FaceRef]
@@ -70,7 +70,7 @@ public enum PersonChoice: Hashable, Sendable {
 
 /// A part of a picture, as fractions of its size from its top left. A face's
 /// area is one of the original the right way up, whatever version is shown.
-public struct FaceArea: Hashable, Sendable {
+public struct FaceArea: Hashable, Codable, Sendable {
     public var x, y, width, height: Double
 
     public init(x: Double, y: Double, width: Double, height: Double) {

@@ -75,11 +75,14 @@ private struct SilentReach: FolderReach {
         #expect(await phone.state().photos.first?.onDevice == (tells ? [.thumb, .preview] : .all))
     }
 
-    @Test func saysWhatThePicturesOfFacesTake() async throws {
+    @Test func saysWhatItsOwnFilesTake() async throws {
         let world = try World(), mac = try await world.first(), folder = await SealedShelf.folder(of: mac.configuration.folder)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try Data(count: 5000).write(to: folder.appendingPathComponent("face"))
-        #expect(await LibrarySync(mac).ownStorage() == [SyncStoragePart("Pictures of faces", bytes: 5000)])
+        await mac.keep()
+        let kept = SyncStoragePart("Index for a quick start", files: [await KeptCatalog.file(of: mac.configuration.folder)])
+        #expect(kept.bytes > 0)
+        #expect(await LibrarySync(mac).ownStorage() == [SyncStoragePart("Pictures of faces", bytes: 5000), kept])
     }
 
     /// Pushes come from iCloud alone.

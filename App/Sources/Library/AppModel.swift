@@ -2,6 +2,7 @@ import Foundation
 import GalleryModel
 import GalleryWidgets
 import Observation
+import OSLog
 import SyncKitUI
 
 /// Opens the library and holds it while the app runs.
@@ -50,6 +51,7 @@ final class AppModel {
     @ObservationIgnored private var answers = UserDefaults.standard
     @ObservationIgnored private var following: Task<Void, Never>?
     private var hasStarted = false
+    private static let log = Logger(subsystem: "com.j23n.localgallery", category: "opening")
     #if os(macOS)
         private var uploading: Task<Void, Never>?
         /// The Mac syncs while the app runs, also without a window.
@@ -87,8 +89,10 @@ final class AppModel {
 
     func open() async {
         phase = .opening
+        let start = ContinuousClock.now
         do {
             let opened = try await source.open()
+            let read = ContinuousClock.now
             self.opened = opened
             answers = Libraries.answers(for: source)
             let model = SyncModel(app: Libraries.info, service: opened.sync, defaults: answers)
@@ -99,7 +103,10 @@ final class AppModel {
                 model.setActive(isActive)
                 for await _ in opened.edits { model.requestSync() }
             }
-            if opened.isNew { phase = .firstLaunch } else { show(opened.library) }
+            if opened.isNew { return phase = .firstLaunch }
+            await show(opened.library)
+            let (all, library) = (start.duration(to: .now) / .milliseconds(1), start.duration(to: read) / .milliseconds(1))
+            Self.log.info("Opened in \(Int(all)) ms, of that \(Int(library)) ms for the library")
         } catch {
             phase = .failed(error)
         }
@@ -110,7 +117,7 @@ final class AppModel {
     func begin() async {
         guard case .firstLaunch = phase, let opened else { return }
         await opened.begin()
-        show(opened.library)
+        await show(opened.library)
     }
 
     /// Goes on without the library here, whose key is missing.
@@ -123,11 +130,18 @@ final class AppModel {
         }
     }
 
+    /// The app may stop soon. Returns once the next start has what it needs to
+    /// be quick.
+    func leave() async { await opened?.leave() }
+
     /// The app came to the front, or left it.
     func setActive(_ isActive: Bool) {
         guard self.isActive != isActive else { return }
         self.isActive = isActive
         syncing?.setActive(isActive)
+        #if os(iOS)
+            if !isActive { BackgroundSync.finish { await self.leave() } }
+        #endif
         guard isActive else { return }
         widgets?.refresh()
         copyNewPhotos()
@@ -160,8 +174,10 @@ final class AppModel {
         Task { await newPhotos.copy() }
     }
 
-    private func show(_ library: any Library) {
-        phase = .open(LibraryModel(library, addressBook: Libraries.addressBook(for: source), orders: SortOrders(answers)))
+    private func show(_ library: any Library) async {
+        let model = LibraryModel(library, addressBook: Libraries.addressBook(for: source), orders: SortOrders(answers))
+        await model.prepare()
+        phase = .open(model)
         #if os(macOS)
             uploading?.cancel()
             if let syncing { uploading = Task { await UploadActivity().follow(library, syncing) } }

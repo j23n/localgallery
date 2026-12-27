@@ -20,7 +20,7 @@ final class FaceSorter {
         var refused: Set<String> = []
     }
 
-    struct Result: Hashable, Sendable {
+    struct Result: Hashable, Codable, Sendable {
         var guesses: [FaceRef: String] = [:]
         var groups: [FaceGroup] = []
     }

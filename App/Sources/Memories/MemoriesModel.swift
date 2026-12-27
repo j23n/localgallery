@@ -19,6 +19,9 @@ final class MemoriesModel {
 
     subscript(id: Memory.ID) -> Memory? { today.first { $0.id == id } ?? all.first { $0.id == id } }
 
+    /// Finds the memories in the library's first state, before there's a screen.
+    func prepare(_ state: LibraryState) async { show(await Task.detached { Memories(state) }.value) }
+
     /// Finds the memories in a new state of the library. An import has many
     /// states in a row, and only the last one counts.
     func update(_ state: LibraryState) {

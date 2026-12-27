@@ -24,7 +24,7 @@ public protocol FaceFinder: Sendable {
 /// What the faces on one photo look like: a document of its own, with a random
 /// name, so that it can be erased for good. Two devices that look at one photo
 /// at the same time make one each.
-struct FacePrints: Sendable {
+struct FacePrints: Hashable, Sendable {
     /// Raise it when the models change. Then every photo is looked at again.
     static let version = 1
     /// Holds the round in which a photo was looked at.
@@ -47,6 +47,12 @@ struct FacePrints: Sendable {
         let one = one.split(separator: "/"), other = other.split(separator: "/")
         guard one.count == 2, other.count == 2, one[1] == other[1], let new = Int(one[0]), let old = Int(other[0]) else { return false }
         return new >= old
+    }
+
+    init(photo: String, round: String, prints: [String: [Float]]) {
+        self.photo = photo
+        self.round = round
+        self.prints = prints
     }
 
     init?(_ document: Document) {
@@ -157,12 +163,15 @@ extension SyncedLibrary {
     private func sortFaces() async {
         guard isUnsorted else { return }
         isUnsorted = false
+        isSortingFaces = true
         let faces = facesToSort(), began = ContinuousClock.now
         let result = await sorter.sort(faces)
+        (isSortingFaces, hasNewGroups) = (false, true)
         if result != catalog.sorted {
             catalog.sorted = result
             await publish()
         }
+        keepSometimes()
         // While many photos come in, it leaves the processor to them.
         let took = began.duration(to: .now)
         if took > .seconds(1) { try? await Task.sleep(for: took * 5) }

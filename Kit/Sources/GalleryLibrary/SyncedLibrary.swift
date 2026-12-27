@@ -21,6 +21,9 @@ public actor SyncedLibrary: Library {
     private nonisolated let edited: AsyncStream<Void>.Continuation
     private nonisolated let temporary: URL
     public nonisolated let shelf: (any PictureShelf)?
+    /// Seals the kept catalog. Nil when the keys can't be read, and then none
+    /// is kept.
+    let catalogKey: SymmetricKey?
 
     private var loop: Task<Void, Never>?
     private var sleeper: Task<Void, any Error>?
@@ -30,7 +33,7 @@ public actor SyncedLibrary: Library {
     private var syncFailure: String?
     var transferFailures = TransferFailures()
     private var isSubscribed = false
-    let uploads = Repeating(), downloads = Repeating(), looking = Repeating(), sorting = Repeating(), grouping = Repeating(), arriving = Repeating()
+    let uploads = Repeating(), downloads = Repeating(), looking = Repeating(), sorting = Repeating(), grouping = Repeating(), arriving = Repeating(), keeping = Repeating()
     /// What it looks for on photos that were here before. Nil while it doesn't.
     var searching: (tags: Bool, faces: Bool)?
     /// Why it doesn't look at those that are ready.
@@ -45,15 +48,33 @@ public actor SyncedLibrary: Library {
     /// Photos that a look failed on, until the app starts again.
     var unreadable: Set<String> = []
     let sorter = FaceSorting()
-    /// Whether something about faces changed since they were sorted.
-    var isUnsorted = false
+    /// Whether something about faces changed since they were sorted, and
+    /// whether they're being sorted.
+    var isUnsorted = false, isSortingFaces = false
     let similar = SimilarSearch()
-    /// Whether something about photos changed since they were grouped.
-    var isUngrouped = false
+    /// Whether something about photos changed since they were grouped, whether
+    /// they're being grouped, and whether all clues were there for it.
+    var isUngrouped = false, isGrouping = false, hasAllClues = false
     /// The last import from another app, until it has ended.
     var lastImport: Task<Void, Never>?
-    /// How many times it reads every document now, and what changed meanwhile.
-    private var loads = 0, touched: Set<DocumentID> = []
+    /// What changed since each of those began that read many documents now.
+    private var changedMeanwhile: [UUID: Set<DocumentID>] = [:]
+    /// The catalog has everything up to here.
+    var upToDate: Bookmark?
+    /// How many documents were read since the catalog was written down, whether
+    /// it has groups since then that the file lacks, and when that was. Nil
+    /// while there's no file.
+    var unkept = 0, hasNewGroups = false, keptAt: ContinuousClock.Instant?, keptCount = 0
+    /// What the kept catalog, with which it opened, still needs.
+    private var check = Check.none
+    private var checking: Task<Void, Never>?
+    private enum Check {
+        case none
+        /// Files may have come or gone since.
+        case files
+        /// An older version of the app wrote it.
+        case everything
+    }
     /// How many syncs have ended, whether they worked or not.
     private var syncs = 0
     /// What there was to upload when the upload began.
@@ -74,12 +95,14 @@ public actor SyncedLibrary: Library {
         self.engine = engine
         self.configuration = configuration
         notes = DeviceNotes(of: configuration.folder)
-        shelf = try? SealedShelf(of: configuration.folder, secrets: configuration.secrets)
+        let shelf = try? SealedShelf(of: configuration.folder, secrets: configuration.secrets)
+        self.shelf = shelf
+        catalogKey = shelf?.key
         (edits, edited) = AsyncStream.makeStream(bufferingPolicy: .bufferingNewest(1))
         temporary = FileManager.default.temporaryDirectory.appendingPathComponent("LocalGallery-" + UUID().uuidString)
         status.lastSync = await engine.lastSynced
         status.phase = await engine.phase == .off ? .off : .idle
-        try await load()
+        if try await !openKept() { try await load() }
     }
 
     // MARK: The first launch
@@ -101,36 +124,151 @@ public actor SyncedLibrary: Library {
 
     public nonisolated func updates() -> AsyncStream<LibraryState> { broadcast.stream() }
 
+    /// Starts from the catalog as it was written down, with what changed since.
+    /// - Returns: false when that can't be. Then every document is read.
+    private func openKept() async throws -> Bool {
+        guard let key = catalogKey, let kept = await KeptCatalog.read(from: KeptCatalog.file(of: configuration.folder), key: key),
+              let changed = try await engine.touched(since: kept.bookmark) else { return false }
+        catalog = kept.catalog
+        upToDate = kept.bookmark
+        (keptAt, keptCount) = (.now, catalog.count)
+        // Another version may also sort in another way.
+        let isCurrent = kept.version == configuration.version
+        (isUnsorted, isUngrouped, hasAllClues) = (!kept.isSorted || !isCurrent, !kept.isGrouped || !isCurrent, kept.isGrouped)
+        check = isCurrent ? .files : .everything
+        if !isUngrouped {
+            let shots = catalog.photos.values.compactMap(SimilarFinder.Shot.init), groups = catalog.similar
+            Task { [similar] in await similar.remember(shots, groups) }
+        }
+        let report = try await engine.unhandledChanges()
+        try await readAll(Array(changed.union(report.changed)))
+        try await handled(report)
+        await publish()
+        return true
+    }
+
     /// Reads every document. What other devices changed before is in there, and
     /// what isn't here anymore goes.
     func load() async throws {
-        loads += 1
-        defer {
-            loads -= 1
-            if loads == 0 { touched = [] }
-        }
-        let report = try await engine.unhandledChanges()
+        let bookmark = try await engine.bookmark(), report = try await engine.unhandledChanges()
         // In the order of the database, which has to decrypt much more otherwise.
         let here = try await engine.entities(), kept = Set(here)
         let gone = (Array(catalog.photos.keys) + catalog.albums.keys + catalog.people.keys + catalog.prints.keys).compactMap { DocumentID($0) }.filter { !kept.contains($0) }
-        // Clues are read when it's time to look for similar photos.
-        try await readAll(here.filter { $0.kind != Layout.clues } + gone + [Layout.main].compactMap(\.self))
-        isUngrouped = true
-        while let id = touched.popFirst() { try await readOnce(id) }
+        try await readAll(here + gone + [Layout.main].compactMap(\.self))
+        // An earlier one is as good, and nothing since then was forgotten.
+        upToDate = upToDate ?? bookmark
         try await handled(report)
         await publish()
     }
 
+    /// Reads many documents, several at the same time.
     private func readAll(_ ids: [DocumentID]) async throws {
-        let readings = try await engine.readAll(ids) { [engine] id, document in
+        let load = UUID()
+        changedMeanwhile[load] = []
+        defer { changedMeanwhile[load] = nil }
+        // Clues are read when it's time to look for similar photos.
+        let read = ids.filter { $0.kind != Layout.clues }
+        if read.count < ids.count { isUngrouped = true }
+        let readings = try await engine.readAll(read) { [engine] id, document in
             var reading = Reading(id, document)
             reading.lookForFiles(engine)
             return reading
         }
-        for (id, reading) in zip(ids, readings) {
+        for (id, reading) in zip(read, readings) {
             var reading = reading ?? Reading(id, nil)
             try await reading.lookForDeletion(of: id, engine)
             note(reading, of: id)
+        }
+        // Each load has a set of its own, so none waits for what another one reads.
+        while let id = changedMeanwhile[load]?.popFirst() { try await readOnce(id) }
+    }
+
+    // MARK: Writing it down
+
+    /// Looks beside everything else at what the kept catalog can't know.
+    private func checkKept() {
+        guard check != .none else { return }
+        // Slowly, because the person has just opened the app.
+        checking = Task(priority: .utility) { [weak self] in await self?.checkNow() }
+    }
+
+    private func checkNow() async {
+        switch check {
+        case .none: return
+        // After an update of the app, this may show something new.
+        case .everything: do { try await load() } catch { return }
+        case .files:
+            let changed = await Self.withOtherFiles(Array(catalog.photos.values), engine)
+            guard !changed.isEmpty, !Task.isCancelled else { break }
+            changed.forEach(lookForFiles)
+            await publish()
+        }
+        let isNewVersion = check == .everything
+        check = .none
+        // Right away, or the next start reads everything once more.
+        if isNewVersion { startKeeping() }
+    }
+
+    /// The photos with other files on this device than their entries say.
+    private static func withOtherFiles(_ entries: [PhotoEntry], _ engine: SyncEngine) async -> [String] {
+        let size = 1000
+        return await withTaskGroup(of: [String].self) { group in
+            for start in stride(from: 0, to: entries.count, by: size) {
+                group.addTask {
+                    entries[start..<min(start + size, entries.count)].filter { entry in
+                        var now = entry
+                        now.lookForFiles(engine)
+                        return now.here != entry.here
+                    }.map(\.photo.id)
+                }
+            }
+            return await group.reduce(into: []) { $0 += $1 }
+        }
+    }
+
+    /// Writes the catalog down when the next start would have much to do
+    /// without it. In a large library it's many megabytes, so it does that
+    /// seldom. But it doesn't wait when most of the library is new since, as in
+    /// a first import.
+    /// - Parameter isLeaving: whether the app may stop soon.
+    func keepSometimes(isLeaving: Bool = false) {
+        guard keptAt == nil || unkept >= 100 || hasNewGroups else { return }
+        let isMostlyNew = unkept >= max(100, keptCount)
+        if let keptAt, !isLeaving, !isMostlyNew, keptAt.duration(to: .now) < .seconds(300) { return }
+        startKeeping()
+    }
+
+    /// The person left the app. Returns once what's worth it is written down.
+    public func leave() async {
+        keepSometimes(isLeaving: true)
+        await keeping.finish()
+    }
+
+    func keep() async {
+        startKeeping()
+        await keeping.finish()
+    }
+
+    /// One at a time, or an older file could come after a newer one.
+    private func startKeeping() { keeping.start { [weak self] _ in await self?.write() } }
+
+    private func write() async {
+        guard let key = catalogKey, let upToDate else { return }
+        do {
+            // A change may be in the documents and not in the catalog yet. So
+            // what changed before the bookmark is read once more.
+            let bookmark = try await engine.bookmark()
+            guard let changed = try await engine.touched(since: upToDate) else { return }
+            try await readAll(Array(changed))
+            self.upToDate = bookmark
+            let kept = KeptCatalog(
+                catalog: catalog, bookmark: bookmark, version: check == .everything ? "" : configuration.version, isSorted: !isUnsorted && !isSortingFaces,
+                isGrouped: !isUngrouped && !isGrouping && hasAllClues)
+            (unkept, hasNewGroups, keptAt, keptCount) = (0, false, .now, catalog.count)
+            try await kept.write(to: KeptCatalog.file(of: configuration.folder), key: key)
+            try await engine.forgetTouched(before: bookmark)
+        } catch {
+            // The next start takes longer, and that's all.
         }
     }
 
@@ -144,8 +282,10 @@ public actor SyncedLibrary: Library {
 
     private func read(_ id: DocumentID) async throws {
         try await readOnce(id)
-        if loads > 0 { touched.insert(id) }
+        noteChange(of: id)
     }
+
+    private func noteChange(of id: DocumentID) { for load in changedMeanwhile.keys { changedMeanwhile[load]?.insert(id) } }
 
     private func readOnce(_ id: DocumentID) async throws {
         var reading = Reading(id, nil)
@@ -158,6 +298,7 @@ public actor SyncedLibrary: Library {
 
     private func note(_ reading: Reading, of id: DocumentID) {
         let key = id.description
+        unkept += 1
         switch reading {
         case .photo(let entry):
             let old = catalog.photos[key]
@@ -170,14 +311,14 @@ public actor SyncedLibrary: Library {
         case .clues: isUngrouped = true
         case .album(let entry): catalog.albums[key] = entry
         case .prints(let prints):
+            if prints != catalog.prints[key] { isUnsorted = true }
             catalog.prints[key] = prints
-            isUnsorted = true
         case .person(let entry):
+            if entry != catalog.people[key] { isUnsorted = true }
             catalog.people[key] = entry
-            isUnsorted = true
         case .library(let entry):
+            if entry != catalog.library { isUnsorted = true }
             catalog.library = entry
-            isUnsorted = true
         case .other: break
         }
     }
@@ -186,7 +327,7 @@ public actor SyncedLibrary: Library {
     /// every photo after every change would take seconds in a large library.
     func lookForFiles(of photo: String) {
         catalog.photos[photo]?.lookForFiles(engine)
-        if loads > 0, let id = DocumentID(photo) { touched.insert(id) }
+        if let id = DocumentID(photo) { noteChange(of: id) }
     }
 
     func readAgain(_ id: DocumentID) async throws { try await read(id) }
@@ -380,6 +521,7 @@ public actor SyncedLibrary: Library {
     /// (``LibrarySync``).
     func startLoop() {
         guard loop == nil else { return }
+        checkKept()
         loop = Task { [weak self] in
             while !Task.isCancelled {
                 await self?.lookAfter()
@@ -394,6 +536,7 @@ public actor SyncedLibrary: Library {
         guard await engine.phase != .catchingUp else { return }
         try? await tidy()
         startLooking()
+        keepSometimes()
     }
 
     /// Erases what nobody needs anymore.
@@ -428,8 +571,10 @@ public actor SyncedLibrary: Library {
 
     private func stop() async {
         loop?.cancel()
+        checking?.cancel()
         sleeper?.cancel()
         await loop?.value
+        await checking?.value
         loop = nil
         await uploads.stop()
         await downloads.stop()
@@ -437,6 +582,7 @@ public actor SyncedLibrary: Library {
         await sorting.stop()
         await grouping.stop()
         await arriving.stop()
+        await keeping.stop()
         edited.finish()
         try? FileManager.default.removeItem(at: temporary)
     }

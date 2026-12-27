@@ -25,6 +25,14 @@
         func application(_ application: NSApplication, didReceiveRemoteNotification userInfo: [String: Any]) {
             Task { await LocalGalleryApp.model.sync() }
         }
+
+        func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+            Task {
+                await atMost(.seconds(3)) { await LocalGalleryApp.model.leave() }
+                sender.reply(toApplicationShouldTerminate: true)
+            }
+            return .terminateLater
+        }
     }
 #else
     final class AppDelegate: NSObject, UIApplicationDelegate {
@@ -50,17 +58,23 @@
         /// iOS gives an app in the background 30 seconds. What isn't done by
         /// then goes on another time.
         private func syncBriefly() async {
-            let (end, continuation) = AsyncStream.makeStream(of: Never.self)
-            Task {
-                // What the push is about goes before new photos from here.
-                await LocalGalleryApp.model.sync(copies: false)
-                continuation.finish()
-            }
-            Task {
-                try? await Task.sleep(for: .seconds(20))
-                continuation.finish()
-            }
-            for await _ in end {}
+            // What the push is about goes before new photos from here.
+            await atMost(.seconds(20)) { await LocalGalleryApp.model.sync(copies: false) }
         }
     }
 #endif
+
+/// Waits for some work, but not for longer than a limit. The work goes on then.
+@MainActor func atMost(_ limit: Duration, _ work: @escaping @MainActor () async -> Void) async {
+    let (end, continuation) = AsyncStream.makeStream(of: Never.self)
+    Task {
+        await work()
+        continuation.finish()
+    }
+    let timer = Task {
+        try? await Task.sleep(for: limit)
+        continuation.finish()
+    }
+    for await _ in end {}
+    timer.cancel()
+}

@@ -32,6 +32,14 @@ import Testing
     #expect(library.memories.hidden.isEmpty)
 }
 
+@MainActor @Test func collectionsIsFilledInWhenTheLibraryShows() async {
+    let library = LibraryModel(
+        SampleLibrary(filled: true, render: Renderer.jpeg), addressBook: SampleAddressBook())
+    await library.prepare()
+    #expect(library.isLoaded && !library.index.grid.isEmpty && !library.visiblePeople.isEmpty)
+    #expect(!library.memories.today.isEmpty && library.places.count > 0 && !library.places.found.towns.isEmpty)
+}
+
 @Test func aSlideshowKeepsItsTime() {
     let start = Date(timeIntervalSince1970: 0)
     func at(_ seconds: Double) -> Date { start.addingTimeInterval(seconds) }

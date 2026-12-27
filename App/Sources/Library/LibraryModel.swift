@@ -36,6 +36,8 @@ final class LibraryModel {
     let orders: SortOrders
     private(set) var index = Index(LibraryState())
     private(set) var isLoaded = false
+    /// Whether the next state may be the one that it was prepared with.
+    @ObservationIgnored private var isPrepared = false
     private(set) var importing: ImportProgress?
     private(set) var exporting: ExportProgress?
     #if os(iOS)
@@ -160,9 +162,25 @@ final class LibraryModel {
         }
     }
 
+    /// Works out everything that the first screens show, so that nothing comes
+    /// in later when the library opens on them.
+    func prepare() async {
+        var updates = library.updates().makeAsyncIterator()
+        guard !isLoaded, let state = await updates.next() else { return }
+        async let isRemembered: Void = memories.prepare(state)
+        let index = await Task.detached { Index(state) }.value
+        await places.prepare(index)
+        await isRemembered
+        self.index = index
+        (isLoaded, isPrepared) = (true, true)
+        faces.prepare(state)
+    }
+
     /// Follows the library until the task ends.
     func follow() async {
         for await state in library.updates() {
+            defer { isPrepared = false }
+            if isPrepared, state == index.state { continue }
             index = await Task.detached { Index(state) }.value
             orders.forgetSorted()
             isLoaded = true

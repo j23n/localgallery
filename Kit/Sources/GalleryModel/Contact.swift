@@ -19,7 +19,7 @@ public struct Contact: Identifiable, Hashable, Sendable {
 }
 
 /// Which contact a person in the library is.
-public struct ContactLink: Hashable, Sendable {
+public struct ContactLink: Hashable, Codable, Sendable {
     /// The contact's ID on the device where it was linked. The others go by the name.
     public var id: String
     /// The contact's name when it was linked.

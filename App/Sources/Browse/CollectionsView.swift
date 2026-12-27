@@ -39,9 +39,6 @@ struct CollectionsView: View {
         .background(Design.background)
         .navigationTitle("Collections")
         .settingsButton()
-        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: DispatchQueue.main)) { _ in
-            library.memories.pickToday()
-        }
     }
 
     private var recent: [PhotoMonth] { Array(library.index.months.filter { !$0.photos.isEmpty }.prefix(8)) }

@@ -67,6 +67,10 @@ struct LibraryView: View {
             if Self.hasSidebar { split } else { tabs }
         }
         .onChange(of: app.link, initial: true) { if app.link != nil { section = .collections } }
+        // Here, because Collections may not have been open yet.
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: DispatchQueue.main)) { _ in
+            library.memories.pickToday()
+        }
         .environment(room)
         .alert(
             "That didn’t work",

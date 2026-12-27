@@ -109,6 +109,12 @@ A photo with *LIVE* at the top left moves. Press and hold it on an iPhone or iPa
 
 `App/tools/run.sh mac main -library sample -open photo:snow` opens a drawn one, and `-play YES` plays it.
 
+## Edits
+
+*Done* saves an edit as a new version, and *Cancel* drops it. When you choose something else in the sidebar during an edit, the app asks whether to save your changes first. On the Mac, it also asks when you close the window or quit.
+
+`App/tools/run.sh mac main -library sample -open photo:lake -edit YES` opens the editor.
+
 ## What the app works on
 
 While photos come in, or the app looks for faces and tags, a bar floats low over the photos. It says how far that is. For several things, it shows the percentage of the one that has the most left to do. An import doesn't wait for faces and tags: the app looks at its photos meanwhile, the newest first, and goes on after the import. The bar leaves out photos whose pictures aren't on this device yet, and goes away while the device is hot or saves power. A photo that's open shows without it. The upload after you turn on sync is in the bar too, until fewer than 20 files are left. While it doesn't work, the bar leaves it out, and *Activity* says why.

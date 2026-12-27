@@ -18,8 +18,10 @@ final class EditorModel {
     var showsOriginal = false { didSet { if showsOriginal != oldValue { draw() } } }
     private(set) var bitmap: Bitmap?
     private(set) var failure: String?
+    private(set) var isSaving = false
+    /// The steps that are saved.
+    private var start: EditSteps
 
-    @ObservationIgnored private let start: EditSteps
     @ObservationIgnored private var image: Base?
     @ObservationIgnored private var drawing: Task<Void, Never>?
     @ObservationIgnored private var isStale = false
@@ -34,6 +36,25 @@ final class EditorModel {
     }
 
     var isChanged: Bool { steps.cleaned != start.cleaned }
+    /// Whether changes would be lost if the editor closed now.
+    var isUnsaved: Bool { isChanged && !isSaving }
+
+    /// Returns whether the library has the changes now. It says itself why not.
+    func save(to library: LibraryModel) async -> Bool {
+        guard !isSaving else { return false }
+        isSaving = true
+        defer { isSaving = false }
+        let saved = steps
+        let cleaned = saved.cleaned
+        // Without steps the photo looks like its base again, so no new version is needed.
+        let change: LibraryChange =
+            cleaned.isEmpty ? .showEdit(photo.id, base) : .saveEdit(photo.id, cleaned, base: base)
+        guard await library.perform(change) else { return false }
+        start = saved
+        return true
+    }
+
+    func discard() { steps = start }
 
     func load(from library: any Library) async {
         guard image == nil else { return }
@@ -73,11 +94,11 @@ struct EditorView: View {
 
     @Environment(AppModel.self) private var app
     @Environment(LibraryModel.self) private var library
+    @Environment(SectionChoice.self) private var choice
     @Environment(\.horizontalSizeClass) private var width
     let close: () -> Void
     @State private var editor: EditorModel
     @State private var tool = Tool.light
-    @State private var isSaving = false
 
     init(photo: Photo, close: @escaping () -> Void) {
         self.close = close
@@ -105,13 +126,17 @@ struct EditorView: View {
                 Button(action: save) { Text("Done").foregroundStyle(Design.ink) }
                     .buttonStyle(.glassProminent)
                     .tint(Design.accent)
-                    .disabled(!editor.isChanged || isSaving)
+                    .disabled(!editor.isUnsaved)
             }
         }
         .task { await editor.load(from: library.library) }
         .onChange(of: tool) { editor.showsWhole = tool == .crop }
         .onChange(of: editor.isChanged) { if editor.isChanged { app.editorChanged(editor) } }
-        .onDisappear { app.editorClosed(editor) }
+        .onAppear { choice.editorOpened(editor) }
+        .onDisappear {
+            app.editorClosed(editor)
+            choice.editorClosed(editor)
+        }
     }
 
     private var canvas: some View {
@@ -294,16 +319,7 @@ struct EditorView: View {
     }
 
     private func save() {
-        isSaving = true
-        Task {
-            let steps = editor.steps.cleaned
-            // Without steps the photo looks like its base again, so no new version is needed.
-            let change: LibraryChange =
-                steps.isEmpty
-                ? .showEdit(editor.photo.id, editor.base) : .saveEdit(editor.photo.id, steps, base: editor.base)
-            if await library.perform(change) { close() }
-            isSaving = false
-        }
+        Task { if await choice.save(to: library) { close() } }
     }
 }
 

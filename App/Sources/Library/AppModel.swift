@@ -43,7 +43,9 @@ final class AppModel {
     /// waits for one with changes.
     var linkToShow: WidgetLink? { changedEditors.isEmpty ? link : nil }
     /// The open editors where something was changed.
-    private var changedEditors: Set<ObjectIdentifier> = []
+    private var changedEditors: [EditorModel] = []
+    /// The ones that would lose something if the app quit.
+    var unsavedEditors: [EditorModel] { changedEditors.filter(\.isUnsaved) }
     @ObservationIgnored private let source: LibrarySource
     @ObservationIgnored private var opened: LibrarySource.Opened?
     /// Whether all of the library is open. Before, it shows what it was left with.
@@ -82,8 +84,19 @@ final class AppModel {
 
     /// Something was changed in an editor. It counts until the editor closes, or a
     /// slider on its way over the start would close it.
-    func editorChanged(_ editor: EditorModel) { changedEditors.insert(ObjectIdentifier(editor)) }
-    func editorClosed(_ editor: EditorModel) { changedEditors.remove(ObjectIdentifier(editor)) }
+    func editorChanged(_ editor: EditorModel) {
+        if !changedEditors.contains(where: { $0 === editor }) { changedEditors.append(editor) }
+    }
+    func editorClosed(_ editor: EditorModel) { changedEditors.removeAll { $0 === editor } }
+
+    /// Returns whether all changes in the open editors are saved.
+    func saveEdits() async -> Bool {
+        guard let library else { return unsavedEditors.isEmpty }
+        for editor in unsavedEditors {
+            guard await editor.save(to: library) else { return false }
+        }
+        return true
+    }
 
     /// Opens the library once, however many windows there are. Returns once
     /// it's open.

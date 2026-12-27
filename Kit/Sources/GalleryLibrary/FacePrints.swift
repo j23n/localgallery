@@ -124,7 +124,7 @@ extension SyncedLibrary {
 
     /// The steps that write down which faces are on a photo.
     func steps(_ found: [FoundFace], on photo: DocumentID, round: String) throws -> (photo: @Sendable (Document) throws -> Void, others: [Step]) {
-        let notes = FaceNotes(found, on: catalog.photos[photo.description]?.people), text = photo.description
+        let notes = FaceNotes(found, on: catalog.entry(photo.description)?.people), text = photo.description
         let own: @Sendable (Document) throws -> Void = { try notes.note(in: $0, round: round) }
         guard !notes.prints.isEmpty, let id = DocumentID.random(kind: Layout.prints) else { return (own, []) }
         let step: Step = (id, { try FacePrints.write(notes.prints, of: text, round: round, to: $0) })
@@ -132,21 +132,20 @@ extension SyncedLibrary {
     }
 
     /// The documents about the faces on these photos.
-    func prints(of photos: some Sequence<String>) -> [DocumentID] {
-        let photos = Set(photos)
-        return catalog.prints.filter { photos.contains($0.value.photo) }.keys.compactMap { DocumentID($0) }
-    }
+    func prints(of photos: some Sequence<String>) -> [DocumentID] { photos.flatMap(catalog.index.prints).compactMap { DocumentID($0) } }
 
     /// Deletes what faces look like once nobody may know it anymore: finding is
     /// off, or it's from an earlier round and there's a newer one.
     func dropOldPrints() async throws {
         guard let token = catalog.library.faceRound else { return }
         let round = FacePrints.round(token)
-        let known = Set(catalog.prints.values.filter { $0.round == round }.map(\.photo))
-        let old = catalog.prints.filter { _, prints in
+        // This runs often, and mostly there's nothing.
+        guard catalog.index.rounds().contains(where: { $0 != round }) else { return }
+        let all = catalog.index.allPrints(), known = Set(all.filter { $0.round == round }.map(\.photo))
+        let old = all.filter { prints in
             if token.isEmpty || !prints.round.hasSuffix("/" + token) { return true }
             return known.contains(prints.photo) && !FacePrints.covers(prints.round, round)
-        }.keys.compactMap { DocumentID($0) }
+        }.compactMap { DocumentID($0.id) }
         guard !old.isEmpty else { return }
         try await engine.edit([], deleting: old)
         try await refresh(old)
@@ -166,12 +165,10 @@ extension SyncedLibrary {
         isSortingFaces = true
         let faces = facesToSort(), began = ContinuousClock.now
         let result = await sorter.sort(faces)
-        (isSortingFaces, hasNewGroups) = (false, true)
-        if result != catalog.sorted {
-            catalog.sorted = result
-            await publish()
-        }
-        keepSometimes()
+        isSortingFaces = false
+        if result != catalog.sorted { catalog.sorted = result }
+        // Also when nothing is new, to write down that it's done.
+        await publish()
         // While many photos come in, it leaves the processor to them.
         let took = began.duration(to: .now)
         if took > .seconds(1) { try? await Task.sleep(for: took * 5) }
@@ -179,19 +176,14 @@ extension SyncedLibrary {
 
     private func facesToSort() -> [FaceSorter.Input] {
         guard let round = faceRound else { return [] }
-        var prints: [String: [String: [Float]]] = [:]
-        // Every device goes by the same one of two documents about a photo.
-        for (_, entry) in catalog.prints.sorted(by: { $0.key > $1.key }) where entry.round == round {
-            prints[entry.photo, default: [:]].merge(entry.prints) { _, new in new }
-        }
         var result: [FaceSorter.Input] = []
-        for (id, prints) in prints {
-            guard let entry = catalog.photos[id], entry.photo.trashed == nil else { continue }
-            let people = entry.people, first = result.count
+        for (id, people, prints) in catalog.index.faces(in: round) {
+            guard catalog.isLiving(id), let date = catalog.notes[id]?.date else { continue }
+            let first = result.count
             for marks in people.faces where marks.by != Mark.no {
                 guard let print = marks.ids.lazy.compactMap({ prints[$0] }).first else { continue }
                 let name = marks.names.first { $0.by == Mark.me && catalog.people[$0.person] != nil }.map { catalog.root($0.person) }
-                result.append(FaceSorter.Input(ref: FaceRef(photo: id, face: marks.ids[0]), print: print, date: entry.photo.sortDate, name: name,
+                result.append(FaceSorter.Input(ref: FaceRef(photo: id, face: marks.ids[0]), print: print, date: date, name: name,
                                                refused: Set(marks.refused.map(catalog.root))))
             }
             // One face and one name without a face: that's them.

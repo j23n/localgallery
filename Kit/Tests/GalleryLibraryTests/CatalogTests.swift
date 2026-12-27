@@ -17,7 +17,7 @@ private struct NumberTagger: PhotoTagger {
     func tags(for clues: Clues) async throws -> [String] { ["Objects/Dog"] }
 }
 
-@Suite struct KeptCatalogTests {
+@Suite struct CatalogTests {
     private let world: World
     init() throws { world = try World() }
 
@@ -29,7 +29,7 @@ private struct NumberTagger: PhotoTagger {
         return configuration
     }
 
-    private func file(of library: SyncedLibrary) async -> URL { KeptCatalog.file(of: await library.configuration.folder) }
+    private func file(of library: SyncedLibrary) async -> URL { CatalogIndex.folder(of: await library.configuration.folder).appendingPathComponent("catalog") }
 
     private func rest(_ library: SyncedLibrary) async {
         await library.looking.finish()
@@ -37,22 +37,49 @@ private struct NumberTagger: PhotoTagger {
         await library.grouping.finish()
     }
 
-    /// Opens it once more, and compares what it starts with with what the
-    /// documents say.
-    private func reopen(_ library: SyncedLibrary, _ comment: Comment? = nil) async throws -> SyncedLibrary {
-        let configuration = await library.configuration
-        await library.close()
+    /// Everything that the catalog holds or can read.
+    private struct Everything: Equatable, Sendable {
+        var state: LibraryState
+        var notes: [String: PhotoNote], entries: [String: PhotoEntry], albums: [String: AlbumEntry], people: [String: PersonEntry]
+        var prints: Set<CatalogIndex.PrintsNote>, sources: [String: String]
+    }
+
+    private func everything(in library: SyncedLibrary) async -> Everything {
+        let state = await library.state()
+        return await library.look { catalog in
+            let entries = Dictionary(uniqueKeysWithValues: catalog.index.entries(catalog.notes.keys).map { ($0.photo.id, $0) })
+            #expect(!catalog.index.hasFailed && entries.count == catalog.notes.count && catalog.photos == state.photos)
+            #expect(state.photos == state.photos.sorted(by: Catalog.isInOrder) && Set(state.photos.map(\.id)) == Set(catalog.notes.keys))
+            return Everything(state: state, notes: catalog.notes, entries: entries, albums: catalog.albums, people: catalog.people,
+                              prints: Set(catalog.index.allPrints()), sources: catalog.index.sources())
+        }
+    }
+
+    private func open(_ configuration: LibraryConfiguration) async throws -> SyncedLibrary {
         let engine = try SyncEngine(app: Layout.app, folder: configuration.folder, store: configuration.store, secrets: configuration.secrets,
                                     deviceName: configuration.deviceName, deviceKind: SyncedLibrary.text(configuration.deviceKind), usesEnclave: false,
                                     clock: configuration.now)
-        let again = try await SyncedLibrary(engine: engine, configuration: configuration)
-        #expect(await again.keptAt != nil, comment)
-        await rest(again)
-        let kept = await again.catalog, state = await again.state()
+        let library = try await SyncedLibrary(engine: engine, configuration: configuration)
+        await rest(library)
+        return library
+    }
+
+    /// Opens it once more, and compares what it had and what it starts with
+    /// with what the documents say.
+    private func reopen(_ library: SyncedLibrary, _ comment: Comment? = nil) async throws -> SyncedLibrary {
+        let configuration = await library.configuration, before = await everything(in: library)
+        await library.close()
+        var again = try await open(configuration)
+        let kept = await everything(in: again)
+        #expect(kept.state.photos == before.state.photos && kept.state.reviews == before.state.reviews && kept.state.faceGroups == before.state.faceGroups, comment)
         try await again.load()
         await rest(again)
-        #expect(await again.catalog == kept, comment)
-        #expect(await again.state() == state, comment)
+        #expect(await everything(in: again) == kept, comment)
+        await again.close()
+        // Nothing but the documents.
+        try FileManager.default.removeItem(at: CatalogIndex.folder(of: configuration.folder))
+        again = try await open(configuration)
+        #expect(await everything(in: again) == kept, comment)
         return again
     }
 
@@ -90,7 +117,7 @@ private struct NumberTagger: PhotoTagger {
         #expect(state.photos.count == 5 && state.photos == state.photos.filter { !$0.tags.isEmpty } && !state.similar.isEmpty)
     }
 
-    /// Two devices changed the same at once, which is what the file holds the
+    /// Two devices changed the same at once, which is what the index holds the
     /// most about.
     @Test func keepsQuestions() async throws {
         let mac = try await world.start(configuration("Mac")), phone = try await world.join(configuration("Phone", .phone), to: mac)
@@ -121,7 +148,7 @@ private struct NumberTagger: PhotoTagger {
         let mac = try await world.start(configuration("Mac")), id = try #require(try await mac.add(world.file("a.jpg", "photo 1")).added.first)
         try await mac.sync()
         await mac.keep()
-        let original = try #require(await mac.catalog.photos[id]?.blobs["original"])
+        let original = try #require(await mac.entryIfThere(id)?.blobs["original"])
         let configuration = await mac.configuration, blobs = configuration.folder.appendingPathComponent("blobs"), folder = try FileManager.default.contentsOfDirectory(atPath: blobs.path)
         await mac.close()
         for name in folder { try FileManager.default.removeItem(at: blobs.appendingPathComponent(name)) }
@@ -136,16 +163,18 @@ private struct NumberTagger: PhotoTagger {
     /// meanwhile.
     @Test func readsEverythingAfterAnUpdate() async throws {
         let mac = try await world.start(configuration("Mac")), id = try #require(try await mac.add(world.file("a.jpg", "photo 1")).added.first)
-        // As if the version before had taken the name for something else.
-        var entry = try #require(await mac.catalog.photos[id])
-        entry.photo.name = "old.jpg"
-        await mac.keep()
         var configuration = await mac.configuration
-        let file = await file(of: mac), key = try SealedShelf(of: configuration.folder, secrets: configuration.secrets).key
-        var kept = try #require(await KeptCatalog.read(from: file, key: key))
+        await mac.keep()
+        // As if the version before had taken the name for something else.
+        try await mac.look { catalog in
+            Result {
+                var entry = try #require(catalog.entry(id))
+                entry.photo.name = "old.jpg"
+                try catalog.note(entry, of: id)
+            }
+        }.get()
+        await mac.publish()
         await mac.close()
-        kept.catalog.photos[id] = entry
-        try await kept.write(to: file, key: key)
         let same = try await SyncedLibraryOpener(configuration).open()
         #expect(await same.state().photos.map(\.name) == ["old.jpg"])
         await same.close()
@@ -154,27 +183,45 @@ private struct NumberTagger: PhotoTagger {
         for _ in 0..<500 where await new.state().photos.first?.name != "a.jpg" { try await Task.sleep(for: .milliseconds(10)) }
         #expect(await new.state().photos.map(\.name) == ["a.jpg"])
         // It's written down at once, so that the next start doesn't do it again.
-        for _ in 0..<500 where await KeptCatalog.read(from: file, key: key)?.version != "2" { try await Task.sleep(for: .milliseconds(10)) }
-        #expect(await KeptCatalog.read(from: file, key: key)?.version == "2")
+        func version() async -> String? { await new.look { $0.index.part(.progress, as: CatalogIndex.Progress.self)?.version } }
+        for _ in 0..<500 where await version() != "2" { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(await version() == "2")
     }
 
-    /// The file is from when the library was still empty.
-    @Test func doesntWaitWhenMostIsNew() async throws {
-        let mac = try await world.start(world.configuration("Mac")), file = await file(of: mac), key = try #require(await mac.catalogKey)
+    /// The next start only reads what changed since the last time.
+    @Test func seldomNotesHowFarItIs() async throws {
+        let mac = try await world.start(world.configuration("Mac"))
         await mac.keep()
-        func kept(after count: Int) async throws -> Int? {
-            let from = await mac.catalog.photos.count
+        func toRead(after count: Int) async throws -> Int? {
+            let from = await mac.look(\.notes.count)
             for number in from..<(from + count) { _ = try await mac.add(world.file("\(number).jpg", "photo \(number)")) }
             await mac.keepSometimes()
             await mac.keeping.finish()
-            return await KeptCatalog.read(from: file, key: key)?.catalog.photos.count
+            let bookmark = try #require(await mac.look { $0.index.part(.progress, as: CatalogIndex.Progress.self)?.bookmark })
+            return try await mac.engine.touched(since: bookmark)?.count
         }
-        #expect(try await kept(after: 5) == 0)
-        let first = try #require(try await kept(after: 115))
-        #expect(first >= 50)
-        // Now a few are few again, until the person leaves.
-        await mac.keep()
-        #expect(try await kept(after: 5) == 120)
+        #expect(try await toRead(after: 5) == 5)
+        await mac.leave()
+        #expect(try await toRead(after: 0) == 0)
+    }
+
+    /// What isn't written down yet when the app crashes is read again.
+    @Test func losesNothingWithoutTheLastChanges() async throws {
+        let mac = try await world.start(configuration("Mac")), id = try #require(try await mac.add(world.file("a.jpg", "photo 1")).added.first)
+        await mac.leave()
+        let folder = CatalogIndex.folder(of: await mac.configuration.folder), copy = folder.appendingPathExtension("copy")
+        try FileManager.default.copyItem(at: folder, to: copy)
+        try await mac.perform(.setCaption(id, "Rome"))
+        try await mac.perform(.setHidden([id], true))
+        #expect(try await mac.add(world.file("b.jpg", "photo 2")).added.count == 1)
+        let configuration = await mac.configuration, all = await everything(in: mac)
+        await mac.close()
+        try FileManager.default.removeItem(at: folder)
+        try FileManager.default.moveItem(at: copy, to: folder)
+        var again = await everything(in: try open(configuration))
+        // The first one hadn't synced since its vault was made.
+        again.state.sync = all.state.sync
+        #expect(again == all)
     }
 
     /// The limit is only there to end two reads that go on without end. The test
@@ -193,15 +240,14 @@ private struct NumberTagger: PhotoTagger {
         #expect(try await reopen(mac).state().photos.allSatisfy { $0.caption == "of " + $0.id })
     }
 
-    @Test func opensWithoutAFileOrWithADamagedOne() async throws {
+    @Test func opensWithoutAnIndexOrWithADamagedOne() async throws {
         let mac = try await world.start(configuration("Mac"))
         #expect(try await mac.add(world.file("a.jpg", "photo 1")).added.count == 1)
-        await mac.keep()
-        let state = await mac.state(), configuration = await mac.configuration, file = await file(of: mac), whole = try Data(contentsOf: file)
+        let state = await mac.state(), configuration = await mac.configuration, file = await file(of: mac)
         await mac.close()
-        var changed = whole
-        changed[changed.count - 5] ^= 1
-        for content in [nil, Data(), Data([1]), whole.prefix(whole.count / 2), whole + [0], changed, Data(repeating: 0xFF, count: 5000)] {
+        let whole = try Data(contentsOf: file)
+        #expect(whole.count > 10_000)
+        for content in [nil, Data(), Data([1]), whole.prefix(whole.count / 2), whole.prefix(5000), Data(repeating: 0xFF, count: 5000)] {
             try? FileManager.default.removeItem(at: file)
             try content?.write(to: file)
             let library = try await SyncedLibraryOpener(configuration).open()
@@ -209,14 +255,41 @@ private struct NumberTagger: PhotoTagger {
             await library.close()
         }
         // Nothing in it can be read.
-        #expect(!String(decoding: whole, as: UTF8.self).contains("a.jpg") && whole.range(of: Data("photo".utf8)) == nil)
-        // Another library's file is of no use here.
-        let other = try await world.first("Other")
-        await other.keep()
-        #expect(try Data(contentsOf: await self.file(of: other)).isEmpty == false)
+        #expect(!String(decoding: whole, as: UTF8.self).contains("a.jpg") && whole.range(of: Data("photo".utf8)) == nil && whole.range(of: Data("SQLite".utf8)) == nil)
+        // Another library's index is of no use here.
+        let other = try await world.first("Other"), others = await self.file(of: other)
+        await other.close()
         try FileManager.default.removeItem(at: file)
-        try FileManager.default.copyItem(at: await self.file(of: other), to: file)
+        try FileManager.default.copyItem(at: others, to: file)
         #expect(try await SyncedLibraryOpener(configuration).open().state().photos == state.photos)
+    }
+
+    /// Damage shows only when that part is read. Then the app makes a new index
+    /// while it runs.
+    @Test func goesOnAfterDamageInAnyPart() async throws {
+        let mac = try await world.start(configuration("Mac"))
+        var photos: [String] = []
+        for number in 0..<30 { photos += try await mac.add(world.file("\(number).jpg", "photo \(number)")).added }
+        let configuration = await mac.configuration, file = await file(of: mac)
+        await rest(mac)
+        let state = await mac.state()
+        await mac.close()
+        let whole = try Data(contentsOf: file), page = 4096
+        for number in stride(from: 0, to: whole.count / page, by: 3) {
+            var damaged = whole
+            damaged[number * page + 100] ^= 1
+            try damaged.write(to: file)
+            let library = try await SyncedLibraryOpener(configuration).open()
+            for photo in photos { try? await library.perform(.setFavorite([photo], false)) }
+            // One that fails asks for the next.
+            for _ in 0..<500 where await library.state().photos.map(\.id) != state.photos.map(\.id) { try await Task.sleep(for: .milliseconds(10)) }
+            await rest(library)
+            #expect(await library.state().photos == state.photos, "page \(number)")
+            try await library.perform(.setCaption(photos[3], "page \(number)"))
+            #expect(await library.state().photos.first { $0.id == photos[3] }?.caption == "page \(number)")
+            try await library.perform(.setCaption(photos[3], ""))
+            await library.close()
+        }
     }
 
     private struct Sample: Codable, Equatable {

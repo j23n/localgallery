@@ -34,6 +34,8 @@ let package = Package(
         synckit,
         .package(url: "https://github.com/automerge/automerge-swift.git", exact: "0.7.2"),
         .package(url: "https://github.com/apple/swift-crypto.git", from: "5.4.0"),
+        // The same as SyncKit's.
+        .package(url: "https://github.com/sqlcipher/SQLCipher.swift.git", from: "4.22.0"),
     ],
     targets: [
         // What the screens and the library agree on: value types and two
@@ -55,9 +57,13 @@ let package = Package(
                 .product(name: "SyncKitUI", package: "synckit"),
                 .product(name: "Automerge", package: "automerge-swift"),
                 .product(name: "Crypto", package: "swift-crypto"),
+                .target(name: "CCipher", condition: .when(platforms: [.linux])),
+                .product(name: "SQLCipher", package: "SQLCipher.swift", condition: .when(platforms: [.iOS, .macOS])),
             ],
             swiftSettings: fast
         ),
+        // SQLCipher on Linux: Ubuntu's libsqlcipher-dev.
+        .systemLibrary(name: "CCipher", providers: [.apt(["libsqlcipher-dev"])]),
         .testTarget(name: "GalleryLibraryTests", dependencies: ["GalleryLibrary"]),
         // Finds faces, with two Core ML models that the README names.
         .target(name: "GalleryFaces", dependencies: ["GalleryModel", "GalleryLibrary"], exclude: ["README.md"], resources: [.copy("Models")], swiftSettings: fast),

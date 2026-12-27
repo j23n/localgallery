@@ -217,7 +217,7 @@ actor OutsideImport {
     }
 
     private func update(_ id: String, _ photo: OutsidePhoto, _ place: URL) async throws -> Outcome {
-        guard let entry = await library.catalog.photos[id], entry.photo.trashed == nil, let old = entry.sources[photo.id], let document = DocumentID(id) else { return .deleted }
+        guard let entry = await library.entryIfThere(id), entry.photo.trashed == nil, let old = entry.sources[photo.id], let document = DocumentID(id) else { return .deleted }
         var new = StoredSource(photo)
         new.albums = old.albums
         let hasSameEdit = photo.isEdited ? old.edit != nil && old.edited != nil && old.edited == new.edited : old.edit == nil

@@ -5,15 +5,15 @@ import GalleryModel
 import SyncKit
 import SyncKitUI
 
-/// The library on SyncKit. Its documents are the truth; the state for the
-/// screens is worked out from them and kept in memory.
+/// The library on SyncKit. Its documents are the truth. The state for the
+/// screens is worked out from them, with the help of the ``Catalog``.
 public actor SyncedLibrary: Library {
     public nonisolated let engine: SyncEngine
     let configuration: LibraryConfiguration
-    var catalog = Catalog()
+    let catalog: Catalog
     var status = SyncStatus()
     /// Names of the devices that made changes, by ID.
-    private var names: [String: (name: String, kind: Device.Kind)] = [:]
+    private var names: Catalog.Names = [:]
 
     nonisolated let broadcast = Broadcast()
     /// Says that something changed here, so that it's time to sync.
@@ -21,8 +21,8 @@ public actor SyncedLibrary: Library {
     private nonisolated let edited: AsyncStream<Void>.Continuation
     private nonisolated let temporary: URL
     public nonisolated let shelf: (any PictureShelf)?
-    /// Seals the kept catalog. Nil when the keys can't be read, and then none
-    /// is kept.
+    /// For the index and the kept state. Nil when the keys can't be read, and
+    /// then neither is kept.
     let catalogKey: SymmetricKey?
 
     private var loop: Task<Void, Never>?
@@ -61,29 +61,35 @@ public actor SyncedLibrary: Library {
     private var changedMeanwhile: [UUID: Set<DocumentID>] = [:]
     /// The catalog has everything up to here.
     var upToDate: Bookmark?
-    /// How many documents were read since the catalog was written down, whether
-    /// it has groups since then that the file lacks, and when that was. Nil
-    /// while there's no file.
-    var unkept = 0, hasNewGroups = false, keptAt: ContinuousClock.Instant?, keptCount = 0
+    /// How many documents were read since ``upToDate``, and when that was. Nil
+    /// until everything was read once.
+    var unkept = 0, keptAt: ContinuousClock.Instant?
     /// Which of the states that the screens got was written down last, and when.
     /// Nil while there's no file.
     private var keptState = 0, stateKeptAt: ContinuousClock.Instant?
-    /// What the kept catalog, with which it opened, still needs.
+    /// What the index, with which it opened, still needs.
     private var check = Check.none
     private var checking: Task<Void, Never>?
     private enum Check {
         case none
         /// Files may have come or gone since.
         case files
-        /// An older version of the app wrote it.
+        /// Another version of the app wrote it.
         case everything
     }
+    /// When the index failed last.
+    private var failedAt: ContinuousClock.Instant?
+    /// Reads everything into a new index.
+    private var replacing: Task<Void, Never>?
+    /// Whether the new index still lacks documents. Until it has them, the
+    /// screens keep what they show.
+    private var isIncomplete = false
     /// How many syncs have ended, whether they worked or not.
     private var syncs = 0
     /// What there was to upload when the upload began.
     var uploadTotal: Int64 = 0
     /// Files that haven't all gone up. Nil until the first look.
-    var waiting: Set<BlobReference>?
+    var waiting: Set<UInt64>?
     /// When a file was last read, so that nothing deletes it meanwhile.
     var readAt: [BlobReference: Date] = [:]
     /// How many pictures are here while others are missing. Nil when there's
@@ -101,12 +107,15 @@ public actor SyncedLibrary: Library {
         let shelf = try? SealedShelf(of: configuration.folder, secrets: configuration.secrets)
         self.shelf = shelf
         catalogKey = shelf?.key
+        catalog = try Catalog(CatalogIndex.open(for: configuration.folder, key: shelf?.key))
+        // From versions that kept everything in one file.
+        try? FileManager.default.removeItem(at: configuration.folder.deletingLastPathComponent().appendingPathComponent(configuration.folder.lastPathComponent + ".catalog"))
         (edits, edited) = AsyncStream.makeStream(bufferingPolicy: .bufferingNewest(1))
         temporary = FileManager.default.temporaryDirectory.appendingPathComponent("LocalGallery-" + UUID().uuidString)
         status.lastSync = await engine.lastSynced
         status.phase = await engine.phase == .off ? .off : .idle
         stateKeptAt = FileManager.default.fileExists(atPath: KeptState.file(of: configuration.folder).path) ? .now : nil
-        if try await !openKept() { try await load() }
+        if try await !openIndex() { try await load() }
     }
 
     // MARK: The first launch
@@ -114,7 +123,7 @@ public actor SyncedLibrary: Library {
     /// Whether the first launch comes first: there's nothing here, and the
     /// person hasn't begun.
     public func isNew() async -> Bool {
-        let isEmpty = catalog.photos.isEmpty && catalog.albums.isEmpty && catalog.people.isEmpty
+        let isEmpty = catalog.count == 0
         return await engine.phase == .off && isEmpty && notes.hasBegun != true
     }
 
@@ -128,20 +137,18 @@ public actor SyncedLibrary: Library {
 
     public nonisolated func updates() -> AsyncStream<LibraryState> { broadcast.stream() }
 
-    /// Starts from the catalog as it was written down, with what changed since.
+    /// Starts from the index, with what changed since.
     /// - Returns: false when that can't be. Then every document is read.
-    private func openKept() async throws -> Bool {
-        guard let key = catalogKey, let kept = await KeptCatalog.read(from: KeptCatalog.file(of: configuration.folder), key: key),
-              let changed = try await engine.touched(since: kept.bookmark) else { return false }
-        catalog = kept.catalog
-        upToDate = kept.bookmark
-        (keptAt, keptCount) = (.now, catalog.count)
+    private func openIndex() async throws -> Bool {
+        guard let progress = catalog.index.part(.progress, as: CatalogIndex.Progress.self), let bookmark = progress.bookmark,
+              let changed = try await engine.touched(since: bookmark) else { return false }
+        (upToDate, keptAt) = (bookmark, .now)
         // Another version may also sort in another way.
-        let isCurrent = kept.version == configuration.version
-        (isUnsorted, isUngrouped, hasAllClues) = (!kept.isSorted || !isCurrent, !kept.isGrouped || !isCurrent, kept.isGrouped)
+        let isCurrent = progress.version == configuration.version
+        (isUnsorted, isUngrouped, hasAllClues) = (!progress.isSorted || !isCurrent, !progress.isGrouped || !isCurrent, progress.isGrouped)
         check = isCurrent ? .files : .everything
         if !isUngrouped {
-            let shots = catalog.photos.values.compactMap(SimilarFinder.Shot.init), groups = catalog.similar
+            let shots = shots(), groups = catalog.similar
             Task { [similar] in await similar.remember(shots, groups) }
         }
         let report = try await engine.unhandledChanges()
@@ -154,13 +161,18 @@ public actor SyncedLibrary: Library {
     /// Reads every document. What other devices changed before is in there, and
     /// what isn't here anymore goes.
     func load() async throws {
+        let index = catalog.index
         let bookmark = try await engine.bookmark(), report = try await engine.unhandledChanges()
         // In the order of the database, which has to decrypt much more otherwise.
         let here = try await engine.entities(), kept = Set(here)
-        let gone = (Array(catalog.photos.keys) + catalog.albums.keys + catalog.people.keys + catalog.prints.keys).compactMap { DocumentID($0) }.filter { !kept.contains($0) }
+        let known = Array(catalog.notes.keys) + catalog.albums.keys + catalog.people.keys + catalog.index.allPrints().map(\.id)
+        let gone = known.compactMap { DocumentID($0) }.filter { !kept.contains($0) }
         try await readAll(here + gone + [Layout.main].compactMap(\.self))
+        // It failed meanwhile, and the new one is read into apart from this.
+        guard index === catalog.index else { return }
         // An earlier one is as good, and nothing since then was forgotten.
-        upToDate = upToDate ?? bookmark
+        (upToDate, keptAt) = (upToDate ?? bookmark, keptAt ?? .now)
+        isIncomplete = false
         try await handled(report)
         await publish()
     }
@@ -176,12 +188,13 @@ public actor SyncedLibrary: Library {
         let readings = try await engine.readAll(read) { [engine] id, document in
             var reading = Reading(id, document)
             reading.lookForFiles(engine)
+            reading.code()
             return reading
         }
         for (id, reading) in zip(read, readings) {
             var reading = reading ?? Reading(id, nil)
             try await reading.lookForDeletion(of: id, engine)
-            note(reading, of: id)
+            try note(reading, of: id)
         }
         // Each load has a set of its own, so none waits for what another one reads.
         while let id = changedMeanwhile[load]?.popFirst() { try await readOnce(id) }
@@ -189,7 +202,7 @@ public actor SyncedLibrary: Library {
 
     // MARK: Writing it down
 
-    /// Looks beside everything else at what the kept catalog can't know.
+    /// Looks beside everything else at what the index can't know.
     private func checkKept() {
         guard check != .none else { return }
         // Slowly, because the person has just opened the app.
@@ -202,9 +215,12 @@ public actor SyncedLibrary: Library {
         // After an update of the app, this may show something new.
         case .everything: do { try await load() } catch { return }
         case .files:
-            let changed = await Self.withOtherFiles(Array(catalog.photos.values), engine)
-            guard !changed.isEmpty, !Task.isCancelled else { break }
-            changed.forEach(lookForFiles)
+            let photos = catalog.photos.map(\.id), size = 500
+            for start in stride(from: 0, to: photos.count, by: size) {
+                let entries = catalog.index.entries(photos[start..<min(start + size, photos.count)])
+                await Self.withOtherFiles(entries, engine).forEach(lookForFiles)
+                guard !Task.isCancelled else { return }
+            }
             await publish()
         }
         let isNewVersion = check == .everything
@@ -214,31 +230,21 @@ public actor SyncedLibrary: Library {
     }
 
     /// The photos with other files on this device than their entries say.
+    @concurrent
     private static func withOtherFiles(_ entries: [PhotoEntry], _ engine: SyncEngine) async -> [String] {
-        let size = 1000
-        return await withTaskGroup(of: [String].self) { group in
-            for start in stride(from: 0, to: entries.count, by: size) {
-                group.addTask {
-                    entries[start..<min(start + size, entries.count)].filter { entry in
-                        var now = entry
-                        now.lookForFiles(engine)
-                        return now.here != entry.here
-                    }.map(\.photo.id)
-                }
-            }
-            return await group.reduce(into: []) { $0 += $1 }
-        }
+        entries.filter { entry in
+            var now = entry
+            now.lookForFiles(engine)
+            return now.here != entry.here
+        }.map(\.photo.id)
     }
 
-    /// Writes the catalog down when the next start would have much to do
-    /// without it. In a large library it's many megabytes, so it does that
-    /// seldom. But it doesn't wait when most of the library is new since, as in
-    /// a first import.
+    /// Notes how far the index is, when the next start would have much to read
+    /// again without that. The index itself is always written along.
     /// - Parameter isLeaving: whether the app may stop soon.
     func keepSometimes(isLeaving: Bool = false) {
-        guard keptAt == nil || unkept >= 100 || hasNewGroups else { return }
-        let isMostlyNew = unkept >= max(100, keptCount)
-        if let keptAt, !isLeaving, !isMostlyNew, keptAt.duration(to: .now) < .seconds(300) { return }
+        guard unkept >= 100 || isLeaving && unkept > 0 else { return }
+        if let keptAt, !isLeaving, unkept < 5000, keptAt.duration(to: .now) < .seconds(300) { return }
         startKeeping()
     }
 
@@ -271,11 +277,10 @@ public actor SyncedLibrary: Library {
         await keeping.finish()
     }
 
-    /// One at a time, or an older file could come after a newer one.
     private func startKeeping() { keeping.start { [weak self] _ in await self?.write() } }
 
     private func write() async {
-        guard let key = catalogKey, let upToDate else { return }
+        guard let upToDate else { return }
         do {
             // A change may be in the documents and not in the catalog yet. So
             // what changed before the bookmark is read once more.
@@ -283,15 +288,50 @@ public actor SyncedLibrary: Library {
             guard let changed = try await engine.touched(since: upToDate) else { return }
             try await readAll(Array(changed))
             self.upToDate = bookmark
-            let kept = KeptCatalog(
-                catalog: catalog, bookmark: bookmark, version: check == .everything ? "" : configuration.version, isSorted: !isUnsorted && !isSortingFaces,
-                isGrouped: !isUngrouped && !isGrouping && hasAllClues)
-            (unkept, hasNewGroups, keptAt, keptCount) = (0, false, .now, catalog.count)
-            try await kept.write(to: KeptCatalog.file(of: configuration.folder), key: key)
+            (unkept, keptAt) = (0, .now)
+            await publish()
+            guard !catalog.index.hasFailed else { return }
             try await engine.forgetTouched(before: bookmark)
         } catch {
             // The next start takes longer, and that's all.
         }
+    }
+
+    /// How far the index is, for the next start.
+    private var progress: CatalogIndex.Progress {
+        CatalogIndex.Progress(bookmark: upToDate, version: check == .everything ? "" : configuration.version, isSorted: !isUnsorted && !isSortingFaces,
+                              isGrouped: !isUngrouped && !isGrouping && hasAllClues)
+    }
+
+    /// Reads everything into a new index, after the last one failed.
+    private func replaceIndex() {
+        guard replacing == nil else { return }
+        // When it fails right away again, there may be no room for one.
+        let isAgain = failedAt.map { $0.duration(to: .now) < .seconds(600) } ?? false
+        failedAt = .now
+        catalog.index.close()
+        guard let index = try? CatalogIndex.replace(for: configuration.folder, key: isAgain ? nil : catalogKey) else { return }
+        catalog.startOver(index)
+        (upToDate, isUnsorted, isUngrouped, isIncomplete) = (nil, true, true, true)
+        readIntoIndex()
+    }
+
+    private func readIntoIndex() {
+        replacing = Task { [weak self] in
+            try? await self?.load()
+            await self?.hasReplacedIndex()
+        }
+    }
+
+    private func hasReplacedIndex() { replacing = nil }
+
+    /// Waits for a new index if the last one failed.
+    /// - Returns: whether it did.
+    func recoverIndex() async -> Bool {
+        if catalog.index.hasFailed { replaceIndex() } else if isIncomplete, replacing == nil { readIntoIndex() }
+        guard let replacing else { return false }
+        await replacing.value
+        return true
     }
 
     /// Everything but the new recovery code, which the person hears of first.
@@ -315,32 +355,26 @@ public actor SyncedLibrary: Library {
         try await reading.lookForDeletion(of: id, engine)
         // Here, so that no file can come or go before it's noted.
         reading.lookForFiles(engine)
-        note(reading, of: id)
+        try note(reading, of: id)
     }
 
-    private func note(_ reading: Reading, of id: DocumentID) {
+    private func note(_ reading: Reading, of id: DocumentID) throws {
         let key = id.description
         unkept += 1
         switch reading {
-        case .photo(let entry):
-            let old = catalog.photos[key]
+        case .photo(let entry, let coded):
+            let (old, isNew) = try catalog.note(entry, of: key, coded: coded)
+            guard isNew else { return }
             if entry?.people != old?.people || (entry?.photo.trashed == nil) != (old?.photo.trashed == nil) { isUnsorted = true }
             if entry.flatMap(SimilarFinder.Shot.init) != old.flatMap(SimilarFinder.Shot.init) { isUngrouped = true }
-            catalog.photos[key] = entry
             // A file that is new and already here was made here, so it has to go up.
             guard waiting != nil, let entry else { return }
-            for name in entry.here { if let blob = entry.blobs[name], old?.blobs.values.contains(blob) != true { waiting?.insert(blob) } }
+            for name in entry.here { if let blob = entry.blobs[name], old?.blobs.values.contains(blob) != true { waiting?.insert(blob.key) } }
         case .clues: isUngrouped = true
-        case .album(let entry): catalog.albums[key] = entry
-        case .prints(let prints):
-            if prints != catalog.prints[key] { isUnsorted = true }
-            catalog.prints[key] = prints
-        case .person(let entry):
-            if entry != catalog.people[key] { isUnsorted = true }
-            catalog.people[key] = entry
-        case .library(let entry):
-            if entry != catalog.library { isUnsorted = true }
-            catalog.library = entry
+        case .album(let entry): catalog.note(entry, of: key)
+        case .prints(let prints): if catalog.note(prints, of: key) { isUnsorted = true }
+        case .person(let entry): if catalog.note(entry, of: key) { isUnsorted = true }
+        case .library(let entry): if catalog.note(entry) { isUnsorted = true }
         case .other: break
         }
     }
@@ -348,7 +382,10 @@ public actor SyncedLibrary: Library {
     /// Notes which files of a photo are on this device. To ask the disk about
     /// every photo after every change would take seconds in a large library.
     func lookForFiles(of photo: String) {
-        catalog.photos[photo]?.lookForFiles(engine)
+        if var entry = catalog.entry(photo) {
+            entry.lookForFiles(engine)
+            _ = try? catalog.note(entry, of: photo)
+        }
         if let id = DocumentID(photo) { noteChange(of: id) }
     }
 
@@ -361,15 +398,17 @@ public actor SyncedLibrary: Library {
     }
 
     func publish() async {
-        await learnNames()
-        var state = catalog.state(author: author)
-        status.libraryBytes = catalog.photos.values.reduce(0) { $0 + $1.photo.originalBytes }
+        guard !isIncomplete else { return }
+        for device in catalog.devicesToName() { _ = await name(of: device) }
+        catalog.index.write(.progress, progress)
+        var (state, hasNewPhotos) = catalog.state(names: names)
+        if catalog.index.hasFailed { return replaceIndex() }
         measure()
         state.sync = status
         let looks = looks()
         state.tagging = Tagging(isOn: catalog.library.findsTags, look: looks.tags)
         state.faceFinding = FaceFinding(isOn: catalog.library.faceRound.map { !$0.isEmpty }, isPossible: configuration.faceFinder != nil, look: looks.faces)
-        broadcast.send(state)
+        broadcast.send(state, isNew: hasNewPhotos)
         startSorting()
         startGrouping()
     }
@@ -388,39 +427,24 @@ public actor SyncedLibrary: Library {
         return true
     }
 
-    private func learnNames() async {
-        var unknown: Set<String> = []
-        func note(_ writer: Writer?) { if let id = writer?.device, names[id] == nil { unknown.insert(id) } }
-        for entry in catalog.photos.values {
-            entry.editors.values.forEach(note)
-            entry.contests.values.forEach { $0.writers.values.forEach(note) }
-            note(entry.comeback?.by)
-            note(entry.comeback?.change)
-        }
-        for entry in catalog.albums.values {
-            note(entry.comeback?.by)
-            note(entry.comeback?.change)
-        }
-        for entry in catalog.people.values { entry.contest?.writers.values.forEach(note) }
-        for id in unknown { _ = await name(of: id) }
-    }
-
     /// The name of a device that is or was in the library.
     func name(of device: String) async -> String? {
         if names[device] == nil, let writer = await engine.writer(device) { names[device] = (writer.name, Self.kind(writer.kind)) }
         return names[device]?.name
     }
 
-    private func author(_ writer: Writer) -> Author {
-        let known = writer.device.flatMap { names[$0] }
-        return Author(device: known?.name ?? "Another device", deviceKind: known?.kind ?? .mac, date: writer.date)
-    }
-
     static func kind(_ text: String) -> Device.Kind { text == "iphone" ? .phone : text == "ipad" ? .pad : .mac }
     static func text(_ kind: Device.Kind) -> String { kind == .phone ? "iphone" : kind == .pad ? "ipad" : "mac" }
 
+    /// An entry for the screens, which may ask while the index is replaced.
+    private func find(_ photo: String) async throws -> PhotoEntry {
+        if let entry = catalog.entry(photo) { return entry }
+        guard await recoverIndex() else { throw LibraryError.notFound }
+        return try entry(photo)
+    }
+
     func entry(_ id: String) throws -> PhotoEntry {
-        guard let entry = catalog.photos[id] else { throw LibraryError.notFound }
+        guard let entry = catalog.entry(id) else { throw LibraryError.notFound }
         return entry
     }
 
@@ -432,7 +456,7 @@ public actor SyncedLibrary: Library {
     // MARK: Pictures
 
     public func picture(of photo: String, edit: EditID?, size: PictureSize) async throws -> Data {
-        let entry = try entry(photo)
+        let entry = try await find(photo)
         if let reference = entry.reference(size, edit) {
             try await fetchPicture(reference, of: photo)
             return try await engine.read(reference)
@@ -502,7 +526,7 @@ public actor SyncedLibrary: Library {
     }
 
     public func original(of photo: String) async throws -> URL {
-        let entry = try entry(photo)
+        let entry = try await find(photo)
         let render = entry.photo.shown.flatMap { $0.steps == nil ? entry.blobs["render." + $0.id] : nil }
         guard let reference = render ?? entry.blobs["original"] else { throw LibraryError.notFound }
         let type = render == nil ? nil : entry.photo.shownEdit.flatMap { entry.finished[$0] }
@@ -510,7 +534,7 @@ public actor SyncedLibrary: Library {
     }
 
     public func liveVideo(of photo: String) async throws -> URL {
-        let entry = try entry(photo)
+        let entry = try await find(photo)
         guard entry.photo.playsLive, let reference = entry.blobs["live" + (entry.photo.shownEdit.map { "." + $0 } ?? "")]
         else { throw LibraryError.notFound }
         return try await copy(reference, of: entry.photo, type: "mov")
@@ -554,6 +578,7 @@ public actor SyncedLibrary: Library {
 
     private func lookAfter() async {
         isAwake = false
+        _ = await recoverIndex()
         // It can't change anything until it has read the library it joined.
         guard await engine.phase != .catchingUp else { return }
         try? await tidy()
@@ -590,14 +615,17 @@ public actor SyncedLibrary: Library {
     public func close() async {
         await stop()
         await engine.close()
+        catalog.index.close()
     }
 
     private func stop() async {
         loop?.cancel()
         checking?.cancel()
+        replacing?.cancel()
         sleeper?.cancel()
         await loop?.value
         await checking?.value
+        await replacing?.value
         loop = nil
         await uploads.stop()
         await downloads.stop()
@@ -691,7 +719,7 @@ public actor SyncedLibrary: Library {
     /// Erases photos that were in Recently Deleted for 30 days.
     private func eraseOld() async throws {
         let limit = configuration.now().addingTimeInterval(-30 * 86400)
-        let old = catalog.photos.values.filter { $0.photo.trashed.map { $0 < limit } ?? false }.compactMap { DocumentID($0.photo.id) }
+        let old = catalog.photos.filter { $0.trashed.map { $0 < limit } ?? false }.compactMap { DocumentID($0.id) }
         guard !old.isEmpty else { return }
         try await erase(old)
     }
@@ -712,9 +740,11 @@ final class Broadcast: @unchecked Sendable {
     private var sent = 0
     private var listeners: [UUID: AsyncStream<LibraryState>.Continuation] = [:]
 
-    func send(_ state: LibraryState) {
+    /// - Parameter isNew: whether it's surely another than the last one. To
+    ///   compare all photos takes a while.
+    func send(_ state: LibraryState, isNew: Bool) {
         lock.withLock {
-            guard state != last else { return }
+            guard isNew || state != last else { return }
             last = state
             sent += 1
             for listener in listeners.values { listener.yield(state) }

@@ -8,8 +8,21 @@ extension SyncedLibrary {
     /// A file in the library, and a photo that has it.
     struct StoredFile: Sendable {
         var photo: String
-        var blob: BlobReference
-        var isThumb = false
+        var file: PhotoNote.File
+    }
+
+    /// The references of files by their keys, a few photos at a time.
+    func references(to files: [StoredFile]) async -> [UInt64: BlobReference] {
+        let photos = Array(Set(files.map(\.photo))), wanted = Set(files.map(\.file.key)), size = 1000
+        var result: [UInt64: BlobReference] = [:]
+        for start in stride(from: 0, to: photos.count, by: size) {
+            for entry in catalog.index.entries(photos[start..<min(start + size, photos.count)]) {
+                for blob in entry.blobs.values where wanted.contains(blob.key) { result[blob.key] = blob }
+            }
+            // The screens may be waiting for something.
+            await Task.yield()
+        }
+        return result
     }
 
     var keepsOriginals: Bool { notes.keepsOriginals ?? configuration.keepsOriginals }
@@ -27,21 +40,17 @@ extension SyncedLibrary {
         // Nothing may go while no store has it.
         let waiting = status.phase == .off || !configuration.confirmsUploads ? nil : waiting
         var here: Int64 = 0, free: Int64 = 0
-        for entry in catalog.photos.values {
-            for name in entry.here {
-                guard let blob = entry.blobs[name] else { continue }
-                here += Int64(blob.size)
-                if let waiting, Self.isOriginal(name), waiting.isEmpty || !waiting.contains(blob) { free += Int64(blob.size) }
+        for note in catalog.notes.values {
+            for file in note.files where file.isHere {
+                here += file.size
+                if let waiting, file.kind == .original, waiting.isEmpty || !waiting.contains(file.key) { free += file.size }
             }
         }
+        status.libraryBytes = catalog.photos.reduce(0) { $0 + $1.originalBytes }
         status.localBytes = here
         status.storage.keepsOriginals = keepsOriginals
         status.storage.freeable = free
     }
-
-    /// Whether it's one of the large files: the original, what belongs to it,
-    /// or a finished picture.
-    static func isOriginal(_ name: String) -> Bool { !name.hasPrefix("thumb") && !name.hasPrefix("preview") }
 
     // MARK: Fetching
 
@@ -53,11 +62,11 @@ extension SyncedLibrary {
         // delete previews to make room and then fetch them again.
         var room = free - configuration.reserve - (keepsOriginals ? 0 : 2 * margin)
         let end = files.firstIndex { file in
-            room -= Int64(file.blob.size)
-            return room < 0 && !file.isThumb
+            room -= file.file.size
+            return room < 0 && file.file.kind != .thumb
         }
         guard let end else { return files }
-        if keepsOriginals { status.storage.missing = files[end...].reduce(0) { $0 + Int64($1.blob.size) } }
+        if keepsOriginals { status.storage.missing = files[end...].reduce(0) { $0 + $1.file.size } }
         return Array(files[..<end])
     }
 
@@ -83,7 +92,7 @@ extension SyncedLibrary {
             letGo()
             result = .failure(error)
         }
-        for photo in catalog.photos.keys { lookForFiles(of: photo) }
+        for photo in Array(catalog.notes.keys) { lookForFiles(of: photo) }
         await publish()
         try result.get()
     }
@@ -97,26 +106,25 @@ extension SyncedLibrary {
     func makeRoom() async throws {
         guard !keepsOriginals, !holdsEverything, let free = configuration.freeSpace(configuration.folder), free < configuration.reserve else { return }
         let missing = configuration.reserve + margin - free
-        let freed = try await evict(deletable { Self.isOriginal($0) }, upTo: missing)
-        if freed < missing { _ = try await evict(deletable { $0.hasPrefix("preview") }, upTo: missing - freed) }
+        let freed = try await evict(deletable(.original), upTo: missing)
+        if freed < missing { _ = try await evict(deletable(.preview), upTo: missing - freed) }
     }
 
     public func freeUpSpace() async throws -> Int64 {
-        do { return try await evict(deletable { Self.isOriginal($0) }) } catch is CancellationError { throw CancellationError() } catch {
+        do { return try await evict(deletable(.original)) } catch is CancellationError { throw CancellationError() } catch {
             throw LibraryError.failed(Self.sentence(error))
         }
     }
 
     /// Files on this device that have gone up, those of the oldest photos first.
-    private func deletable(_ isWanted: (String) -> Bool) -> [StoredFile] {
+    private func deletable(_ kind: PhotoNote.File.Kind) -> [StoredFile] {
         let recently = configuration.now().addingTimeInterval(-60)
         readAt = readAt.filter { $0.value > recently }
         guard let waiting, status.phase != .off, !holdsEverything, configuration.confirmsUploads else { return [] }
-        var result: [StoredFile] = [], known: Set<BlobReference> = []
-        for entry in catalog.photos.values.sorted(by: { ($0.photo.sortDate, $0.photo.id) < ($1.photo.sortDate, $1.photo.id) }) {
-            for (name, blob) in entry.blobs.sorted(by: { $0.key < $1.key })
-                where entry.here.contains(name) && isWanted(name) && !waiting.contains(blob) && known.insert(blob).inserted {
-                result.append(StoredFile(photo: entry.photo.id, blob: blob))
+        var result: [StoredFile] = [], known: Set<UInt64> = []
+        for photo in catalog.photos.reversed() {
+            for file in catalog.notes[photo.id]?.files ?? [] where file.isHere && file.kind == kind && !waiting.contains(file.key) && known.insert(file.key).inserted {
+                result.append(StoredFile(photo: photo.id, file: file))
             }
         }
         return result
@@ -125,23 +133,23 @@ extension SyncedLibrary {
     /// Deletes files here until `limit` bytes are free, as far as SyncKit
     /// allows it: the store has to have all of a file. Returns the bytes.
     private func evict(_ files: [StoredFile], upTo limit: Int64 = .max) async throws -> Int64 {
-        var freed: Int64 = 0, gone: Set<BlobReference> = []
+        var freed: Int64 = 0, gone: Set<UInt64> = []
         var failure: (any Error)?
         for file in files where freed < limit && failure == nil {
             // Someone may have opened it meanwhile.
-            guard readAt[file.blob] == nil else { continue }
+            guard let blob = catalog.entry(file.photo)?.blobs.values.first(where: { $0.key == file.file.key }), readAt[blob] == nil else { continue }
             do {
                 try Task.checkCancellation()
-                guard try await engine.evict(file.blob) else { continue }
+                guard try await engine.evict(blob) else { continue }
             } catch {
                 failure = error
                 continue
             }
-            freed += Int64(file.blob.size)
-            gone.insert(file.blob)
+            freed += file.file.size
+            gone.insert(file.file.key)
         }
         if !gone.isEmpty {
-            for (id, entry) in catalog.photos where !gone.isDisjoint(with: entry.blobs.values) { lookForFiles(of: id) }
+            for (id, note) in catalog.notes where note.files.contains(where: { gone.contains($0.key) }) { lookForFiles(of: id) }
             await publish()
         }
         if let failure { throw failure }

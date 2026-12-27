@@ -42,8 +42,8 @@ extension SyncedLibrary {
 
     func noteUploads() async {
         let blobs = (try? await engine.blobsToUpload()) ?? [], left = blobs.reduce(Int64(0)) { $0 + Int64($1.size) }
-        let isNews = waiting != Set(blobs)
-        waiting = Set(blobs)
+        let keys = Set(blobs.map(\.key)), isNews = waiting != keys
+        waiting = keys
         uploadTotal = left == 0 ? 0 : max(uploadTotal, left)
         let upload = left == 0 ? nil : Transfer(done: uploadTotal - left, total: uploadTotal)
         guard isNews || upload != status.upload else { return }
@@ -58,11 +58,12 @@ extension SyncedLibrary {
     /// room on the device, so what doesn't fit is only fetched when it's opened.
     private func fetchPictures(until isAskedAgain: @escaping @Sendable () -> Bool) async throws {
         try await makeRoom()
-        let missing = fitting(missingPictures()), blobs = Set(missing.map(\.blob))
+        let missing = fitting(missingPictures()), blobs = Set(missing.map(\.file.key))
         noteDownloads(of: blobs)
         // Without sync, there's nowhere to fetch them from.
         guard !missing.isEmpty, await engine.phase == .on else { return }
-        let stored = try await engine.blobsInStore(missing.map(\.blob)), wanted = missing.filter { stored.contains($0.blob) }
+        let references = await references(to: missing), stored = try await engine.blobsInStore(missing.compactMap { references[$0.file.key] })
+        let wanted = missing.compactMap { file in references[file.file.key].flatMap { stored.contains($0) ? (photo: file.photo, blob: $0) : nil } }
         defer { noteDownloads(of: blobs) }
         try await withThrowingTaskGroup(of: String.self) { group in
             var next = wanted.makeIterator(), count = 0
@@ -94,30 +95,27 @@ extension SyncedLibrary {
     /// It also counts what hasn't gone up yet as missing, but not what doesn't
     /// fit on this device. A few are no news.
     /// - Parameter wanted: the missing files that belong on this device.
-    private func noteDownloads(of wanted: Set<BlobReference>) {
-        func progress(_ unit: String, _ isMeant: (String) -> Bool) -> SyncProgress? {
+    private func noteDownloads(of wanted: Set<UInt64>) {
+        func progress(_ unit: String, _ kind: PhotoNote.File.Kind) -> SyncProgress? {
             var done = 0, left = 0
-            for entry in catalog.photos.values {
-                let missing = entry.blobs.filter { isMeant($0.key) && !entry.here.contains($0.key) }
-                if missing.isEmpty { done += 1 } else if missing.values.contains(where: wanted.contains) { left += 1 }
+            for note in catalog.notes.values {
+                let missing = note.files.filter { $0.kind == kind && !$0.isHere }
+                if missing.isEmpty { done += 1 } else if missing.contains(where: { wanted.contains($0.key) }) { left += 1 }
             }
             return left >= 20 ? SyncProgress(done: done, total: done + left, unit: unit) : nil
         }
-        fetching = wanted.isEmpty ? nil : progress("thumbnails") { $0.hasPrefix("thumb") } ?? progress("previews") { $0.hasPrefix("preview") }
-            ?? progress("originals", Self.isOriginal)
+        fetching = wanted.isEmpty ? nil : progress("thumbnails", .thumb) ?? progress("previews", .preview) ?? progress("originals", .original)
     }
 
     private func missingPictures() -> [StoredFile] {
-        var result: [StoredFile] = [], known: Set<BlobReference> = []
-        let entries = catalog.photos.values.sorted { ($0.photo.sortDate, $0.photo.id) > ($1.photo.sortDate, $1.photo.id) }
-        func want(_ isWanted: (String) -> Bool) {
-            for entry in entries {
-                for (name, blob) in entry.blobs where isWanted(name) && !entry.here.contains(name) && known.insert(blob).inserted { result.append(StoredFile(photo: entry.photo.id, blob: blob, isThumb: name.hasPrefix("thumb"))) }
+        var result: [StoredFile] = [], known: Set<UInt64> = []
+        for kind in [PhotoNote.File.Kind.thumb, .preview] + (keepsOriginals ? [.original] : []) {
+            for photo in catalog.photos {
+                for file in catalog.notes[photo.id]?.files ?? [] where file.kind == kind && !file.isHere && known.insert(file.key).inserted {
+                    result.append(StoredFile(photo: photo.id, file: file))
+                }
             }
         }
-        want { $0 == "thumb" || $0.hasPrefix("thumb.") }
-        want { $0 == "preview" || $0.hasPrefix("preview.") }
-        if keepsOriginals { want { _ in true } }
         return result
     }
 }

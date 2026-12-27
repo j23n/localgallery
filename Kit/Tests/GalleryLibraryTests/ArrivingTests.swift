@@ -71,7 +71,7 @@ private final class SlowStore: ObjectStore, @unchecked Sendable {
 
         // The status goes on with what comes next, also while it isn't up yet.
         try await mac.sync()
-        let all = try world.objects(), new = await mac.catalog.photos.values.filter { !old.contains($0.photo.id) }
+        let all = try world.objects(), new = await mac.look { $0.index.entries($0.notes.keys) }.filter { !old.contains($0.photo.id) }
         func without(_ kind: String) -> Set<String> {
             let names = Set(new.compactMap { $0.blobs[kind] }.flatMap(\.objectNames))
             // In the store, the library's ID comes after the first part.

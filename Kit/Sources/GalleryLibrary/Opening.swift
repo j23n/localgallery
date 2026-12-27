@@ -136,6 +136,6 @@ public actor SyncedLibraryOpener {
         let aside = folder.deletingLastPathComponent().appendingPathComponent(name)
         try FileManager.default.moveItem(at: folder, to: aside)
         try? FileManager.default.moveItem(at: DeviceNotes.file(of: folder), to: DeviceNotes.file(of: aside))
-        for file in [KeptCatalog.file(of: folder), KeptState.file(of: folder)] { try? FileManager.default.removeItem(at: file) }
+        for file in [CatalogIndex.folder(of: folder), KeptState.file(of: folder)] { try? FileManager.default.removeItem(at: file) }
     }
 }

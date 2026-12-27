@@ -19,14 +19,14 @@ extension SyncedLibrary {
 
     /// Not on the actor, because it reads every file.
     private nonisolated func compare(_ contents: OutsideContents, report: @escaping @Sendable (OutsideCheck) -> Void) async throws {
-        let known = await sources(), entries = await catalog.photos
+        let known = await sources()
         var check = OutsideCheck(total: contents.photos.count)
         report(check)
         // Two photos there can be one here.
         var results: [String: Bool] = [:]
         for photo in contents.photos {
             try Task.checkCancellation()
-            if let id = known[photo.id], let entry = entries[id] {
+            if let id = known[photo.id], let entry = await entryIfThere(id) {
                 if entry.photo.trashed != nil { check.deleted += 1 } else {
                     let isGood: Bool
                     if let result = results[id] { isGood = result } else { isGood = try await isReadable(entry, photo) }
@@ -72,7 +72,7 @@ extension SyncedLibrary {
         var result: Set<OutsidePhoto.ID> = []
         for photo in contents.photos {
             try Task.checkCancellation()
-            guard let id = known[photo.id], let entry = catalog.photos[id], entry.photo.trashed == nil, let old = entry.sources[photo.id] else { continue }
+            guard let id = known[photo.id], let entry = catalog.entry(id), entry.photo.trashed == nil, let old = entry.sources[photo.id] else { continue }
             var now = StoredSource(photo)
             now.edit = old.edit
             now.albums = old.albums
@@ -117,11 +117,11 @@ extension SyncedLibrary {
             let members = Set(album.photos)
             var seen: Set<String> = []
             let there = item.photos.compactMap { photo -> String? in
-                guard let id = known[photo], let entry = catalog.photos[id], entry.photo.trashed == nil, seen.insert(id).inserted else { return nil }
+                guard let id = known[photo], let entry = catalog.entry(id), entry.photo.trashed == nil, seen.insert(id).inserted else { return nil }
                 // One that isn't in it anymore was taken out here.
                 return members.contains(id) || entry.sources[photo]?.albums.contains(item.id) != true ? id : nil
             }
-            let here = album.photos.filter { seen.contains($0) && catalog.photos[$0]?.photo.trashed == nil }
+            let here = album.photos.filter { seen.contains($0) && catalog.isLiving($0) }
             if there != here { check.differentAlbums.append(item.name) }
         }
     }

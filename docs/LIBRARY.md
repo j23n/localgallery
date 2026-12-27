@@ -44,9 +44,9 @@ A device deletes a file to make room only when SyncKit says that the store has a
 
 Small pictures of faces aren't blobs and don't sync. Each device cuts them out of the previews and keeps them in a folder next to its library, sealed with a key of its own (`SealedShelf`).
 
-What the app works out from the documents, its `Catalog`, is also in a file next to the library, sealed with the same key (`KeptCatalog`). The app starts from it and reads only the documents that changed since. It's no truth of its own: without the file, or when it can't be read, the app reads all documents again. After an update of the app it shows what the file holds and reads all documents in the background.
+What the app works out from the documents, its `Catalog`, is in a database next to the library (`CatalogIndex`). SQLCipher encrypts it, with a key made from the one of that folder. The app starts from it and reads only the documents that changed since. In memory it has only what the screens show and a few numbers for each photo, and asks the database for the rest. The database is no truth of its own: when it's missing or damaged, the app reads all documents again and makes a new one. After an update of the app it shows what the database holds and reads all documents in the background.
 
-Even that takes a while in a large library. So a third file, `KeptState`, has what the screens showed when the person left the app. The app opens with it (`OpeningLibrary`), and the catalog loads behind that. Until then, the screens may be a little old, and a change waits.
+Even that takes a while in a large library. So a file, `KeptState`, has what the screens showed when the person left the app, sealed with the same key as the pictures of faces. The app opens with it (`OpeningLibrary`), and the library loads behind that. Until then, the screens may be a little old, and a change waits.
 
 ## When two devices changed the same thing
 

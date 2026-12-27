@@ -37,19 +37,20 @@ public struct PhotoPlaces: Equatable, Sendable {
     ///   - photos: the ones a grid shows, newest first.
     ///   - unwanted: people who shouldn't be on a cover when there's another photo.
     public init(_ photos: [Photo], unwanted: Set<EntityID> = [], names: (Place) -> TownName? = PlaceNames.shared.town) {
-        var ofTown: [TownName: [Photo]] = [:], ofCountry: [String: (name: String, photos: [Photo], towns: [TownName])] = [:]
-        for photo in photos {
+        // By their places in the list, because a photo is large to copy.
+        var ofTown: [TownName: [Int]] = [:], ofCountry: [String: (name: String, photos: [Int], towns: [TownName])] = [:]
+        for (index, photo) in photos.enumerated() {
             guard let town = photo.place.flatMap(names) else { continue }
             let code = town.countryCode
             if ofTown[town] == nil { ofCountry[code, default: (town.country ?? code, [], [])].towns.append(town) }
-            ofTown[town, default: []].append(photo)
-            ofCountry[code]?.photos.append(photo)
+            ofTown[town, default: []].append(index)
+            ofCountry[code]?.photos.append(index)
         }
 
-        func place(_ id: String, _ name: String, _ photos: [Photo]) -> PhotoPlace? {
-            let good = photos.filter { unwanted.isDisjoint(with: $0.people) }
-            guard let cover = good.first(where: \.isFavorite) ?? good.first ?? photos.first else { return nil }
-            return PhotoPlace(id: id, name: name, photos: photos.map(\.id), cover: cover.id)
+        func place(_ id: String, _ name: String, _ found: [Int]) -> PhotoPlace? {
+            func isGood(_ index: Int) -> Bool { unwanted.isDisjoint(with: photos[index].people) }
+            guard let cover = found.first(where: { photos[$0].isFavorite && isGood($0) }) ?? found.first(where: isGood) ?? found.first else { return nil }
+            return PhotoPlace(id: id, name: name, photos: found.map { photos[$0].id }, cover: photos[cover].id)
         }
         for (code, country) in ofCountry {
             guard let all = place(code, country.name, country.photos) else { continue }

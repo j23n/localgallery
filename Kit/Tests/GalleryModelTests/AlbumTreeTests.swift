@@ -20,22 +20,23 @@ private func library() -> LibraryState {
     #expect(tree[0].children[1].children.map(\.id) == ["oslo"])
 }
 
-@Test func aFolderHasThePhotosOfAllAlbumsInIt() {
+@Test func aFolderHasThePhotosOfAllAlbumsInIt() async {
     var state = library()
-    let photos = ["1", "2", "3", "4"].map { Photo(id: $0, name: $0, width: 4, height: 3, added: .distantPast) }
-    for (album, ids) in ["rome": ["3", "1", "hidden"], "oslo": ["2", "3"], "cats": ["4"]] {
+    state.photos = ["1", "2", "3", "4", "hidden"].map { Photo(id: $0, name: $0, width: 4, height: 3, added: .distantPast, isHidden: $0 == "hidden") }
+    for (album, ids) in ["rome": ["3", "1", "hidden", "gone"], "oslo": ["2", "3"], "cats": ["4"]] {
         state.albums[state.albums.firstIndex { $0.id == album }!].photos = ids
     }
-    let folders = state.photosOfFolders(photos).mapValues { $0.map(\.id) }
-    #expect(folders == ["trips": ["1", "2", "3"], "2025": ["2", "3"]])
+    let index = await LibraryIndex(state)
+    #expect(index.photosOfFolder.mapValues { $0.map(\.id) } == ["trips": ["1", "2", "3"], "2025": ["2", "3"]])
+    #expect(index.photoCounts == ["trips": 3, "2025": 2, "rome": 2, "oslo": 2, "cats": 1])
     // After two devices moved them into each other.
     state.albums[state.albums.firstIndex { $0.id == "trips" }!].parent = "2025"
-    #expect(state.photosOfFolders(photos)["2025"]?.map(\.id) == ["1", "2", "3"])
+    #expect(await LibraryIndex(state).photosOfFolder["2025"]?.map(\.id) == ["1", "2", "3"])
 }
 
-@Test func albumsAreSortedByTheirNewestPhoto() {
+@Test func albumsAreSortedByTheirNewestPhoto() async {
     var state = library()
-    let photos = (1...5).map { day in
+    state.photos = (1...5).reversed().map { day in
         Photo(
             id: "\(day)", name: "\(day)", width: 4, height: 3, added: Date(timeIntervalSince1970: Double(day) * 86_400),
             isHidden: day == 5)
@@ -43,9 +44,9 @@ private func library() -> LibraryState {
     for (album, ids) in ["rome": ["1", "4", "gone"], "oslo": ["5", "2"], "cats": ["3"]] {
         state.albums[state.albums.firstIndex { $0.id == album }!].photos = ids
     }
-    let known = Dictionary(uniqueKeysWithValues: photos.map { ($0.id, $0) })
-    #expect(state.albumsByNewest(known).map(\.id) == ["oslo", "rome", "cats"])
-    #expect(state.countsOfAlbums(known) == ["oslo": 1, "rome": 2, "cats": 1])
+    let index = await LibraryIndex(state)
+    #expect(index.albumsByNewest.map(\.id) == ["oslo", "rome", "cats"])
+    #expect(index.photoCounts.filter { index.albums[$0.key]?.kind == .album } == ["oslo": 1, "rome": 2, "cats": 1])
 }
 
 @Test func aFoldersRowHasThreeParts() {

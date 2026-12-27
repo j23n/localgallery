@@ -25,6 +25,13 @@ enum LibrarySource: Sendable {
         var edits = AsyncStream<Void> { $0.finish() }
     }
 
+    /// The library as the person left it, to show until it's open. Nil when
+    /// there's none, or it opens as fast without.
+    func openAsLeft() async -> (any Library)? {
+        guard case .synced(let opener) = self else { return nil }
+        return await opener.openAsLeft()
+    }
+
     func open() async throws -> Opened {
         switch self {
         case .synced(let opener):
@@ -54,6 +61,9 @@ enum LibrarySource: Sendable {
             return Opened(library: library, sync: sync, isNew: isNew)
         }
     }
+
+    /// Returns once the changes are made that wait for the library to open.
+    func finishChanges() async { if case .synced(let opener) = self { await opener.finishChanges() } }
 
     /// Moves a library aside that can't be opened, so that the next one starts
     /// empty.

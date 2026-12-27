@@ -33,7 +33,7 @@ public actor SyncedLibrary: Library {
     private var syncFailure: String?
     var transferFailures = TransferFailures()
     private var isSubscribed = false
-    let uploads = Repeating(), downloads = Repeating(), looking = Repeating(), sorting = Repeating(), grouping = Repeating(), arriving = Repeating(), keeping = Repeating()
+    let uploads = Repeating(), downloads = Repeating(), looking = Repeating(), sorting = Repeating(), grouping = Repeating(), arriving = Repeating(), keeping = Repeating(), keepingState = Repeating()
     /// What it looks for on photos that were here before. Nil while it doesn't.
     var searching: (tags: Bool, faces: Bool)?
     /// Why it doesn't look at those that are ready.
@@ -65,6 +65,9 @@ public actor SyncedLibrary: Library {
     /// it has groups since then that the file lacks, and when that was. Nil
     /// while there's no file.
     var unkept = 0, hasNewGroups = false, keptAt: ContinuousClock.Instant?, keptCount = 0
+    /// Which of the states that the screens got was written down last, and when.
+    /// Nil while there's no file.
+    private var keptState = 0, stateKeptAt: ContinuousClock.Instant?
     /// What the kept catalog, with which it opened, still needs.
     private var check = Check.none
     private var checking: Task<Void, Never>?
@@ -102,6 +105,7 @@ public actor SyncedLibrary: Library {
         temporary = FileManager.default.temporaryDirectory.appendingPathComponent("LocalGallery-" + UUID().uuidString)
         status.lastSync = await engine.lastSynced
         status.phase = await engine.phase == .off ? .off : .idle
+        stateKeptAt = FileManager.default.fileExists(atPath: KeptState.file(of: configuration.folder).path) ? .now : nil
         if try await !openKept() { try await load() }
     }
 
@@ -240,8 +244,26 @@ public actor SyncedLibrary: Library {
 
     /// The person left the app. Returns once what's worth it is written down.
     public func leave() async {
+        keepState(isLeaving: true)
         keepSometimes(isLeaving: true)
+        await keepingState.finish()
         await keeping.finish()
+    }
+
+    /// Writes down what the screens show. That's quick, but not after every
+    /// change. The person sees nothing older than from when they left the app,
+    /// unless it crashed.
+    func keepState(isLeaving: Bool = false) {
+        if let stateKeptAt, !isLeaving, stateKeptAt.duration(to: .now) < .seconds(300) { return }
+        guard broadcast.count != keptState || stateKeptAt == nil else { return }
+        keepingState.start { [weak self] _ in await self?.writeState() }
+    }
+
+    private func writeState() async {
+        guard let key = catalogKey, let state = broadcast.current else { return }
+        (keptState, stateKeptAt) = (broadcast.count, .now)
+        // Without it, the next start takes longer, and that's all.
+        try? await KeptState.write(state.atRest, to: KeptState.file(of: configuration.folder), key: key)
     }
 
     func keep() async {
@@ -536,6 +558,7 @@ public actor SyncedLibrary: Library {
         guard await engine.phase != .catchingUp else { return }
         try? await tidy()
         startLooking()
+        keepState()
         keepSometimes()
     }
 
@@ -583,6 +606,7 @@ public actor SyncedLibrary: Library {
         await grouping.stop()
         await arriving.stop()
         await keeping.stop()
+        await keepingState.stop()
         edited.finish()
         try? FileManager.default.removeItem(at: temporary)
     }
@@ -685,12 +709,14 @@ public actor SyncedLibrary: Library {
 final class Broadcast: @unchecked Sendable {
     private let lock = NSLock()
     private var last: LibraryState?
+    private var sent = 0
     private var listeners: [UUID: AsyncStream<LibraryState>.Continuation] = [:]
 
     func send(_ state: LibraryState) {
         lock.withLock {
             guard state != last else { return }
             last = state
+            sent += 1
             for listener in listeners.values { listener.yield(state) }
         }
     }
@@ -709,4 +735,6 @@ final class Broadcast: @unchecked Sendable {
     private func remove(_ id: UUID) { lock.withLock { listeners[id] = nil } }
 
     var current: LibraryState? { lock.withLock { last } }
+    /// How many states there were.
+    var count: Int { lock.withLock { sent } }
 }

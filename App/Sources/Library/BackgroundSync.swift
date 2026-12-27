@@ -1,5 +1,4 @@
 import Foundation
-import GalleryLibrary
 import GalleryModel
 import SyncKitUI
 
@@ -44,7 +43,7 @@ import SyncKitUI
         /// The person left the app.
         static func leave() {
             let app = LocalGalleryApp.model
-            guard app.library?.library is SyncedLibrary, app.syncing?.isOn == true || app.newPhotos?.isOn == true
+            guard app.isSynced, app.syncing?.isOn == true || app.newPhotos?.isOn == true
             else { return }
             schedule()
             finish { _ = await app.sync() }
@@ -77,7 +76,7 @@ import SyncKitUI
         /// also when they leave it. It works without that too, but only while
         /// the app is open.
         static func goOn(_ library: LibraryModel) {
-            guard !isGoingOn, library.library is SyncedLibrary else { return }
+            guard !isGoingOn, LocalGalleryApp.model.isSynced else { return }
             // The system takes each name only once.
             let name = afterImport + UUID().uuidString.lowercased()
             let isKnown = BGTaskScheduler.shared.register(forTaskWithIdentifier: name, using: .main) { task in

@@ -20,18 +20,28 @@ extension Array where Element == Photo {
         var months: [PhotoMonth] = []
         var places: [String: Int] = [:]
         var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        // The month of the photo before. Most are in the same one, and to ask
+        // the calendar takes long.
+        var last: (days: DateInterval, place: Int)?
         for photo in self {
-            calendar.timeZone = photo.taken?.timeZone ?? .current
-            let parts = calendar.dateComponents([.year, .month], from: photo.sortDate)
+            let offset = photo.taken?.timeZone.secondsFromGMT() ?? TimeZone.current.secondsFromGMT(for: photo.sortDate)
+            // What a clock showed there, as if it were in UTC.
+            let date = photo.sortDate.addingTimeInterval(Double(offset))
+            if let last, last.days.start <= date, date < last.days.end {
+                months[last.place].photos.append(photo)
+                continue
+            }
+            let parts = calendar.dateComponents([.year, .month], from: date)
             let year = parts.year ?? 0
             let month = parts.month ?? 1
-            let id = "\(year)-\(month < 10 ? "0" : "")\(month)"
-            if let place = places[id] {
-                months[place].photos.append(photo)
-            } else {
-                places[id] = months.count
-                months.append(PhotoMonth(id: id, year: year, month: month, photos: [photo]))
+            let id = "\(year)-\(month < 10 ? "0" : "")\(month)", place = places[id] ?? months.count
+            if place == months.count {
+                places[id] = place
+                months.append(PhotoMonth(id: id, year: year, month: month, photos: []))
             }
+            months[place].photos.append(photo)
+            last = calendar.dateInterval(of: .month, for: date).map { ($0, place) }
         }
         return months
     }
@@ -41,25 +51,6 @@ extension LibraryState {
     /// The albums and folders in a folder, or at the top for nil, in their order.
     public func albums(in parent: EntityID?) -> [Album] {
         albums.filter { $0.parent == parent }.sorted(by: Album.isInOrder)
-    }
-
-    /// How many photos each album shows. Folders are missing.
-    /// - Parameter photos: all photos by ID.
-    public func countsOfAlbums(_ photos: [EntityID: Photo]) -> [EntityID: Int] {
-        let counts = albums.filter { $0.kind == .album }.map { album in
-            (album.id, album.photos.count { photos[$0]?.isBrowsable ?? false })
-        }
-        return Dictionary(counts, uniquingKeysWith: { first, _ in first })
-    }
-
-    /// The albums without the folders, the one with the newest photo first.
-    /// - Parameter photos: all photos by ID.
-    public func albumsByNewest(_ photos: [EntityID: Photo]) -> [Album] {
-        // Once for each album: a sort compares each of them many times.
-        let dated = albums.filter { $0.kind == .album }.map { album in
-            (album: album, newest: album.photos.compactMap { photos[$0]?.sortDate }.max() ?? .distantPast)
-        }
-        return dated.sorted { $0.newest > $1.newest }.map(\.album)
     }
 
     /// Whether the album is `folder` itself or somewhere below it. Two devices

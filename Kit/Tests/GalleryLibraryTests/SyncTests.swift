@@ -303,10 +303,11 @@ import Testing
         try FileManager.default.removeItem(at: home.appendingPathComponent("Keys"))
         let opener = SyncedLibraryOpener(setup)
         await #expect(throws: SyncError.unreadableCopy) { _ = try await opener.open() }
-        let before = try FileManager.default.contentsOfDirectory(atPath: home.path).count
+        #expect(await opener.openAsLeft() == nil)
         try await opener.moveAside()
         #expect(try await opener.open().isNew())
-        #expect(try FileManager.default.contentsOfDirectory(atPath: home.path).count > before)
+        let aside = setup.folder.lastPathComponent + " "
+        #expect(try FileManager.default.contentsOfDirectory(atPath: home.path).contains { $0.hasPrefix(aside) })
     }
 }
 

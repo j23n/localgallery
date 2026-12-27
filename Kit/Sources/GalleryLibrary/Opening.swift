@@ -59,30 +59,83 @@ public struct LibraryConfiguration: Sendable {
 /// person turns that on (``LibrarySync``).
 public actor SyncedLibraryOpener {
     private let configuration: LibraryConfiguration
-    private var library: SyncedLibrary?
+    private var engine: SyncEngine?
+    private var opening: Task<SyncedLibrary, any Error>?
+    /// Whether all of the library is open.
+    private(set) var isOpen = false
+    /// The last of the changes that the person made before it was open.
+    private var lastWaiting: Task<Void, Never>?
+    private var waitingCount = 0
 
     public init(_ configuration: LibraryConfiguration) { self.configuration = configuration }
 
     /// Throws SyncKit's own errors, which the shared screens explain.
     public func open() async throws -> SyncedLibrary {
-        if let library { return library }
-        let engine = try SyncEngine(app: Layout.app, folder: configuration.folder, store: configuration.store, secrets: configuration.secrets,
-                                    deviceName: configuration.deviceName, deviceKind: SyncedLibrary.text(configuration.deviceKind),
-                                    usesEnclave: configuration.usesEnclave, clock: configuration.now)
-        let new = try await SyncedLibrary(engine: engine, configuration: configuration)
-        library = new
-        await new.startLoop()
+        let opening = opening ?? Task { [configuration] in
+            let library = try await SyncedLibrary(engine: openEngine(), configuration: configuration)
+            await library.startLoop()
+            return library
+        }
+        self.opening = opening
+        do {
+            let library = try await opening.value
+            isOpen = true
+            return library
+        } catch {
+            // The next time it may work.
+            if self.opening == opening { self.opening = nil }
+            throw error
+        }
+    }
+
+    /// Makes a change once the library is open. Those from before then come one
+    /// after another, as the person made them.
+    func perform(_ change: LibraryChange) async throws {
+        if isOpen, waitingCount == 0 { return try await open().perform(change) }
+        let change = Task { [lastWaiting] in
+            await lastWaiting?.value
+            try await open().perform(change)
+        }
+        lastWaiting = Task { _ = await change.result }
+        waitingCount += 1
+        defer { waitingCount -= 1 }
+        try await change.value
+    }
+
+    /// Returns once the changes are made that wait for the library to open. The
+    /// person may leave the app before that.
+    public func finishChanges() async { await lastWaiting?.value }
+
+    /// The library as the person left it, and the rest of it opens behind that
+    /// (``open()``). It takes a moment, however large the library is.
+    /// - Returns: nil when nobody left one here, or it can't be opened.
+    public func openAsLeft() async -> OpeningLibrary? {
+        guard let shelf = try? SealedShelf(of: configuration.folder, secrets: configuration.secrets),
+              let state = await KeptState.read(from: KeptState.file(of: configuration.folder), key: shelf.key),
+              !(state.photos.isEmpty && state.albums.isEmpty && state.people.isEmpty),
+              let engine = try? openEngine() else { return nil }
+        return OpeningLibrary(state, engine: engine, shelf: shelf, opener: self)
+    }
+
+    private func openEngine() throws -> SyncEngine {
+        if let engine { return engine }
+        let new = try SyncEngine(app: Layout.app, folder: configuration.folder, store: configuration.store, secrets: configuration.secrets,
+                                 deviceName: configuration.deviceName, deviceKind: SyncedLibrary.text(configuration.deviceKind),
+                                 usesEnclave: configuration.usesEnclave, clock: configuration.now)
+        engine = new
         return new
     }
 
     /// Moves a library aside that can't be opened, because its key is missing.
     /// The next one starts empty.
-    public func moveAside() throws {
-        guard library == nil else { return }
+    public func moveAside() async throws {
+        guard opening == nil else { return }
+        await engine?.close()
+        engine = nil
         let folder = configuration.folder, name = folder.lastPathComponent + " " + UUID().uuidString
         let aside = folder.deletingLastPathComponent().appendingPathComponent(name)
         try FileManager.default.moveItem(at: folder, to: aside)
         try? FileManager.default.moveItem(at: DeviceNotes.file(of: folder), to: DeviceNotes.file(of: aside))
-        try? FileManager.default.removeItem(at: KeptCatalog.file(of: folder))
+        for file in [KeptCatalog.file(of: folder), KeptState.file(of: folder)] { try? FileManager.default.removeItem(at: file) }
     }
 }

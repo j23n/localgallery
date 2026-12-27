@@ -101,32 +101,43 @@ private struct Selecting: ViewModifier {
         .disabled(ids.isEmpty)
     }
 
-    private var export: some View {
-        Menu {
-            ShareLink(
-                "Share…",
-                items: ids.compactMap { library.index.photos[$0] }.map {
-                    SharedPhoto(photo: $0, library: library.library)
-                }
-            ) { $0.preview }
-            Button("Export to a Folder…", systemImage: "folder") {
-                library.toExport = .photos(ids)
-                selection = nil
-            }
-            .disabled(library.exporting != nil)
-        } label: {
-            // The frame is in the label, so all of it opens the menu.
-            Label("Export", systemImage: "square.and.arrow.up")
-                .labelStyle(.iconOnly)
+    /// On an iPhone or iPad, the share sheet has *Save to Files*.
+    @ViewBuilder private var export: some View {
+        #if os(iOS)
+            share { Label("Share", systemImage: "square.and.arrow.up").labelStyle(.iconOnly) }
+                .buttonStyle(.plain)
+                .foregroundStyle(Design.accentText)
                 .frame(minWidth: 32, minHeight: 32)
                 .contentShape(.rect)
-        }
-        .menuIndicator(.hidden)
-        .buttonStyle(.plain)
-        .foregroundStyle(Design.accentText)
-        .fixedSize()
-        .help("Export")
-        .disabled(ids.isEmpty)
+                .disabled(ids.isEmpty)
+        #else
+            Menu {
+                share { Text("Share…") }
+                Button("Export to a Folder…", systemImage: "folder") {
+                    library.toExport = .photos(ids)
+                    selection = nil
+                }
+                .disabled(library.exporting != nil)
+            } label: {
+                // The frame is in the label, so all of it opens the menu.
+                Label("Export", systemImage: "square.and.arrow.up")
+                    .labelStyle(.iconOnly)
+                    .frame(minWidth: 32, minHeight: 32)
+                    .contentShape(.rect)
+            }
+            .menuIndicator(.hidden)
+            .buttonStyle(.plain)
+            .foregroundStyle(Design.accentText)
+            .fixedSize()
+            .help("Export")
+            .disabled(ids.isEmpty)
+        #endif
+    }
+
+    private func share(@ViewBuilder label: () -> some View) -> some View {
+        let photos = ids.compactMap { library.index.photos[$0] }
+        return ShareLink(
+            items: photos.map { SharedPhoto(photo: $0, library: library.library) }, preview: { $0.preview }, label: label)
     }
 
     private func button(_ title: String, _ symbol: String, action: @escaping () -> Void) -> some View {

@@ -218,8 +218,11 @@ struct Screens<Content: View>: View {
         }
         .onChange(of: library.isLoaded ? app.link : nil, initial: true) { _, link in
             guard let link, link.section == following else { return }
-            path.routes = library.screens(for: link)
+            let routes = library.screens(for: link)
             app.link = nil
+            // On an iPad, a section stays white if it opens its screens while it takes
+            // the place of one that has some open too.
+            if LibraryView.hasSidebar { Task { path.routes = routes } } else { path.routes = routes }
         }
     }
 

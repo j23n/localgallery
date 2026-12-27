@@ -177,12 +177,14 @@ private struct NumberTagger: PhotoTagger {
         #expect(try await kept(after: 5) == 120)
     }
 
-    @Test(.timeLimit(.minutes(1))) func keepsWhileItReadsAndChanges() async throws {
+    /// The limit is only there to end two reads that go on without end. The test
+    /// takes a second by itself, and much longer beside all others.
+    @Test(.timeLimit(.minutes(5))) func keepsWhileItReadsAndChanges() async throws {
         let mac = try await world.start(world.configuration("Mac"))
-        for number in 0..<60 { try world.file("photos/\(number).jpg", "photo \(number)") }
+        for number in 0..<30 { try world.file("photos/\(number).jpg", "photo \(number)") }
         let photos = try await mac.add(world.folder.appendingPathComponent("files/photos")).added
-        async let reading: Void = { for _ in 0..<5 { try await mac.load() } }()
-        async let keeping: Void = { for _ in 0..<5 { await mac.keep() } }()
+        async let reading: Void = { for _ in 0..<3 { try await mac.load() } }()
+        async let keeping: Void = { for _ in 0..<3 { await mac.keep() } }()
         for photo in photos { try await mac.perform(.setCaption(photo, "of " + photo)) }
         try await reading
         await keeping

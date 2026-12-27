@@ -8,6 +8,7 @@
         @Environment(AppModel.self) private var app
         @Environment(LibraryModel.self) private var library
         @State private var resetting = Launch.reset == nil ? nil : Launch.activityTopic.flatMap(\.look)
+        @State private var showsSync = false
 
         var body: some View {
             let looks = Look.all(library.state)
@@ -17,7 +18,9 @@
                         ActivityCard("Importing files", symbol: "folder", done: importing.done, total: importing.total)
                     }
                     if let newPhotos = app.newPhotos, newPhotos.isOn { NewPhotosCard(model: newPhotos) }
-                    if let look = SyncLook(app, library.state) { SyncActivityCard(look: look) }
+                    if let look = SyncLook(app, library.state) {
+                        SyncActivityCard(look: look) { showsSync = true }
+                    }
                     if let stopped = looks.first(where: \.canResume) { ResumeCard(look: stopped) }
                     ForEach(looks, id: \.kind) { look in LookCard(look: look) { resetting = look.kind } }
                     Text("Faces and tags are found on your devices. Nobody else learns of them.")
@@ -35,6 +38,8 @@
             .navigationTitle("Activity")
             .inlineTitle()
             .sheet(item: $resetting) { ResetSheet(kind: $0) }
+            // Here and not in the card, which goes away when sync is turned off there.
+            .navigationDestination(isPresented: $showsSync) { SyncPage() }
         }
     }
 
@@ -87,10 +92,17 @@
 
         var body: some View {
             VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    Label(title, systemImage: symbol).fontWeight(.semibold)
-                    Spacer()
-                    Text(state).monospacedDigit().foregroundStyle(Design.ink2)
+                // With large text, the state goes below, or both break within words.
+                ViewThatFits(in: .horizontal) {
+                    HStack {
+                        name
+                        Spacer()
+                        status
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        name
+                        status
+                    }
                 }
                 .accessibilityElement(children: .combine)
                 if let fraction { ProgressView(value: min(max(fraction, 0), 1)).accessibilityHidden(true) }
@@ -100,6 +112,9 @@
             .frame(maxWidth: .infinity, alignment: .leading)
             .card()
         }
+
+        private var name: some View { Label(title, systemImage: symbol).fontWeight(.semibold) }
+        private var status: some View { Text(state).monospacedDigit().foregroundStyle(Design.ink2) }
     }
 
     extension ActivityCard where More == EmptyView {
@@ -137,12 +152,15 @@
 
     private struct SyncActivityCard: View {
         let look: SyncLook
+        let openSettings: () -> Void
 
         var body: some View {
             ActivityCard(title: "Sync", symbol: Activity.Kind.sync.symbol, state: look.brief, fraction: look.fraction) {
                 Text([look.filesLeft, look.text].compactMap(\.self).joined(separator: ". "))
                     .font(.subheadline)
                     .foregroundStyle(Design.ink2)
+                Divider()
+                Button("Sync Settings", action: openSettings).foregroundStyle(Design.accentText)
             }
         }
     }
@@ -168,6 +186,7 @@
 
     private struct LookCard: View {
         @Environment(LibraryModel.self) private var library
+        @Environment(\.dynamicTypeSize) private var textSize
         let look: Look
         let reset: () -> Void
 
@@ -180,7 +199,12 @@
                 if !look.canResume, let reason = look.reason {
                     Text(reason).font(.subheadline).foregroundStyle(Design.ink2)
                 }
-                HStack(alignment: .top, spacing: 10) {
+                // Three columns are too narrow for the words in large text.
+                let layout =
+                    textSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+                    : AnyLayout(HStackLayout(alignment: .top, spacing: 10))
+                layout {
                     ForEach(look.numbers(library.state), id: \.name) { number in
                         VStack(alignment: .leading, spacing: 1) {
                             Text(number.value.formatted()).font(.title3.bold()).monospacedDigit()

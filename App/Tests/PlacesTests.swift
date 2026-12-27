@@ -56,7 +56,7 @@ import Testing
     let library = SampleLibrary(filled: true, render: Renderer.jpeg)
     let keeper = PinMap(
         area: try #require(MapArea(around: places)), places: { places }, map: PhotoMap(photos), version: 0,
-        photos: Dictionary(uniqueKeysWithValues: photos.map { ($0.id, $0) }), pictures: PictureCache(library),
+        photos: PhotosByID(photos), pictures: PictureCache(library),
         scale: 2, open: { opened.append($0) }
     ).makeCoordinator()
     let view = MKMapView(frame: CGRect(x: 0, y: 0, width: 800, height: 600))

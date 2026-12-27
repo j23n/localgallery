@@ -49,8 +49,7 @@ struct LibraryView: View {
 
     @Environment(AppModel.self) private var app
     @Environment(LibraryModel.self) private var library
-    /// Nil in a narrow window on iPad while it shows the sidebar.
-    @State private var section: Section? = Launch.section ?? (LibraryView.hasSidebar ? .collections : .photos)
+    @State private var choice = SectionChoice(Launch.section ?? (LibraryView.hasSidebar ? .collections : .photos))
     @State private var column = NavigationSplitViewColumn.detail
     @State private var columns = NavigationSplitViewVisibility.automatic
     @State private var room = BottomRoom()
@@ -68,13 +67,14 @@ struct LibraryView: View {
             if Self.hasSidebar { split } else { tabs }
         }
         .onChange(of: app.linkToShow, initial: true) {
-            if let link = app.linkToShow { section = link.section }
+            if let link = app.linkToShow { choice.chosen = link.section }
         }
         // Here, because Collections may not have been open yet.
         .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: DispatchQueue.main)) { _ in
             library.memories.pickToday()
         }
         .environment(room)
+        .environment(choice)
         .alert(
             "That didn’t work",
             isPresented: Binding {
@@ -96,6 +96,7 @@ struct LibraryView: View {
         .modifier(QuestionAlert())
         .modifier(FacesQuestion())
         .modifier(SettingsSheet())
+        .modifier(UnsavedEditQuestion(choice: choice))
     }
 
     /// Whether the albums and folders are in a sidebar.
@@ -109,10 +110,10 @@ struct LibraryView: View {
 
     private var split: some View {
         NavigationSplitView(columnVisibility: $columns, preferredCompactColumn: $column) {
-            Sidebar(section: $section)
+            Sidebar(section: Bindable(choice).chosen)
                 .navigationSplitViewColumnWidth(min: 180, ideal: 240, max: 400)
         } detail: {
-            let section = section ?? .collections
+            let section = choice.section ?? .collections
             screens(of: section).id(section)
         }
         #if os(macOS)
@@ -134,7 +135,7 @@ struct LibraryView: View {
 
     private var tabs: some View {
         TabView(
-            selection: Binding { section ?? .photos } set: { section = $0 }
+            selection: Binding { choice.chosen ?? .photos } set: { choice.chosen = $0 }
         ) {
             Tab("Photos", systemImage: "photo.on.rectangle", value: Section.photos) { screens(of: .photos) }
             Tab("Collections", systemImage: "rectangle.stack", value: Section.collections) {

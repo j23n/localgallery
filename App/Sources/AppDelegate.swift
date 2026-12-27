@@ -27,13 +27,37 @@
         }
 
         func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+            let app = LocalGalleryApp.model
+            let unsaved = app.unsavedEditors
+            var saves = false
+            if !unsaved.isEmpty {
+                switch askAboutEdits(unsaved.count) {
+                case .alertFirstButtonReturn: saves = true
+                case .alertSecondButtonReturn: return .terminateCancel
+                default: unsaved.forEach { $0.discard() }
+                }
+            }
             Task {
+                // The window says why it didn't work.
+                if saves, !(await app.saveEdits()) { return sender.reply(toApplicationShouldTerminate: false) }
                 // Hardly ever takes long, but a change must not get lost.
-                await atMost(.seconds(20)) { await LocalGalleryApp.model.finishChanges() }
-                await atMost(.seconds(3)) { await LocalGalleryApp.model.leave() }
+                await atMost(.seconds(20)) { await app.finishChanges() }
+                await atMost(.seconds(3)) { await app.leave() }
                 sender.reply(toApplicationShouldTerminate: true)
             }
             return .terminateLater
+        }
+
+        @MainActor private func askAboutEdits(_ count: Int) -> NSApplication.ModalResponse {
+            let alert = NSAlert()
+            alert.messageText = UnsavedEdit.title(photos: count)
+            alert.informativeText = UnsavedEdit.message
+            alert.addButton(withTitle: UnsavedEdit.save)
+            alert.addButton(withTitle: UnsavedEdit.keepEditing).keyEquivalent = "\u{1b}"
+            alert.addButton(withTitle: UnsavedEdit.discard).hasDestructiveAction = true
+            // The app can be asked to quit while another one is in front.
+            NSApplication.shared.activate()
+            return alert.runModal()
         }
     }
 #else

@@ -2,8 +2,8 @@ import GalleryModel
 import SwiftUI
 import SyncKitUI
 
-/// The start page: what needs an answer, memories, people, places, albums, similar
-/// photos, and the rest.
+/// The start page on iPad and Mac: what needs an answer, memories, people,
+/// places, albums, similar photos, and the rest.
 struct CollectionsView: View {
     @Environment(AppModel.self) private var app
     @Environment(LibraryModel.self) private var library

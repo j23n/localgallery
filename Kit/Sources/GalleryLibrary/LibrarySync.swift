@@ -24,7 +24,10 @@ public struct LibrarySync: SyncService {
     }
 
     /// The pictures of faces are in a folder next to SyncKit's.
-    public func ownStorage() async -> [SyncStoragePart] { [SyncStoragePart("Pictures of faces", files: [SealedShelf.folder(of: library.configuration.folder)])] }
+    public func ownStorage() async -> [SyncStoragePart] {
+        let folder = await library.configuration.folder
+        return [SyncStoragePart("Pictures of faces", files: [SealedShelf.folder(of: folder)]), SyncStoragePart("Index for a quick start", files: [KeptCatalog.file(of: folder)])]
+    }
 
     public func contents() async -> SyncContents? { await library.contents() }
     public func title(of id: SyncKit.EntityID) async -> String? { await library.title(of: id) }

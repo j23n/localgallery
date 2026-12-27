@@ -239,7 +239,7 @@ struct StoredTrash: StoredText {
 }
 
 /// Says in `restored` that the person took a photo out of Recently Deleted.
-struct StoredRestore: StoredText {
+struct StoredRestore: StoredText, Hashable {
     var at: String
     var device: String
     /// The erasure they knew of. When another device erased the photo without

@@ -44,6 +44,8 @@ A device deletes a file to make room only when SyncKit says that the store has a
 
 Small pictures of faces aren't blobs and don't sync. Each device cuts them out of the previews and keeps them in a folder next to its library, sealed with a key of its own (`SealedShelf`).
 
+What the app works out from the documents, its `Catalog`, is also in a file next to the library, sealed with the same key (`KeptCatalog`). The app starts from it and reads only the documents that changed since. It's no truth of its own: without the file, or when it can't be read, the app reads all documents again. After an update of the app it shows what the file holds and reads all documents in the background.
+
 ## When two devices changed the same thing
 
 Most changes go together: tags, faces, album photos and different fields all merge. *To Review* asks about the rest. It works the questions out from the documents, so every device asks the same ones, and the answer is a change that settles them everywhere.

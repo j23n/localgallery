@@ -21,7 +21,7 @@ A photo library for iPhone, iPad and Mac. The library is in the app, encrypted, 
   - `Signing/Signing.xcconfig` turns on iCloud when there's a team. It reads the team from `Signing.xcconfig` at the root, and before that from `App/Signing.xcconfig`, if there's one. Git ignores both. Never commit a team.
 - **`Kit/`** is a Swift package with everything below the screens:
   - `GalleryModel`: value types and the `Library` protocol, which the screens use. Foundation only.
-  - `GalleryLibrary`: the library on SyncKit. Its documents are the truth, and the state for the screens is worked out from them. `LibrarySync` is what the shared sync screens need from it.
+  - `GalleryLibrary`: the library on SyncKit. Its documents are the truth, and the state for the screens is worked out from them. `KeptCatalog` keeps that in a file, so that a start reads only what changed. A new field in `Catalog` or in a type that it holds needs nothing: another version of the app reads everything again. `LibrarySync` is what the shared sync screens need from it.
   - `GalleryFaces`: finds faces with two Core ML models. Its README names them and their licenses.
   - `GalleryTags`: finds tags with SigLIP 2, a Core ML model in `App/Resources`, and the system's classifier. `Tags/tags.txt` is the list of tags. Its README says how to change it.
   - `GalleryPlaces`: names for places, from a list of towns in the app that `tools/towns.py` makes. Also sorts photos by town and country, and into pins for the map. `WorldData.swift` has the outlines of all countries for the small map, made by `tools/world.py`.

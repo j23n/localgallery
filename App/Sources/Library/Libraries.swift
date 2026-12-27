@@ -52,8 +52,15 @@ enum Libraries {
         case "sample-large": .sample(.large)
         case "sample-busy": .sample(.busy)
         case "sample-new": .sample(.new)
-        default: .synced(SyncedLibraryOpener(cloud ?? test))
+        default: .synced(SyncedLibraryOpener(configuration))
         }
+    }
+
+    private static var configuration: LibraryConfiguration {
+        var result = cloud ?? test
+        // The number of commits, which is another one after each update.
+        result.version = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
+        return result
     }
 
     /// Where the sync screens keep what the person answered. Each profile is a

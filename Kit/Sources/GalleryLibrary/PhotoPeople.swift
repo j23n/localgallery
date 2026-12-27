@@ -31,9 +31,9 @@ struct StoredFace: StoredText {
 ///   isn't theirs, so the app never gives it their name.
 ///
 /// When a face is gone, its entry still says that the person is on the photo.
-struct PhotoPeople: Hashable, Sendable {
+struct PhotoPeople: Hashable, Codable, Sendable {
     /// Marks of one face. Two devices can mark the same one before they meet.
-    struct Marks: Hashable, Sendable {
+    struct Marks: Hashable, Codable, Sendable {
         /// The first is the one to show and to write to.
         var ids: [String]
         var area: FaceArea

@@ -107,9 +107,9 @@ public struct LookProgress: Hashable, Sendable {
     }
 }
 
-public struct Album: Identifiable, Hashable, Sendable {
+public struct Album: Identifiable, Hashable, Codable, Sendable {
     /// A folder holds albums and folders, an album holds photos.
-    public enum Kind: String, Hashable, Sendable { case album, folder }
+    public enum Kind: String, Hashable, Codable, Sendable { case album, folder }
 
     public let id: EntityID
     public var name: String
@@ -139,7 +139,7 @@ public struct Album: Identifiable, Hashable, Sendable {
     public static func newID() -> EntityID { "album:\(UUID().uuidString.lowercased())" }
 }
 
-public struct Person: Identifiable, Hashable, Sendable {
+public struct Person: Identifiable, Hashable, Codable, Sendable {
     public let id: EntityID
     public var name: String
     public var isHidden: Bool
@@ -167,7 +167,7 @@ public struct Person: Identifiable, Hashable, Sendable {
 
 /// What the library knows of the devices that have it. SyncKit has the rest.
 public enum Device {
-    public enum Kind: String, Hashable, Sendable { case mac, phone, pad }
+    public enum Kind: String, Hashable, Codable, Sendable { case mac, phone, pad }
 }
 
 public struct SyncStatus: Hashable, Sendable {

@@ -47,10 +47,19 @@ import SyncKitUI
             guard app.library?.library is SyncedLibrary, app.syncing?.isOn == true || app.newPhotos?.isOn == true
             else { return }
             schedule()
+            finish { _ = await app.sync() }
+        }
+
+        /// Does something short after the person left the app. The system gives
+        /// it some seconds.
+        static func finish(_ body: @escaping @MainActor () async -> Void) {
             var id = UIBackgroundTaskIdentifier.invalid
             let work = BackgroundWork { _ in UIApplication.shared.endBackgroundTask(id) }
             id = UIApplication.shared.beginBackgroundTask { work.end(false) }
-            work.start { await app.sync() }
+            work.start {
+                await body()
+                return true
+            }
         }
 
         private static func schedule() {

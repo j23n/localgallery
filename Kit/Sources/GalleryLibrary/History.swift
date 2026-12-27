@@ -3,7 +3,7 @@ import Foundation
 import SyncKit
 
 /// A device's ID and the time of a change it made.
-struct Writer: Hashable, Sendable {
+struct Writer: Hashable, Codable, Sendable {
     var device: String?
     var date: Date
 }

@@ -6,8 +6,8 @@ public typealias EditID = String
 
 /// One photo or video with everything the screens show of it. Its pictures
 /// come from `Library.picture(of:edit:size:)`.
-public struct Photo: Identifiable, Hashable, Sendable {
-    public enum Kind: String, Hashable, Sendable { case image, video }
+public struct Photo: Identifiable, Hashable, Codable, Sendable {
+    public enum Kind: String, Hashable, Codable, Sendable { case image, video }
 
     public let id: EntityID
     /// The file's name, such as `IMG_4821.HEIC`.
@@ -128,7 +128,7 @@ public enum PictureSize: Int, Hashable, Sendable, CaseIterable {
 }
 
 /// Which pictures of a photo are on this device.
-public struct PictureSizes: OptionSet, Hashable, Sendable {
+public struct PictureSizes: OptionSet, Hashable, Codable, Sendable {
     public let rawValue: Int
     public init(rawValue: Int) { self.rawValue = rawValue }
 

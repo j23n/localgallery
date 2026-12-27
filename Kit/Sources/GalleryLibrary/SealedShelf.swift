@@ -9,7 +9,7 @@ struct SealedShelf: PictureShelf {
     private static let secret = "localgallery/shelf"
 
     private let folder: URL
-    private let key: SymmetricKey
+    let key: SymmetricKey
 
     /// - Parameter library: the library's folder.
     init(of library: URL, secrets: any SecretStore) throws {

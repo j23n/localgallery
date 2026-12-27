@@ -19,6 +19,8 @@ enum LibrarySource: Sendable {
         var isNew = false
         /// Runs when the person is done with the first launch.
         var begin: @Sendable () async -> Void = {}
+        /// Runs when the person leaves the app, which may stop then.
+        var leave: @Sendable () async -> Void = {}
         /// Says that something changed here, so that it's time to sync.
         var edits = AsyncStream<Void> { $0.finish() }
     }
@@ -29,7 +31,7 @@ enum LibrarySource: Sendable {
             let library = try await opener.open()
             return await Opened(
                 library: library, sync: LibrarySync(library), isNew: library.isNew(), begin: { await library.begin() },
-                edits: library.edits)
+                leave: { await library.leave() }, edits: library.edits)
         case .sample(let sample):
             let isNew = sample == .new
             let similar =

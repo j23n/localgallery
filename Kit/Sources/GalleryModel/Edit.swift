@@ -1,7 +1,7 @@
 import Foundation
 
 /// One saved version of a photo.
-public struct PhotoEdit: Identifiable, Hashable, Sendable {
+public struct PhotoEdit: Identifiable, Hashable, Codable, Sendable {
     /// Stands for the original among a review's options. It's no entry in `Photo.edits`.
     public static let original: EditID = "original"
 
@@ -25,7 +25,7 @@ public struct PhotoEdit: Identifiable, Hashable, Sendable {
 }
 
 /// The device that made a change, and when.
-public struct Author: Hashable, Sendable {
+public struct Author: Hashable, Codable, Sendable {
     public var device: String
     public var deviceKind: Device.Kind
     public var date: Date

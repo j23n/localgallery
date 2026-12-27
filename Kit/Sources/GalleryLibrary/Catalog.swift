@@ -4,7 +4,7 @@ import GalleryModel
 /// Everything read from the documents, and the state that the screens get
 /// from it. It asks nobody, so every device works out the same from the same
 /// documents.
-struct Catalog: Sendable {
+struct Catalog: Equatable, Sendable {
     var photos: [String: PhotoEntry] = [:]
     var albums: [String: AlbumEntry] = [:]
     var people: [String: PersonEntry] = [:]

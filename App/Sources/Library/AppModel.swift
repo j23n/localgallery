@@ -128,6 +128,9 @@ final class AppModel {
         guard self.isActive != isActive else { return }
         self.isActive = isActive
         syncing?.setActive(isActive)
+        #if os(iOS)
+            if !isActive { BackgroundSync.finish { [opened] in await opened?.leave() } }
+        #endif
         guard isActive else { return }
         widgets?.refresh()
         copyNewPhotos()

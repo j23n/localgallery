@@ -4,6 +4,7 @@ import GalleryPlaces
 
 /// Finds trips, busy days and albums that make a memory.
 struct Finder {
+    /// All of them, each at its number.
     private let shots: [Shot]
     private let albums: [Album]
     private let names: (Place) -> TownName?
@@ -22,11 +23,12 @@ struct Finder {
     /// Newest first.
     func memories() -> [Memory] {
         var events = trips()
-        let away = Set(events.flatMap { $0.shots.map(\.id) })
-        events += busyDays(shots.filter { !away.contains($0.id) })
+        var isAway = [Bool](repeating: false, count: shots.count)
+        for event in events { for shot in event.shots { isAway[shot.number] = true } }
+        events += busyDays(shots.filter { !isAway[$0.number] })
 
         var result: [Memory] = [], taken: Set<EntityID> = []
-        let named = albums(matching: events)
+        let shotsOfAlbums = shotsOfAlbums(), named = albums(matching: events, shotsOfAlbums)
         for (index, event) in events.enumerated() {
             let album = named[index], days = event.shots[0].day...event.shots[event.shots.count - 1].day
             if let album { taken.insert(album.id) }
@@ -35,12 +37,10 @@ struct Finder {
                     id: Memory.id(from: days.lowerBound), kind: event.isTrip ? .trip : .busyDays,
                     title: album?.name ?? title(of: event, days), cover: album?.cover, shots: Shot.moments(event.shots)))
         }
-        let known = Dictionary(shots.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        for album in albums where album.kind == .album && !album.name.isEmpty && !taken.contains(album.id) {
+        for (album, found) in zip(albums, shotsOfAlbums) where !found.isEmpty && !taken.contains(album.id) {
             // One with most of the library in it says nothing.
             guard album.photos.count >= fewest, album.photos.count * 2 < shots.count else { continue }
-            let found = album.photos.compactMap { known[$0] }.sorted { ($0.date.date, $0.id) < ($1.date.date, $1.id) }
-            let moments = Shot.moments(found)
+            let moments = Shot.moments(found.sorted().map { shots[$0] })
             guard moments.count >= fewest else { continue }
             result.append(Memory(id: "album/" + album.id, kind: .album, title: album.name, cover: album.cover, shots: moments))
         }
@@ -114,14 +114,23 @@ struct Finder {
 
     // MARK: Names
 
+    /// The numbers of the shots in each album. Nothing for folders and albums
+    /// without a name.
+    private func shotsOfAlbums() -> [[Int]] {
+        let hasAlbums = albums.contains { !$0.photos.isEmpty }
+        var numbers = Dictionary<EntityID, Int>(minimumCapacity: hasAlbums ? shots.count : 0)
+        if hasAlbums { for shot in shots { numbers[shot.id] = shot.number } }
+        return albums.map { $0.kind == .album && !$0.name.isEmpty ? $0.photos.compactMap { numbers[$0] } : [] }
+    }
+
     /// The album with mostly the same photos, for each event that has one.
-    private func albums(matching events: [Event]) -> [Int: Album] {
-        var eventOf: [EntityID: Int] = [:]
-        for (index, event) in events.enumerated() { for shot in event.shots { eventOf[shot.id] = index } }
+    private func albums(matching events: [Event], _ shotsOfAlbums: [[Int]]) -> [Int: Album] {
+        var eventOf = [Int?](repeating: nil, count: shots.count)
+        for (index, event) in events.enumerated() { for shot in event.shots { eventOf[shot.number] = index } }
         var result: [Int: (album: Album, shared: Int)] = [:]
-        for album in albums where album.kind == .album && !album.name.isEmpty {
+        for (album, found) in zip(albums, shotsOfAlbums) where !found.isEmpty {
             var shared: [Int: Int] = [:]
-            for photo in album.photos { if let event = eventOf[photo] { shared[event, default: 0] += 1 } }
+            for number in found { if let event = eventOf[number] { shared[event, default: 0] += 1 } }
             for (event, count) in shared
             where count * 10 >= album.photos.count * 6 && count * 10 >= events[event].shots.count * 6 && count > result[event]?.shared ?? 0 {
                 result[event] = (album, count)

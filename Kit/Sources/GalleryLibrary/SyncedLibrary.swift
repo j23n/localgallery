@@ -23,7 +23,7 @@ public actor SyncedLibrary: Library {
     public nonisolated let shelf: (any PictureShelf)?
     /// Seals the kept catalog. Nil when the keys can't be read, and then none
     /// is kept.
-    private let catalogKey: SymmetricKey?
+    let catalogKey: SymmetricKey?
 
     private var loop: Task<Void, Never>?
     private var sleeper: Task<Void, any Error>?
@@ -64,7 +64,7 @@ public actor SyncedLibrary: Library {
     /// How many documents were read since the catalog was written down, whether
     /// it has groups since then that the file lacks, and when that was. Nil
     /// while there's no file.
-    var unkept = 0, hasNewGroups = false, keptAt: ContinuousClock.Instant?
+    var unkept = 0, hasNewGroups = false, keptAt: ContinuousClock.Instant?, keptCount = 0
     /// What the kept catalog, with which it opened, still needs.
     private var check = Check.none
     private var checking: Task<Void, Never>?
@@ -131,7 +131,7 @@ public actor SyncedLibrary: Library {
               let changed = try await engine.touched(since: kept.bookmark) else { return false }
         catalog = kept.catalog
         upToDate = kept.bookmark
-        keptAt = .now
+        (keptAt, keptCount) = (.now, catalog.count)
         // Another version may also sort in another way.
         let isCurrent = kept.version == configuration.version
         (isUnsorted, isUngrouped, hasAllClues) = (!kept.isSorted || !isCurrent, !kept.isGrouped || !isCurrent, kept.isGrouped)
@@ -179,10 +179,8 @@ public actor SyncedLibrary: Library {
             try await reading.lookForDeletion(of: id, engine)
             note(reading, of: id)
         }
-        while let id = changedMeanwhile[load]?.popFirst() {
-            try await readOnce(id)
-            for other in changedMeanwhile.keys where other != load { changedMeanwhile[other]?.insert(id) }
-        }
+        // Each load has a set of its own, so none waits for what another one reads.
+        while let id = changedMeanwhile[load]?.popFirst() { try await readOnce(id) }
     }
 
     // MARK: Writing it down
@@ -205,7 +203,10 @@ public actor SyncedLibrary: Library {
             changed.forEach(lookForFiles)
             await publish()
         }
+        let isNewVersion = check == .everything
         check = .none
+        // Right away, or the next start reads everything once more.
+        if isNewVersion { keeping.start { [weak self] _ in await self?.keep() } }
     }
 
     /// The photos with other files on this device than their entries say.
@@ -227,11 +228,13 @@ public actor SyncedLibrary: Library {
 
     /// Writes the catalog down when the next start would have much to do
     /// without it. In a large library it's many megabytes, so it does that
-    /// seldom.
+    /// seldom. But it doesn't wait when most of the library is new since, as in
+    /// a first import.
     /// - Parameter isLeaving: whether the app may stop soon.
     func keepSometimes(isLeaving: Bool = false) {
         guard keptAt == nil || unkept >= 100 || hasNewGroups else { return }
-        if let keptAt, !isLeaving, keptAt.duration(to: .now) < .seconds(300) { return }
+        let isMostlyNew = unkept >= max(100, keptCount)
+        if let keptAt, !isLeaving, !isMostlyNew, keptAt.duration(to: .now) < .seconds(300) { return }
         keeping.start { [weak self] _ in await self?.keep() }
     }
 
@@ -253,7 +256,7 @@ public actor SyncedLibrary: Library {
             let kept = KeptCatalog(
                 catalog: catalog, bookmark: bookmark, version: check == .everything ? "" : configuration.version, isSorted: !isUnsorted && !isSortingFaces,
                 isGrouped: !isUngrouped && !isGrouping && hasAllClues)
-            (unkept, hasNewGroups, keptAt) = (0, false, .now)
+            (unkept, hasNewGroups, keptAt, keptCount) = (0, false, .now, catalog.count)
             try await kept.write(to: KeptCatalog.file(of: configuration.folder), key: key)
             try await engine.forgetTouched(before: bookmark)
         } catch {

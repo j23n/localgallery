@@ -153,8 +153,42 @@ private struct NumberTagger: PhotoTagger {
         let new = try await SyncedLibraryOpener(configuration).open()
         for _ in 0..<500 where await new.state().photos.first?.name != "a.jpg" { try await Task.sleep(for: .milliseconds(10)) }
         #expect(await new.state().photos.map(\.name) == ["a.jpg"])
-        await new.keep()
+        // It's written down at once, so that the next start doesn't do it again.
+        for _ in 0..<500 where await KeptCatalog.read(from: file, key: key)?.version != "2" { try await Task.sleep(for: .milliseconds(10)) }
         #expect(await KeptCatalog.read(from: file, key: key)?.version == "2")
+    }
+
+    /// The file is from when the library was still empty.
+    @Test func doesntWaitWhenMostIsNew() async throws {
+        let mac = try await world.start(world.configuration("Mac")), file = await file(of: mac), key = try #require(await mac.catalogKey)
+        await mac.keep()
+        func kept(after count: Int) async throws -> Int? {
+            let from = await mac.catalog.photos.count
+            for number in from..<(from + count) { _ = try await mac.add(world.file("\(number).jpg", "photo \(number)")) }
+            await mac.keepSometimes()
+            await mac.keeping.finish()
+            return await KeptCatalog.read(from: file, key: key)?.catalog.photos.count
+        }
+        #expect(try await kept(after: 5) == 0)
+        let first = try #require(try await kept(after: 115))
+        #expect(first >= 50)
+        // Now a few are few again, until the person leaves.
+        await mac.keep()
+        #expect(try await kept(after: 5) == 120)
+    }
+
+    @Test(.timeLimit(.minutes(1))) func keepsWhileItReadsAndChanges() async throws {
+        let mac = try await world.start(world.configuration("Mac"))
+        for number in 0..<60 { try world.file("photos/\(number).jpg", "photo \(number)") }
+        let photos = try await mac.add(world.folder.appendingPathComponent("files/photos")).added
+        async let reading: Void = { for _ in 0..<5 { try await mac.load() } }()
+        async let keeping: Void = { for _ in 0..<5 { await mac.keep() } }()
+        for photo in photos { try await mac.perform(.setCaption(photo, "of " + photo)) }
+        try await reading
+        await keeping
+        #expect(await mac.state().photos.allSatisfy { $0.caption == "of " + $0.id })
+        await mac.keep()
+        #expect(try await reopen(mac).state().photos.allSatisfy { $0.caption == "of " + $0.id })
     }
 
     @Test func opensWithoutAFileOrWithADamagedOne() async throws {

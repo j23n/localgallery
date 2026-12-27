@@ -15,6 +15,8 @@ struct Catalog: Equatable, Sendable {
     /// Photos of nearly the same thing, also those that the person chose from.
     var similar: [[String]] = []
 
+    var count: Int { photos.count + albums.count + people.count + prints.count }
+
     /// - Parameter author: turns a device's ID into the name to show.
     func state(author: (Writer) -> Author) -> LibraryState {
         let roots = Dictionary(uniqueKeysWithValues: people.keys.map { ($0, root($0)) })

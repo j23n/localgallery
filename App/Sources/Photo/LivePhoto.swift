@@ -113,6 +113,8 @@ struct LiveVideo: View {
                 PlayerLayer(player: player) { live.hasFrame = $0 }
             }
         }
+        // Together, or the dark would show through while they fade.
+        .compositingGroup()
         .opacity(isShown ? 1 : 0)
         .animation(.easeInOut(duration: 0.2), value: isShown)
         .allowsHitTesting(false)

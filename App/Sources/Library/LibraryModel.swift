@@ -34,7 +34,7 @@ final class LibraryModel {
     let places = PlacesModel()
     let contacts: ContactsModel
     let orders: SortOrders
-    private(set) var index = Index(LibraryState())
+    private(set) var index = LibraryIndex()
     private(set) var isLoaded = false
     /// Whether the next state may be the one that it was prepared with.
     @ObservationIgnored private var isPrepared = false
@@ -109,67 +109,15 @@ final class LibraryModel {
         faces = FacePictures(library)
     }
 
-    /// What the screens look up often.
-    struct Index: Sendable {
-        let state: LibraryState
-        let photos: [EntityID: Photo]
-        let albums: [EntityID: Album]
-        let people: [EntityID: Person]
-        /// What a search finds each person by.
-        let names: [EntityID: String]
-        let grid: [Photo]
-        let months: [PhotoMonth]
-        /// The years with photos, newest first.
-        let years: [Int]
-        /// The people and tags on all of the grid's photos.
-        let choices: SearchChoices
-        /// Browsable photos of each person, newest first.
-        let photosOfPerson: [EntityID: [Photo]]
-        /// Browsable photos of all albums in each folder, newest first.
-        let photosOfFolder: [EntityID: [Photo]]
-        /// How many photos each album or folder shows.
-        let photoCounts: [EntityID: Int]
-        /// The albums without the folders, the one with the newest photo first.
-        let albumsByNewest: [Album]
-        /// Faces that the app gave each person's name, in the same order.
-        let guessesOfPerson: [EntityID: [FaceRef]]
-
-        init(_ state: LibraryState) {
-            self.state = state
-            photos = Dictionary(state.photos.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-            albums = Dictionary(state.albums.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-            people = Dictionary(state.people.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-            names = people.mapValues { [$0.name, $0.contact?.name].compactMap(\.self).joined(separator: " ") }
-            grid = state.photos.browsable
-            months = grid.byMonth()
-            years = Set(months.map(\.year)).sorted(by: >)
-            choices = SearchChoices(grid)
-            photosOfFolder = state.photosOfFolders(grid)
-            photoCounts = state.countsOfAlbums(photos).merging(photosOfFolder.mapValues(\.count)) { count, _ in count }
-            albumsByNewest = state.albumsByNewest(photos)
-            var ofPerson: [EntityID: [Photo]] = [:]
-            var guesses: [EntityID: [FaceRef]] = [:]
-            for photo in grid {
-                for person in photo.people { ofPerson[person, default: []].append(photo) }
-                for face in photo.faces where face.isGuess {
-                    if let person = face.person {
-                        guesses[person, default: []].append(FaceRef(photo: photo.id, face: face.id))
-                    }
-                }
-            }
-            photosOfPerson = ofPerson
-            guessesOfPerson = guesses
-        }
-    }
-
     /// Works out everything that the first screens show, so that nothing comes
     /// in later when the library opens on them.
     func prepare() async {
         var updates = library.updates().makeAsyncIterator()
         guard !isLoaded, let state = await updates.next() else { return }
         async let isRemembered: Void = memories.prepare(state)
-        let index = await Task.detached { Index(state) }.value
-        await places.prepare(index)
+        async let isPlaced: Void = places.prepare(state)
+        let index = await LibraryIndex(state)
+        await isPlaced
         await isRemembered
         self.index = index
         (isLoaded, isPrepared) = (true, true)
@@ -180,15 +128,16 @@ final class LibraryModel {
     func follow() async {
         for await state in library.updates() {
             defer { isPrepared = false }
-            if isPrepared, state == index.state { continue }
-            index = await Task.detached { Index(state) }.value
+            // To compare two large ones takes a while.
+            if isPrepared, await Task.detached(operation: { [old = index.state] in state == old }).value { continue }
+            index = await LibraryIndex(state)
             orders.forgetSorted()
             isLoaded = true
             memories.update(state)
             faces.prepare(state)
             // This also looks up the name of every place, so that the first
             // search doesn't have to.
-            places.update(index)
+            places.update(state)
         }
     }
 

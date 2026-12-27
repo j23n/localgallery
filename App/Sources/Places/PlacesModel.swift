@@ -18,7 +18,7 @@ final class PlacesModel {
     private var pins: [Pin] = []
     @ObservationIgnored private var work: Task<Void, Never>?
     /// The library that came while it was still busy with the one before.
-    @ObservationIgnored private var next: LibraryModel.Index?
+    @ObservationIgnored private var next: LibraryState?
 
     /// What the map depends on. Most changes to the library leave it as it is.
     private struct Pin: Equatable, Sendable {
@@ -34,31 +34,32 @@ final class PlacesModel {
     }
 
     /// Sorts the photos of the library's first state, before there's a screen.
-    func prepare(_ index: LibraryModel.Index) async { show(await Task.detached { Self.sort(index, old: []) }.value) }
+    func prepare(_ state: LibraryState) async { show(await Task.detached { Self.sort(state, old: []) }.value) }
 
     /// Sorts the photos of a new state of the library. An import has many
     /// states in a row, and only the last one counts.
-    func update(_ index: LibraryModel.Index) {
-        next = index
+    func update(_ state: LibraryState) {
+        next = state
         guard work == nil else { return }
         work = Task {
-            while let index = next {
+            while let state = next {
                 next = nil
                 let old = pins
-                show(await Task.detached(priority: .utility) { Self.sort(index, old: old) }.value)
+                show(await Task.detached(priority: .utility) { Self.sort(state, old: old) }.value)
             }
             work = nil
         }
     }
 
-    private nonisolated static func sort(_ index: LibraryModel.Index, old: [Pin]) -> Result {
-        let hidden = Set(index.state.people.filter(\.isHidden).map(\.id))
-        let pins = index.grid.compactMap { photo in
+    private nonisolated static func sort(_ state: LibraryState, old: [Pin]) -> Result {
+        let hidden = Set(state.people.filter(\.isHidden).map(\.id)), grid = state.photos.browsable
+        let pins = grid.compactMap { photo in
             photo.place.flatMap { PhotoMap.isOnMap($0) ? Pin(photo: photo.id, place: $0) : nil }
         }
+        PlaceNames.shared.learn(grid.compactMap(\.place))
         return Result(
-            found: PhotoPlaces(index.grid, unwanted: hidden), pins: pins,
-            map: pins == old ? nil : (PhotoMap(index.grid), MapArea(around: pins.map(\.place))))
+            found: PhotoPlaces(grid, unwanted: hidden), pins: pins,
+            map: pins == old ? nil : (PhotoMap(grid), MapArea(around: pins.map(\.place))))
     }
 
     private func show(_ result: Result) {

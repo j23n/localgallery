@@ -12,7 +12,7 @@ struct PinMap {
     let map: PhotoMap
     /// Another one for each new `map`.
     let version: Int
-    let photos: [EntityID: Photo]
+    let photos: PhotosByID
     let pictures: PictureCache
     let scale: CGFloat
     let open: (PhotoSpot) -> Void

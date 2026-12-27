@@ -13,7 +13,7 @@ struct MapPin: Equatable, Identifiable {
     var id: EntityID { spot.id }
 
     /// Nil when its newest photo isn't there anymore.
-    init?(_ spot: PhotoSpot, _ photos: [EntityID: Photo]) {
+    init?(_ spot: PhotoSpot, _ photos: PhotosByID) {
         guard let photo = photos[spot.id] else { return nil }
         self.spot = spot
         picture = PictureKey(photo, size: .thumb)

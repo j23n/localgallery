@@ -108,7 +108,7 @@ struct PhotoEntry: Sendable {
             editors[key] = Writer(device: stored.device, date: at)
             finished[key] = stored.file
             edits.append(PhotoEdit(id: key, steps: stored.steps, base: stored.base == StoredEdit.original ? nil : stored.base,
-                                   author: Author(device: "", deviceKind: .mac, date: at)))
+                                   author: Author(device: "", deviceKind: .mac, date: at), isLive: blobs["live." + key] != nil))
         }
         edits.sort { ($0.author.date, $0.id) < ($1.author.date, $1.id) }
 

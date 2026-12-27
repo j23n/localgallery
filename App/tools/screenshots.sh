@@ -19,6 +19,8 @@ screens=(
     "photos|-library sample -show photos"
     "photos-by-size|-library sample -show photos -photoOrders {photos=size;}"
     "photo|-library sample -open photo:lake"
+    "live|-library sample -open photo:snow"
+    "live-playing|-library sample -open photo:snow -play YES"
     "editor|-library sample -open photo:lake -edit YES"
     "albums|-library sample -show album:trips -openFolders album:trips,album:coast"
     "folder|-library sample -open album:trips"

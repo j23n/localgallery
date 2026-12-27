@@ -100,6 +100,15 @@ Both devices have to use the same place. No push comes from either, so a device 
 
 Neither has been tried on a real iPhone or iPad yet.
 
+## Live Photos
+
+A photo with *LIVE* at the top left moves. Press and hold it on an iPhone or iPad, or force click it on a Mac with a Force Touch trackpad. It goes back to the photo when you let go. A click on *LIVE* plays it once, also with a mouse. The speaker next to it turns the sound off for all Live Photos.
+
+- **The video** is fetched when you play it the first time, if it isn't on this device. That needs a connection.
+- **Edits:** a photo that you edit in LocalGallery doesn't move, because the video doesn't have the edit. *Show Original* brings it back. One that was edited in Apple Photos plays with that edit.
+
+`App/tools/run.sh mac main -library sample -open photo:snow` opens a drawn one, and `-play YES` plays it.
+
 ## What the app works on
 
 While photos come in, or the app looks for faces and tags, a bar floats low over the photos. It says how far that is. For several things, it shows the percentage of the one that has the most left to do. An import doesn't wait for faces and tags: the app looks at its photos meanwhile, the newest first, and goes on after the import. The bar leaves out photos whose pictures aren't on this device yet, and goes away while the device is hot or saves power. A photo that's open shows without it. The upload after you turn on sync is in the bar too, until fewer than 20 files are left. While it doesn't work, the bar leaves it out, and *Activity* says why.
@@ -115,7 +124,7 @@ While photos come in, or the app looks for faces and tags, a bar floats low over
 
 An iPhone or iPad goes on with an upload after you leave the app: for some seconds to send your last change, after an import until it's done, for some seconds now and then, and at times while it charges and you don't use it. The system shows the upload after an import and lets you stop it. It can end any of these early; then the upload goes on later where it stopped. If you swipe the app away in the app switcher, it uploads nothing until you open it again. A Mac uploads while the app is running, also without a window, and doesn't go to sleep by itself meanwhile.
 
-Thumbnails are on every device. Whether all originals are too is a switch in *Settings > Sync*. A Mac keeps them all at first. While it's off and sync is on, the button below it deletes the originals here that have gone up with sync. When less than 5 GB are free, the app does that by itself, for the oldest photos first, and after the originals the larger previews. An original comes back when you zoom into the photo, edit, share or export it, or play a video. If you turn the switch off on all your devices, the only copy of an original may be the one where the library syncs.
+Thumbnails are on every device. Whether all originals are too is a switch in *Settings > Sync*. A Mac keeps them all at first. While it's off and sync is on, the button below it deletes the originals here that have gone up with sync. When less than 5 GB are free, the app does that by itself, for the oldest photos first, and after the originals the larger previews. An original comes back when you zoom into the photo, edit, share or export it, or play a video or a Live Photo. If you turn the switch off on all your devices, the only copy of an original may be the one where the library syncs.
 
 ## Work on it
 

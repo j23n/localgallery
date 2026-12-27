@@ -115,6 +115,12 @@ private struct GridCell: View {
                         .foregroundStyle(.white)
                         .shadow(radius: 2)
                         .padding(6)
+                } else if photo.playsLive {
+                    Image(systemName: "livephoto")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.white)
+                        .shadow(radius: 2)
+                        .padding(6)
                 }
             }
             .accessibilityElement()
@@ -126,7 +132,7 @@ private struct GridCell: View {
     }
 
     private var label: String {
-        var parts = [photo.kind == .video ? "Video" : "Photo"]
+        var parts = [Words.kind(photo)]
         if !photo.caption.isEmpty { parts.append(photo.caption) }
         if let taken = photo.taken { parts.append(Words.day(taken)) }
         if photo.isFavorite { parts.append("favorite") }

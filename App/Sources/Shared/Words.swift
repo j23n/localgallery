@@ -9,6 +9,9 @@ import GalleryPlaces
 /// Texts that several screens share.
 enum Words {
     static func photos(_ count: Int) -> String { count == 1 ? "1 photo" : "\(count.formatted()) photos" }
+    static func kind(_ photo: Photo) -> String {
+        photo.kind == .video ? "Video" : photo.playsLive ? "Live Photo" : "Photo"
+    }
     static func places(_ count: Int) -> String { count == 1 ? "1 place" : "\(count.formatted()) places" }
     static func things(_ count: Int) -> String { count == 1 ? "1 thing to review" : "\(count) things to review" }
     /// At the start of a sentence.

@@ -120,6 +120,20 @@ public actor SampleLibrary: Library {
         return url
     }
 
+    public func liveVideo(of photo: EntityID) async throws -> URL {
+        guard let entry = state.photos.first(where: { $0.id == photo }), entry.playsLive else { throw LibraryError.notFound }
+        let video: URL
+        switch pictures[photo] {
+        case .drawn(let name), .shot(let name, _): video = try SampleContent.video(named: name)
+        case .file, nil: throw LibraryError.notFound
+        }
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let url = folder.appending(path: entry.name).deletingPathExtension().appendingPathExtension("mov")
+        try FileManager.default.copyItem(at: video, to: url)
+        return url
+    }
+
     public func release(_ url: URL) async {
         try? FileManager.default.removeItem(at: url.deletingLastPathComponent())
     }

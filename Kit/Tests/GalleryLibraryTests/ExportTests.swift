@@ -46,4 +46,22 @@ import Testing
         #expect(try Data(contentsOf: copy) == Data("photo a".utf8))
         #expect(await phone.state().photos.first { $0.id == id }?.onDevice == [.thumb, .preview])
     }
+
+    @Test func aPhoneFetchesALiveVideoToPlayIt() async throws {
+        let world = try World(), mac = try await world.first()
+        let file = try world.file("in/a.jpg", "photo a")
+        try world.file("in/a.mov", "live a")
+        let id = try #require(try await mac.add(file.deletingLastPathComponent()).added.first)
+        let phone = try await world.join("Phone", to: mac)
+        try await world.settle(mac, phone)
+        let photo = try #require(await phone.state().photos.first { $0.id == id })
+        #expect(photo.playsLive && photo.onDevice == [.thumb, .preview])
+        let video = try await phone.liveVideo(of: id)
+        #expect(video.lastPathComponent == "a.mov")
+        #expect(try Data(contentsOf: video) == Data("live a".utf8))
+        // The original stays where it is.
+        #expect(await phone.state().photos.first { $0.id == id }?.onDevice == [.thumb, .preview])
+        await phone.release(video)
+        #expect(!FileManager.default.fileExists(atPath: video.path))
+    }
 }

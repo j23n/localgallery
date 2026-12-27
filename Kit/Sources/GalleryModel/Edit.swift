@@ -12,12 +12,15 @@ public struct PhotoEdit: Identifiable, Hashable, Sendable {
     /// The finished picture the steps start from; nil starts from the original.
     public var base: EditID?
     public var author: Author
+    /// Whether another app made a Live Photo's video for its finished picture.
+    public var isLive: Bool
 
-    public init(id: EditID, steps: EditSteps?, base: EditID? = nil, author: Author) {
+    public init(id: EditID, steps: EditSteps?, base: EditID? = nil, author: Author, isLive: Bool = false) {
         self.id = id
         self.steps = steps
         self.base = base
         self.author = author
+        self.isLive = isLive
     }
 }
 

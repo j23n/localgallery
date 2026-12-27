@@ -322,16 +322,30 @@ private struct SidebarSync: View {
         // The row says how long ago the last sync was.
         TimelineView(.everyMinute) { _ in
             VStack(alignment: .leading, spacing: 4) {
-                if let syncing = app.syncing { SyncStatusRow(model: syncing) }
+                if let syncing = app.syncing { SyncStatusRow(model: syncing).labelStyle(FooterLabelStyle()) }
                 Text("\(Words.photos(library.index.grid.count)), \(Words.bytes(library.state.sync.libraryBytes))")
                     .font(.caption)
                     .foregroundStyle(Design.ink2)
                     // Below the row's text, not its symbol.
-                    .padding(.leading, 34)
+                    .padding(.leading, FooterLabelStyle.textStart)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(12)
             .contentShape(.rect)
+        }
+    }
+}
+
+/// Gives the symbol a fixed width, so that a line below can start where the
+/// label's text does. Outside a list, a label's own look depends on the system.
+private struct FooterLabelStyle: LabelStyle {
+    private static let symbolWidth: CGFloat = 22, spacing: CGFloat = 8
+    static let textStart = symbolWidth + spacing
+
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: Self.spacing) {
+            configuration.icon.frame(width: Self.symbolWidth)
+            configuration.title
         }
     }
 }

@@ -1,6 +1,15 @@
 {
-  "originHash" : "37d54bd284736edd77500bdeb97b1c67a247a0421e17a1b3a4f5173c423b663f",
+  "originHash" : "091da3f088960a6056aa4495e44f2412ca8976dcc0d21ac0ba705e2b6fc55f5d",
   "pins" : [
+    {
+      "identity" : "automerge-swift",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/automerge/automerge-swift.git",
+      "state" : {
+        "revision" : "aa45d17ac92cef2b8ded63b47e65a28dc85e3418",
+        "version" : "0.7.2"
+      }
+    },
     {
       "identity" : "sqlcipher.swift",
       "kind" : "remoteSourceControl",
@@ -26,6 +35,14 @@
       "state" : {
         "revision" : "df01f95c89b1e93435419ed15ffd51c9d98293db",
         "version" : "5.4.0"
+      }
+    },
+    {
+      "identity" : "synckit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/j23n/synckit.git",
+      "state" : {
+        "revision" : "643ae54edb4697fbbc5e548135b9bbac8a111d4f"
       }
     }
   ],

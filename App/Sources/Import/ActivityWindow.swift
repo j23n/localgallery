@@ -220,6 +220,7 @@
                     BarCard(fraction: look.fraction ?? 0, text: look.brief, detail: look.filesLeft ?? "")
                 // The text above says why.
                 case .waiting: Fact("pause.circle", look.headline.title)
+                case .asking: Fact("exclamationmark.circle", look.headline.title)
                 case .done: Fact("checkmark.circle", look.headline.title, look.headline.detail)
                 }
             } buttons: {

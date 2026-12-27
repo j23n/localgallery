@@ -102,6 +102,24 @@ import Testing
     #expect(SyncLook(headline, isFirst: true, upload: upload, files: 300).status == .starting)
 }
 
+@MainActor @Test func theActivitySaysThatSyncHasQuestions() async throws {
+    let library = SampleLibrary(filled: true, render: Renderer.jpeg)
+    let model = SyncModel(
+        app: Libraries.info, service: try await SampleSync(library, isOn: true), defaults: try freshDefaults())
+    await model.start()
+    func look() throws -> SyncLook {
+        SyncLook(
+            try #require(model.headline), asksPerson: model.badge > 0, isFirst: model.isFirstSync, upload: nil, files: 0
+        )
+    }
+    let before = try look()
+    #expect(before.status == .done)
+    model.appQuestions = 2
+    let after = try look()
+    #expect(after.status == .asking && after.brief == "2 questions for you")
+    #expect(after.text.hasSuffix(". The Sync page in the settings says what it needs from you."))
+}
+
 @MainActor @Suite struct LookTests {
     private func look(_ state: LookState, isOn: Bool = true) -> Look {
         Look(.tags, LibraryState(tagging: Tagging(isOn: isOn, look: state)))

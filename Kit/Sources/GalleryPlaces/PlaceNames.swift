@@ -131,9 +131,12 @@ struct Towns: Sendable {
                 for record in first..<end {
                     let offset = records + Self.recordSize * record
                     let radius = Double(number(at: offset + 8, as: UInt16.self)) / 10
+                    let north = Double(number(at: offset, as: Int32.self)) / 1e5
+                    // Most are farther to the north or south alone than the
+                    // nearest so far. That's quick to see.
+                    guard abs(north - place.latitude) * 111 - radius <= max(0, nearest?.distance ?? reach) else { continue }
                     let distance = Self.kilometers(
-                        latitude, place.longitude, Double(number(at: offset, as: Int32.self)) / 1e5 * .pi / 180,
-                        Double(number(at: offset + 4, as: Int32.self)) / 1e5) - radius
+                        latitude, place.longitude, north * .pi / 180, Double(number(at: offset + 4, as: Int32.self)) / 1e5) - radius
                     if distance <= 0, radius > city?.radius ?? 0 { city = (record, radius) }
                     if distance < nearest?.distance ?? reach { nearest = (record, distance) }
                 }

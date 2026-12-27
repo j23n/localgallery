@@ -67,7 +67,9 @@ struct LibraryView: View {
         Group {
             if Self.hasSidebar { split } else { tabs }
         }
-        .onChange(of: app.link, initial: true) { if app.link != nil { section = .collections } }
+        .onChange(of: app.linkToShow, initial: true) {
+            if let link = app.linkToShow { section = link.section }
+        }
         // Here, because Collections may not have been open yet.
         .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: DispatchQueue.main)) { _ in
             library.memories.pickToday()
@@ -147,8 +149,8 @@ struct LibraryView: View {
 
     @ViewBuilder private func screens(of section: Section) -> some View {
         switch section {
-        case .photos: Screens { PhotosView() }
-        case .collections: Screens(followsLinks: true, hasSharedParts: true) { CollectionsView() }
+        case .photos: Screens(following: .photos) { PhotosView() }
+        case .collections: Screens(following: .collections, hasSharedParts: true) { CollectionsView() }
         case .search: Screens { SearchTab() }
         case .people: Screens { PeopleView() }
         case .places: Screens { PlacesView() }
@@ -185,8 +187,8 @@ private struct SidebarBars: ViewModifier {
 struct Screens<Content: View>: View {
     @Environment(AppModel.self) private var app
     @Environment(LibraryModel.self) private var library
-    /// Whether this section shows what a widget links to.
-    var followsLinks = false
+    /// The section that this is, if a widget can link to it.
+    var following: LibraryView.Section?
     /// Whether SyncKit's screens are on the first one. They bring their own
     /// text colors.
     var hasSharedParts = false
@@ -216,10 +218,13 @@ struct Screens<Content: View>: View {
                 .environment(path)
             }
         }
-        .onChange(of: library.isLoaded ? app.link : nil, initial: true) { _, link in
-            guard followsLinks, let link else { return }
-            path.routes = library.screens(for: link)
+        .onChange(of: library.isLoaded ? app.linkToShow : nil, initial: true) { _, link in
+            guard let link, link.section == following else { return }
+            let routes = library.screens(for: link)
             app.link = nil
+            // On an iPad, a section stays white if it opens its screens while it takes
+            // the place of one that has some open too.
+            if LibraryView.hasSidebar { Task { path.routes = routes } } else { path.routes = routes }
         }
     }
 

@@ -38,6 +38,11 @@ final class AppModel {
     var isOnBlack = false
     /// Where a click on a widget leads, until the library shows it.
     var link: WidgetLink?
+    /// The link, once the library can show it. That closes an open editor, so it
+    /// waits for one with changes.
+    var linkToShow: WidgetLink? { changedEditors.isEmpty ? link : nil }
+    /// The open editors where something was changed.
+    private var changedEditors: Set<ObjectIdentifier> = []
     @ObservationIgnored private let source: LibrarySource
     @ObservationIgnored private var opened: LibrarySource.Opened?
     @ObservationIgnored private var widgets: WidgetPublisher?
@@ -67,6 +72,11 @@ final class AppModel {
     var canGoOffline: Bool {
         if case .synced = source { Libraries.usesFolder } else { false }
     }
+
+    /// Something was changed in an editor. It counts until the editor closes, or a
+    /// slider on its way over the start would close it.
+    func editorChanged(_ editor: EditorModel) { changedEditors.insert(ObjectIdentifier(editor)) }
+    func editorClosed(_ editor: EditorModel) { changedEditors.remove(ObjectIdentifier(editor)) }
 
     /// Opens the library once, however many windows there are.
     func start() async {

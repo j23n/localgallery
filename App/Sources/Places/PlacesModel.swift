@@ -33,6 +33,9 @@ final class PlacesModel {
         var map: (map: PhotoMap, area: MapArea?)?
     }
 
+    /// Sorts the photos of the library's first state, before there's a screen.
+    func prepare(_ index: LibraryModel.Index) async { show(await Task.detached { Self.sort(index, old: []) }.value) }
+
     /// Sorts the photos of a new state of the library. An import has many
     /// states in a row, and only the last one counts.
     func update(_ index: LibraryModel.Index) {

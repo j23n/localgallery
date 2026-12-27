@@ -206,7 +206,7 @@ public actor SyncedLibrary: Library {
         let isNewVersion = check == .everything
         check = .none
         // Right away, or the next start reads everything once more.
-        if isNewVersion { keeping.start { [weak self] _ in await self?.keep() } }
+        if isNewVersion { startKeeping() }
     }
 
     /// The photos with other files on this device than their entries say.
@@ -235,7 +235,7 @@ public actor SyncedLibrary: Library {
         guard keptAt == nil || unkept >= 100 || hasNewGroups else { return }
         let isMostlyNew = unkept >= max(100, keptCount)
         if let keptAt, !isLeaving, !isMostlyNew, keptAt.duration(to: .now) < .seconds(300) { return }
-        keeping.start { [weak self] _ in await self?.keep() }
+        startKeeping()
     }
 
     /// The person left the app. Returns once what's worth it is written down.
@@ -245,6 +245,14 @@ public actor SyncedLibrary: Library {
     }
 
     func keep() async {
+        startKeeping()
+        await keeping.finish()
+    }
+
+    /// One at a time, or an older file could come after a newer one.
+    private func startKeeping() { keeping.start { [weak self] _ in await self?.write() } }
+
+    private func write() async {
         guard let key = catalogKey, let upToDate else { return }
         do {
             // A change may be in the documents and not in the catalog yet. So

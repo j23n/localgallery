@@ -22,6 +22,15 @@ public final class PlaceNames: Sendable {
         names(of: place).map { ([$0.name] + $0.others).joined(separator: "\n") }
     }
 
+    /// Looks up many places at the same time, so that they are known when the
+    /// screens ask for them one by one.
+    public func learn(_ places: some Sequence<Place>) {
+        let new = cache.unknown(places.lazy.map(Self.spot)), size = 64
+        DispatchQueue.concurrentPerform(iterations: (new.count + size - 1) / size) { part in
+            for place in new.dropFirst(part * size).prefix(size) { _ = names(of: place) }
+        }
+    }
+
     /// The nearest town and its country, apart.
     public func town(at place: Place) -> TownName? { names(of: place)?.town }
 
@@ -31,12 +40,16 @@ public final class PlaceNames: Sendable {
         var town: TownName
     }
 
+    /// To about 100 m, so that the photos of one spot are looked up once.
+    private static func spot(_ place: Place) -> Place {
+        Place(latitude: (place.latitude * 1000).rounded() / 1000, longitude: (place.longitude * 1000).rounded() / 1000)
+    }
+
     private func names(of place: Place) -> Names? {
-        // To about 100 m, so that the photos of one spot are looked up once.
-        let place = Place(latitude: (place.latitude * 1000).rounded() / 1000, longitude: (place.longitude * 1000).rounded() / 1000)
+        let place = Self.spot(place)
         return cache.names(of: place) {
             guard let (town, distance) = towns?.nearest(to: place) else { return nil }
-            let country = Locale.current.localizedString(forRegionCode: town.country)
+            let country = cache.country(town.country)
             let name = [town.name, country].compactMap { $0 }.joined(separator: ", ")
             return Names(
                 name: distance > 5 ? "Near \(name)" : name, others: town.otherNames,
@@ -48,6 +61,23 @@ public final class PlaceNames: Sendable {
     private final class Cache: @unchecked Sendable {
         private let lock = NSLock()
         private var known: [Place: Names?] = [:]
+        private var countries: [String: String?] = [:]
+
+        func unknown(_ places: some Sequence<Place>) -> [Place] {
+            lock.withLock {
+                var new: Set<Place> = []
+                for place in places where known[place] == nil { new.insert(place) }
+                return Array(new)
+            }
+        }
+
+        /// A country in the person's language.
+        func country(_ code: String) -> String? {
+            if let name = lock.withLock({ countries[code] }) { return name }
+            let name = Locale.current.localizedString(forRegionCode: code)
+            lock.withLock { countries[code] = .some(name) }
+            return name
+        }
 
         func names(of place: Place, _ find: () -> Names?) -> Names? {
             if let names = lock.withLock({ known[place] }) { return names }
@@ -75,6 +105,12 @@ public struct TownName: Hashable, Sendable {
         self.countryCode = countryCode
         self.number = number
     }
+
+    /// Without the names, which take longer. The number is enough.
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(number)
+        hasher.combine(town.utf8.first)
+    }
 }
 
 /// The list of towns, read in place. Its layout is in `Kit/tools/towns.py`.
@@ -93,6 +129,8 @@ struct Towns: Sendable {
     private let count: Int
     private let records: Int
     private let names: Int
+    /// The largest radius of a town in each cell, in 100 m.
+    private let widest: [UInt16]
 
     /// Nil when it isn't a whole list.
     init?(_ data: Data) {
@@ -101,11 +139,21 @@ struct Towns: Sendable {
         guard data.count >= records, data.prefix(4) == Data("TWN1".utf8) else { return nil }
         count = Int(data.dropFirst(4).withUnsafeBytes { UInt32(littleEndian: $0.loadUnaligned(as: UInt32.self)) })
         names = records + Self.recordSize * count
-        guard data.count >= names, start(of: Self.cells) == count else { return nil }
+        guard data.count >= names else { return nil }
+        let (count, records) = (count, records)
+        widest = data.withUnsafeBytes { bytes in
+            func start(of cell: Int) -> Int { min(Int(Self.number(bytes, 8 + 4 * cell, UInt32.self)), count) }
+            return (0..<Self.cells).map { cell in
+                (start(of: cell)..<max(start(of: cell), start(of: cell + 1))).reduce(0) { max($0, Self.number(bytes, records + Self.recordSize * $1 + 8, UInt16.self)) }
+            }
+        }
+        guard start(of: Self.cells) == count else { return nil }
     }
 
-    private func number<T: FixedWidthInteger>(at offset: Int, as type: T.Type) -> T {
-        data.withUnsafeBytes { T(littleEndian: $0.loadUnaligned(fromByteOffset: offset, as: T.self)) }
+    private func number<T: FixedWidthInteger>(at offset: Int, as type: T.Type) -> T { data.withUnsafeBytes { Self.number($0, offset, type) } }
+
+    private static func number<T: FixedWidthInteger>(_ bytes: UnsafeRawBufferPointer, _ offset: Int, _ type: T.Type) -> T {
+        T(littleEndian: bytes.loadUnaligned(fromByteOffset: offset, as: T.self))
     }
 
     private func start(of cell: Int) -> Int { min(Int(number(at: 8 + 4 * cell, as: UInt32.self)), count) }
@@ -122,25 +170,33 @@ struct Towns: Sendable {
         let wide = min(180, reach / (111 * max(0.001, cos(latitude))))
         let rows = Self.row(place.latitude - reach / 111)...Self.row(place.latitude + reach / 111)
         let columns = wide >= 180 ? 0...359 : Int((place.longitude - wide).rounded(.down)) + 180...Int((place.longitude + wide).rounded(.down)) + 180
+        let own = (row: Self.row(place.latitude), column: Int(place.longitude.rounded(.down)) + 180)
 
         var city: (record: Int, radius: Double)?
         var nearest: (record: Int, distance: Double)?
-        for row in rows {
-            for column in columns {
-                let cell = row * 360 + (column + 360) % 360, first = start(of: cell), end = max(first, start(of: cell + 1))
-                for record in first..<end {
-                    let offset = records + Self.recordSize * record
-                    let radius = Double(number(at: offset + 8, as: UInt16.self)) / 10
-                    let north = Double(number(at: offset, as: Int32.self)) / 1e5
-                    // Most are farther to the north or south alone than the
-                    // nearest so far. That's quick to see.
-                    guard abs(north - place.latitude) * 111 - radius <= max(0, nearest?.distance ?? reach) else { continue }
-                    let distance = Self.kilometers(
-                        latitude, place.longitude, north * .pi / 180, Double(number(at: offset + 4, as: Int32.self)) / 1e5) - radius
-                    if distance <= 0, radius > city?.radius ?? 0 { city = (record, radius) }
-                    if distance < nearest?.distance ?? reach { nearest = (record, distance) }
-                }
+        func look(_ bytes: UnsafeRawBufferPointer, row: Int, column: Int) {
+            let cell = row * 360 + (column + 360) % 360, first = start(of: cell), end = max(first, start(of: cell + 1))
+            // No town in a cell that's farther away than this can matter.
+            let north = max(0, Double(row - 90) - place.latitude, place.latitude - Double(row - 89)) * 111
+            guard north - Double(widest[cell]) / 10 <= max(0, nearest?.distance ?? reach) else { return }
+            for record in first..<end {
+                let offset = records + Self.recordSize * record
+                let radius = Double(Self.number(bytes, offset + 8, UInt16.self)) / 10
+                let north = Double(Self.number(bytes, offset, Int32.self)) / 1e5
+                // Most are farther to the north or south alone than the
+                // nearest so far. That's quick to see.
+                guard abs(north - place.latitude) * 111 - radius <= max(0, nearest?.distance ?? reach) else { continue }
+                let distance = Self.kilometers(
+                    latitude, place.longitude, north * .pi / 180, Double(Self.number(bytes, offset + 4, Int32.self)) / 1e5) - radius
+                if distance <= 0, (radius, -record) > (city?.radius ?? 0, -(city?.record ?? 0)) { city = (record, radius) }
+                if (distance, record) < (nearest?.distance ?? reach, nearest?.record ?? 0) { nearest = (record, distance) }
             }
+        }
+        data.withUnsafeBytes { bytes in
+            // Its own cell first, because the nearest town is often in there and
+            // then few others have to be looked at.
+            if columns.contains(own.column) { look(bytes, row: own.row, column: own.column) }
+            for row in rows { for column in columns where (row, column) != own { look(bytes, row: row, column: column) } }
         }
         if let city { return (town(city.record), 0) }
         return nearest.map { (town($0.record), $0.distance) }

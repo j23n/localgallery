@@ -157,26 +157,42 @@ public struct SearchChoices: Hashable, Sendable {
     public init() {}
 
     public init(_ photos: [Photo]) {
-        var counts: [String: Int] = [:]
-        for photo in photos {
-            for person in Set(photo.people) { people[person, default: 0] += 1 }
-            var seen: Set<String> = []
-            for tag in photo.tags {
-                var tag = Substring(tag)
+        // Each tag with those above it, as numbers. A library has few different
+        // tags on many photos.
+        var numbers: [String: Int] = [:], paths: [[Int]] = []
+        func number(_ tag: String) -> Int {
+            if let known = numbers[tag] { return known }
+            let above = tag.lastIndex(of: "/").map { paths[number(String(tag[..<$0]))] } ?? []
+            numbers[tag] = paths.count
+            paths.append([paths.count] + above)
+            return paths.count - 1
+        }
+        var counts: [Int] = [], last: [Int] = []
+        for (index, photo) in photos.enumerated() {
+            for (place, person) in photo.people.enumerated() where !photo.people[..<place].contains(person) { people[person, default: 0] += 1 }
+            for tag in photo.tags where !tag.isEmpty {
+                let path = paths[number(tag)]
+                if counts.count < paths.count {
+                    counts += Array(repeating: 0, count: paths.count - counts.count)
+                    last += Array(repeating: -1, count: paths.count - last.count)
+                }
                 // Once for the photo, even when it has two tags below the same one.
-                while !tag.isEmpty, seen.insert(String(tag)).inserted {
-                    counts[String(tag), default: 0] += 1
-                    tag = tag.lastIndex(of: "/").map { tag[..<$0] } ?? ""
+                for number in path where last[number] != index {
+                    counts[number] += 1
+                    last[number] = index
                 }
             }
         }
-        tags = counts.map { TagCount(tag: $0.key, photos: $0.value) }.sorted {
+        tags = numbers.filter { !$0.key.isEmpty && counts[$0.value] > 0 }.map { TagCount(tag: $0.key, photos: counts[$0.value]) }.sorted {
             $0.tag.split(separator: "/").lexicographicallyPrecedes($1.tag.split(separator: "/")) {
                 let order = $0.localizedStandardCompare($1)
                 return order == .orderedSame ? $0 < $1 : order == .orderedAscending
             }
         }
     }
+
+    /// The same beside something else.
+    init(of photos: [Photo]) async { self.init(photos) }
 
     /// The tags in the most photos, without one that says no more than the one below it.
     public func mainTags(_ count: Int) -> [TagCount] {

@@ -112,6 +112,8 @@ public struct Memories: Sendable {
 /// What finding memories needs of a photo.
 struct Shot: Sendable {
     var id: EntityID
+    /// Its place in ``all(in:)``. To compare these is much faster than the IDs.
+    var number = 0
     var date: CaptureDate
     var day: Day
     var place: Place?
@@ -122,8 +124,9 @@ struct Shot: Sendable {
     /// someone hidden stay out of memories.
     static func all(in state: LibraryState) -> [Shot] {
         let hidden = Set(state.people.filter(\.isHidden).map(\.id))
-        return state.photos.browsable.compactMap { photo in
-            guard let taken = photo.taken, !photo.people.contains(where: hidden.contains) else { return nil }
+        // The library has the newest first, so they are nearly sorted.
+        var shots = state.photos.reversed().compactMap { photo -> Shot? in
+            guard photo.isBrowsable, let taken = photo.taken, !photo.people.contains(where: hidden.contains) else { return nil }
             var quality = 0
             if photo.isFavorite { quality += 4 }
             if !photo.people.isEmpty { quality += 1 }
@@ -131,7 +134,12 @@ struct Shot: Sendable {
             if photo.shownEdit != nil { quality += 1 }
             if photo.kind == .video { quality -= 3 }
             return Shot(id: photo.id, date: taken, day: Day(taken), place: photo.place, quality: quality)
-        }.sorted { ($0.date.date, $0.id) < ($1.date.date, $1.id) }
+        }
+        func isBefore(_ a: Shot, _ b: Shot) -> Bool { a.date.date == b.date.date ? a.id < b.id : a.date.date < b.date.date }
+        let isSorted = zip(shots, shots.dropFirst()).allSatisfy { !isBefore($1, $0) }
+        if !isSorted { shots.sort(by: isBefore) }
+        for index in shots.indices { shots[index].number = index }
+        return shots
     }
 
     /// The best of the photos taken within a minute of each other.

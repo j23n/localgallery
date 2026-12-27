@@ -59,7 +59,7 @@ struct DetailsReview: View {
 }
 
 /// One value to choose from what the devices have.
-private struct OptionList<Value: Hashable & Sendable>: View {
+private struct OptionList<Value: Hashable & Codable & Sendable>: View {
     let title: String
     let options: [ReviewOption<Value>]
     @Binding var picked: String?

@@ -130,13 +130,17 @@ final class AppModel {
         }
     }
 
+    /// The app may stop soon. Returns once the next start has what it needs to
+    /// be quick.
+    func leave() async { await opened?.leave() }
+
     /// The app came to the front, or left it.
     func setActive(_ isActive: Bool) {
         guard self.isActive != isActive else { return }
         self.isActive = isActive
         syncing?.setActive(isActive)
         #if os(iOS)
-            if !isActive { BackgroundSync.finish { [opened] in await opened?.leave() } }
+            if !isActive { BackgroundSync.finish { await self.leave() } }
         #endif
         guard isActive else { return }
         widgets?.refresh()

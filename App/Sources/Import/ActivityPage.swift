@@ -92,10 +92,17 @@
 
         var body: some View {
             VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    Label(title, systemImage: symbol).fontWeight(.semibold)
-                    Spacer()
-                    Text(state).monospacedDigit().foregroundStyle(Design.ink2)
+                // With large text, the state goes below, or both break within words.
+                ViewThatFits(in: .horizontal) {
+                    HStack {
+                        name
+                        Spacer()
+                        status
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        name
+                        status
+                    }
                 }
                 .accessibilityElement(children: .combine)
                 if let fraction { ProgressView(value: min(max(fraction, 0), 1)).accessibilityHidden(true) }
@@ -105,6 +112,9 @@
             .frame(maxWidth: .infinity, alignment: .leading)
             .card()
         }
+
+        private var name: some View { Label(title, systemImage: symbol).fontWeight(.semibold) }
+        private var status: some View { Text(state).monospacedDigit().foregroundStyle(Design.ink2) }
     }
 
     extension ActivityCard where More == EmptyView {

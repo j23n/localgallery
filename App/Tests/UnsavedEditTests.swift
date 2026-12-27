@@ -29,9 +29,10 @@ import Testing
 
     choice.chosen = .photos
     // Changed and put back.
+    let light = editor.steps.light
     editor.steps.light = .init(exposure: 0.5)
     #expect(choice.hasUnsavedEdit)
-    editor.steps.light = nil
+    editor.steps.light = light
     #expect(!choice.hasUnsavedEdit)
     choice.chosen = .people
     #expect(choice.section == .people)
@@ -44,9 +45,9 @@ import Testing
     choice.chosen = .people
     #expect(choice.isAsking)
     #expect(choice.section == .photos)
-    #expect(choice.chosen == .people)
+    // The sidebar stays there until then.
+    #expect(choice.chosen == .photos)
 
-    // The sidebar goes back to the section that shows.
     choice.isAsking = false
     choice.keepEditing()
     #expect(choice.chosen == .photos)
@@ -101,4 +102,31 @@ import Testing
     #expect(app.unsavedEditors.count == 1)
     editor.discard()
     #expect(app.unsavedEditors.isEmpty)
+}
+
+@MainActor @Test func theWindowClosesAfterTheAnswer() async throws {
+    let (library, choice, editor) = try await openEditor()
+    var closed = 0
+    #expect(choice.canClose { closed += 1 })
+
+    editor.steps.light = .init(exposure: 0.5)
+    #expect(!choice.canClose { closed += 1 })
+    #expect(choice.isAsking)
+    choice.isAsking = false
+    choice.keepEditing()
+    #expect(!choice.canClose { closed += 1 })
+    #expect(closed == 0)
+    #expect(await choice.save(to: library))
+    #expect(closed == 1)
+}
+
+@MainActor @Test func theWindowStaysWhenSavingFails() async throws {
+    let (library, choice, editor) = try await openEditor()
+    editor.steps.light = .init(exposure: 0.5)
+    #expect(await library.perform(.erase(["photo:lake"])))
+    var closed = 0
+    #expect(!choice.canClose { closed += 1 })
+    #expect(!(await choice.save(to: library)))
+    #expect(closed == 0)
+    #expect(choice.hasUnsavedEdit)
 }

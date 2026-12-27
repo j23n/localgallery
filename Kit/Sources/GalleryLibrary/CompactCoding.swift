@@ -12,7 +12,7 @@ enum CompactCoding {
     static func encode(_ value: some Encodable) throws -> Data {
         let encoder = CompactEncoder()
         try encoder.write(value)
-        return Data(encoder.bytes)
+        return Data(encoder.out.bytes)
     }
 
     static func decode<Value: Decodable>(_ type: Value.Type, from data: Data) throws -> Value {
@@ -37,18 +37,18 @@ private protocol Pairs {
 
 extension Dictionary: Pairs where Key == String, Value: Codable {
     fileprivate func write(to encoder: CompactEncoder) throws {
-        encoder.write(number: UInt64(count))
+        encoder.out.write(count: count)
         for (key, value) in self {
-            encoder.write(text: key)
+            encoder.out.write(text: key)
             try encoder.write(value)
         }
     }
 
     fileprivate static func read(from decoder: CompactDecoder) throws -> any Pairs {
-        let count = try decoder.count()
+        let count = try decoder.bytes.count()
         var result = Self(minimumCapacity: count)
         for _ in 0..<count {
-            let key = try decoder.text()
+            let key = try decoder.bytes.text()
             result[key] = try decoder.read(Value.self)
         }
         return result
@@ -72,7 +72,7 @@ private struct OwnWays {
 // MARK: Writing
 
 private final class CompactEncoder: Encoder {
-    var bytes: [UInt8] = []
+    var out = ByteWriter()
     /// The names of the fields so far. Each is written out once.
     private var names: [String: Int] = [:]
     private var ownWays = OwnWays()
@@ -94,32 +94,12 @@ private final class CompactEncoder: Encoder {
 
     func singleValueContainer() -> any SingleValueEncodingContainer { Single(encoder: self) }
 
-    func write(number: UInt64) {
-        var rest = number
-        while rest >= 0x80 {
-            bytes.append(UInt8(truncatingIfNeeded: rest) | 0x80)
-            rest >>= 7
-        }
-        bytes.append(UInt8(rest))
-    }
-
-    func write(signed: Int64) { write(number: UInt64(bitPattern: signed << 1 ^ signed >> 63)) }
-    func write(double: Double) { withUnsafeBytes(of: double.bitPattern.littleEndian) { bytes.append(contentsOf: $0) } }
-
-    func write(text: String) {
-        var text = text
-        text.withUTF8 {
-            write(number: UInt64($0.count))
-            bytes.append(contentsOf: $0)
-        }
-    }
-
     /// 0 ends the fields, 1 brings a new name, and more is a known one.
     func write(name: String) {
-        if let known = names[name] { return write(number: UInt64(known + 2)) }
+        if let known = names[name] { return out.write(count: known + 2) }
         names[name] = names.count
-        write(number: 1)
-        write(text: name)
+        out.write(number: 1)
+        out.write(text: name)
     }
 
     func write<Value: Encodable>(_ value: Value) throws {
@@ -128,15 +108,13 @@ private final class CompactEncoder: Encoder {
         isList = false
         defer { isList = outer }
         try value.encode(to: self)
-        if isList { bytes.append(CompactCoding.end) }
+        if isList { out.write(byte: CompactCoding.end) }
     }
 
     private func writeOwnWay(_ value: Any) throws {
         switch value {
-        case let value as Date: write(double: value.timeIntervalSinceReferenceDate)
-        case let value as Data:
-            write(number: UInt64(value.count))
-            bytes.append(contentsOf: value)
+        case let value as Date: out.write(date: value)
+        case let value as Data: out.write(data: value)
         case let value as any Pairs: try value.write(to: self)
         default: throw CompactCoding.Mismatch()
         }
@@ -172,7 +150,7 @@ private final class CompactEncoder: Encoder {
 
         mutating func encode<Value: Encodable>(_ value: Value) throws {
             count += 1
-            encoder.bytes.append(CompactCoding.element)
+            encoder.out.write(byte: CompactCoding.element)
             try encoder.write(value)
         }
 
@@ -188,11 +166,11 @@ private final class CompactEncoder: Encoder {
         var codingPath: [any CodingKey] { [] }
 
         func encodeNil() throws { throw CompactCoding.Mismatch() }
-        func encode(_ value: Bool) { encoder.bytes.append(value ? 1 : 0) }
-        func encode(_ value: String) { encoder.write(text: value) }
-        func encode(_ value: Double) { encoder.write(double: value) }
-        func encode(_ value: Int) { encoder.write(signed: Int64(value)) }
-        func encode(_ value: Int64) { encoder.write(signed: value) }
+        func encode(_ value: Bool) { encoder.out.write(byte: value ? 1 : 0) }
+        func encode(_ value: String) { encoder.out.write(text: value) }
+        func encode(_ value: Double) { encoder.out.write(double: value) }
+        func encode(_ value: Int) { encoder.out.write(signed: Int64(value)) }
+        func encode(_ value: Int64) { encoder.out.write(signed: value) }
         func encode(_ value: Float) throws { throw CompactCoding.Mismatch() }
         func encode(_ value: Int8) throws { throw CompactCoding.Mismatch() }
         func encode(_ value: Int16) throws { throw CompactCoding.Mismatch() }
@@ -209,8 +187,7 @@ private final class CompactEncoder: Encoder {
 // MARK: Reading
 
 private final class CompactDecoder: Decoder {
-    private let bytes: UnsafeRawBufferPointer
-    private var position = 0
+    var bytes: ByteReader
     private var names: [String] = []
     private var ownWays = OwnWays()
     private var isList = false
@@ -218,7 +195,7 @@ private final class CompactDecoder: Decoder {
     var codingPath: [any CodingKey] { [] }
     var userInfo: [CodingUserInfoKey: Any] { [:] }
 
-    init(_ bytes: UnsafeRawBufferPointer) { self.bytes = bytes }
+    init(_ bytes: UnsafeRawBufferPointer) { self.bytes = ByteReader(bytes) }
 
     func container<Key: CodingKey>(keyedBy type: Key.Type) -> KeyedDecodingContainer<Key> {
         isList = true
@@ -232,53 +209,21 @@ private final class CompactDecoder: Decoder {
 
     func singleValueContainer() -> any SingleValueDecodingContainer { Single(decoder: self) }
 
-    private func take(_ count: Int) throws -> UnsafeRawBufferPointer {
-        guard count >= 0, count <= bytes.count - position else { throw CompactCoding.Mismatch() }
-        defer { position += count }
-        return UnsafeRawBufferPointer(rebasing: bytes[position..<position + count])
-    }
-
-    func byte() throws -> UInt8 { try take(1)[0] }
-
-    func number() throws -> UInt64 {
-        var result: UInt64 = 0
-        for shift in stride(from: 0, to: 64, by: 7) {
-            let next = try byte()
-            result |= UInt64(next & 0x7F) << UInt64(shift)
-            if next < 0x80 { return result }
-        }
-        throw CompactCoding.Mismatch()
-    }
-
-    func signed() throws -> Int64 {
-        let number = try number()
-        return Int64(bitPattern: number >> 1) ^ -Int64(number & 1)
-    }
-
-    /// Of things that take a byte or more each.
-    func count() throws -> Int {
-        guard let count = Int(exactly: try number()), count <= bytes.count - position else { throw CompactCoding.Mismatch() }
-        return count
-    }
-
-    func double() throws -> Double { Double(bitPattern: UInt64(littleEndian: try take(8).loadUnaligned(as: UInt64.self))) }
-    func text() throws -> String { String(decoding: try take(count()), as: UTF8.self) }
-
     /// Goes past the name of the next field if it's this one.
     func skip(name: String) throws -> Bool {
-        let start = position, number = try number()
-        if number == 1 { names.append(try text()) }
+        let start = bytes.position, number = try bytes.number()
+        if number == 1 { names.append(try bytes.text()) }
         // Read once more, it's known.
         let index = number == 1 ? names.count - 1 : Int(clamping: number) - 2
         if names.indices.contains(index), names[index] == name { return true }
         if number == 1 { names.removeLast() }
-        position = start
+        bytes.go(backTo: start)
         return false
     }
 
     func hasNext() throws -> Bool {
-        guard position < bytes.count else { throw CompactCoding.Mismatch() }
-        return bytes[position] != CompactCoding.end
+        guard let next = bytes.next else { throw CompactCoding.Mismatch() }
+        return next != CompactCoding.end
     }
 
     func read<Value: Decodable>(_ type: Value.Type) throws -> Value {
@@ -288,14 +233,12 @@ private final class CompactDecoder: Decoder {
         defer { isList = outer }
         let value = try Value(from: self)
         // A field that nobody asked for would be here.
-        if isList, try byte() != CompactCoding.end { throw CompactCoding.Mismatch() }
+        if isList, try bytes.byte() != CompactCoding.end { throw CompactCoding.Mismatch() }
         return value
     }
 
     private func readOwnWay<Value>(_ type: Value.Type) throws -> Value {
-        let value: Any = if type == Date.self { Date(timeIntervalSinceReferenceDate: try double()) } else if type == Data.self {
-            Data(try take(count()))
-        } else if let pairs = type as? any Pairs.Type { try pairs.read(from: self) } else { throw CompactCoding.Mismatch() }
+        let value: Any = if type == Date.self { try bytes.date() } else if type == Data.self { try bytes.data() } else if let pairs = type as? any Pairs.Type { try pairs.read(from: self) } else { throw CompactCoding.Mismatch() }
         guard let value = value as? Value else { throw CompactCoding.Mismatch() }
         return value
     }
@@ -339,7 +282,7 @@ private final class CompactDecoder: Decoder {
         var codingPath: [any CodingKey] { [] }
 
         mutating func decode<Value: Decodable>(_ type: Value.Type) throws -> Value {
-            guard try decoder.byte() == CompactCoding.element else { throw CompactCoding.Mismatch() }
+            guard try decoder.bytes.byte() == CompactCoding.element else { throw CompactCoding.Mismatch() }
             currentIndex += 1
             return try decoder.read(type)
         }
@@ -355,11 +298,11 @@ private final class CompactDecoder: Decoder {
         var codingPath: [any CodingKey] { [] }
 
         func decodeNil() -> Bool { false }
-        func decode(_ type: Bool.Type) throws -> Bool { try decoder.byte() != 0 }
-        func decode(_ type: String.Type) throws -> String { try decoder.text() }
-        func decode(_ type: Double.Type) throws -> Double { try decoder.double() }
-        func decode(_ type: Int.Type) throws -> Int { Int(clamping: try decoder.signed()) }
-        func decode(_ type: Int64.Type) throws -> Int64 { try decoder.signed() }
+        func decode(_ type: Bool.Type) throws -> Bool { try decoder.bytes.byte() != 0 }
+        func decode(_ type: String.Type) throws -> String { try decoder.bytes.text() }
+        func decode(_ type: Double.Type) throws -> Double { try decoder.bytes.double() }
+        func decode(_ type: Int.Type) throws -> Int { Int(clamping: try decoder.bytes.signed()) }
+        func decode(_ type: Int64.Type) throws -> Int64 { try decoder.bytes.signed() }
         func decode(_ type: Float.Type) throws -> Float { throw CompactCoding.Mismatch() }
         func decode(_ type: Int8.Type) throws -> Int8 { throw CompactCoding.Mismatch() }
         func decode(_ type: Int16.Type) throws -> Int16 { throw CompactCoding.Mismatch() }

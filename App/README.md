@@ -132,7 +132,7 @@ Run `xcodegen` in the repository's folder and open `LocalGallery.xcodeproj`. Run
 
 ## Widgets
 
-The *Photos* widget shows a photo that changes every hour, on the home screen, on the Mac's desktop and in Notification Center. Edit the widget to choose all photos, favorites, an album, a person or a tag. A click opens the photo in the app.
+The *Photos* widget shows a photo that changes every hour, on the home screen, on the Mac's desktop and in Notification Center. Edit the widget to choose all photos, favorites, an album, a person or a tag. A click opens the photo in the app. If you're in the middle of an edit there, the photo waits until you choose *Done* or *Cancel*.
 
 The *Memories* widget shows four of the day's memories, one for each quarter of the day. A click opens the memory. It has memories for a week without the app.
 

@@ -66,6 +66,17 @@ private func place() -> WidgetPlace {
     #expect(library.photos(in: .tag("Nature")).count > lakes)
 }
 
+@MainActor @Test func aWidgetWaitsForAnEditorWithChanges() async throws {
+    let app = AppModel(source: .sample(.filled)), library = try await openSample()
+    let editor = EditorModel(photo: try #require(library.index.photos["photo:lake"]))
+    app.link = .photos(of: "all")
+    #expect(app.linkToShow == app.link)
+    app.editorChanged(editor)
+    #expect(app.linkToShow == nil)
+    app.editorClosed(editor)
+    #expect(app.linkToShow == .photos(of: "all"))
+}
+
 @Test func theWidgetsGetTheMemoriesOfAWeek() async throws {
     let library = try await openLibrary()
     var updates = library.updates().makeAsyncIterator()

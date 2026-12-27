@@ -71,6 +71,7 @@ struct EditorView: View {
         case crop = "Crop"
     }
 
+    @Environment(AppModel.self) private var app
     @Environment(LibraryModel.self) private var library
     @Environment(\.horizontalSizeClass) private var width
     let close: () -> Void
@@ -109,6 +110,8 @@ struct EditorView: View {
         }
         .task { await editor.load(from: library.library) }
         .onChange(of: tool) { editor.showsWhole = tool == .crop }
+        .onChange(of: editor.isChanged) { if editor.isChanged { app.editorChanged(editor) } }
+        .onDisappear { app.editorClosed(editor) }
     }
 
     private var canvas: some View {

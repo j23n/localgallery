@@ -67,7 +67,9 @@ struct LibraryView: View {
         Group {
             if Self.hasSidebar { split } else { tabs }
         }
-        .onChange(of: app.link, initial: true) { if let link = app.link { section = link.section } }
+        .onChange(of: app.linkToShow, initial: true) {
+            if let link = app.linkToShow { section = link.section }
+        }
         // Here, because Collections may not have been open yet.
         .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: DispatchQueue.main)) { _ in
             library.memories.pickToday()
@@ -216,7 +218,7 @@ struct Screens<Content: View>: View {
                 .environment(path)
             }
         }
-        .onChange(of: library.isLoaded ? app.link : nil, initial: true) { _, link in
+        .onChange(of: library.isLoaded ? app.linkToShow : nil, initial: true) { _, link in
             guard let link, link.section == following else { return }
             let routes = library.screens(for: link)
             app.link = nil

@@ -108,7 +108,8 @@ struct PhotoEntry: Hashable, Codable, Sendable {
             editors[key] = Writer(device: stored.device, date: at)
             finished[key] = stored.file
             edits.append(PhotoEdit(id: key, steps: stored.steps, base: stored.base == StoredEdit.original ? nil : stored.base,
-                                   author: Author(device: "", deviceKind: .mac, date: at), isLive: blobs["live." + key] != nil))
+                                   author: Author(device: "", deviceKind: .mac, date: at), isLive: blobs["live." + key] != nil,
+                                   fileExtension: blobs["render." + key] == nil ? nil : stored.file))
         }
         edits.sort { ($0.author.date, $0.id) < ($1.author.date, $1.id) }
 

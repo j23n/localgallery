@@ -1,6 +1,7 @@
 import CoreTransferable
 import Foundation
 import GalleryModel
+import OSLog
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -10,13 +11,68 @@ struct SharedPhoto: Transferable {
     let photo: Photo
     let library: any Library
 
+    /// Other apps ask for the very type of a file, and some for nothing else.
+    /// An item that only says `.image` doesn't give them its JPEG.
     static var transferRepresentation: some TransferRepresentation {
-        // Not just `.item`, or the Mac doesn't offer to add them to Photos.
-        FileRepresentation(exportedContentType: .image) { SentTransferredFile(try await $0.file()) }
-            .exportingCondition { $0.photo.kind == .image }
-        FileRepresentation(exportedContentType: .movie) { SentTransferredFile(try await $0.file()) }
-            .exportingCondition { $0.photo.kind == .video }
+        images
+        movies
+        // The rest, such as other RAW files. Not `.item`, or the Mac doesn't
+        // offer to add them to Photos.
+        representation(.image)
+        representation(.movie)
     }
+
+    @TransferRepresentationBuilder<SharedPhoto>
+    private static var images: some TransferRepresentation<SharedPhoto> {
+        representation(.jpeg)
+        representation(.heic)
+        representation(.heif)
+        representation(.png)
+        representation(.tiff)
+        representation(.gif)
+        representation(.webP)
+        representation(dng)
+    }
+
+    @TransferRepresentationBuilder<SharedPhoto>
+    private static var movies: some TransferRepresentation<SharedPhoto> {
+        representation(.quickTimeMovie)
+        representation(.mpeg4Movie)
+    }
+
+    /// What iPhones and many cameras write as RAW.
+    private static let dng = UTType(importedAs: "com.adobe.raw-image", conformingTo: .rawImage)
+    private static let types: Set<UTType> = [
+        .jpeg, .heic, .heif, .png, .tiff, .gif, .webP, dng, .quickTimeMovie, .mpeg4Movie,
+    ]
+
+    private static func representation(_ type: UTType) -> some TransferRepresentation<SharedPhoto> {
+        FileRepresentation(exportedContentType: type) { SentTransferredFile(try await $0.sent()) }
+            .exportingCondition { $0.type == type }
+    }
+
+    /// The type of the file that ``file()`` makes.
+    var type: UTType {
+        let shown = photo.shown
+        // An edit's steps end in a JPEG.
+        if let shown, shown.steps != nil { return .jpeg }
+        let ending = shown?.fileExtension ?? URL(filePath: photo.name).pathExtension
+        let any: UTType = photo.kind == .image ? .image : .movie
+        guard let type = UTType(filenameExtension: ending, conformingTo: any), Self.types.contains(type) else { return any }
+        return type
+    }
+
+    /// The other app only says that it didn't get the file, not why.
+    private func sent() async throws -> URL {
+        do { return try await file() } catch {
+            // Without its text, which can have the photo's name.
+            let code = error as NSError
+            Self.log.error("Couldn’t share a file: \(code.domain, privacy: .public) \(code.code)")
+            throw error
+        }
+    }
+
+    private static let log = Logger(subsystem: "com.j23n.localgallery", category: "sharing")
 
     /// Without a picture, the Mac calls several photos "Plain Text".
     var preview: SharePreview<SharedThumb, Never> {

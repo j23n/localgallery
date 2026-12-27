@@ -81,7 +81,7 @@ private struct SilentReach: FolderReach {
         try Data(count: 5000).write(to: folder.appendingPathComponent("face"))
         await mac.keep()
         await mac.leave()
-        let files = await [KeptCatalog.file(of: mac.configuration.folder), KeptState.file(of: mac.configuration.folder)], kept = SyncStoragePart("Index for a quick start", files: files)
+        let files = await [CatalogIndex.folder(of: mac.configuration.folder), KeptState.file(of: mac.configuration.folder)], kept = SyncStoragePart("Index for a quick start", files: files)
         #expect(files.allSatisfy { SyncStoragePart("", files: [$0]).bytes > 0 })
         #expect(await LibrarySync(mac).ownStorage() == [SyncStoragePart("Pictures of faces", bytes: 5000), kept])
     }

@@ -298,7 +298,7 @@ extension SyncedLibrary {
         try await library.bring(outside)
         await library.looking.finish()
         #expect(try await library.photo("IMG_1.HEIC").faces.count == 2)
-        #expect(await library.catalog.prints.values.map(\.prints.count) == [2])
+        #expect(await library.look { catalog in catalog.index.allPrints().compactMap { catalog.index.prints($0.id)?.prints.count } } == [2])
         // The next run doesn't look again.
         try await library.bring(outside)
         await library.looking.finish()
@@ -522,7 +522,7 @@ extension SyncedLibrary {
         outside.put("2", [.original: "photo two"])
         outside.albums = [OutsideAlbum(id: "a", name: "A", photos: ["1/L0/001", "2/L0/001"])]
         try await mac.bring(outside)
-        let id = try await mac.photo("IMG_1.HEIC").id, blob = try #require(await mac.catalog.photos[id]?.blobs["original"])
+        let id = try await mac.photo("IMG_1.HEIC").id, blob = try #require(await mac.entryIfThere(id)?.blobs["original"])
         let folder = world.folder.appendingPathComponent("Mac/blobs")
         let engine = mac.engine
         #expect(engine.isOnDevice(blob))

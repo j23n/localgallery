@@ -58,6 +58,6 @@ extension SyncedLibrary {
 
     /// The documents with clues about these photos.
     func clues(of photos: some Sequence<String>) -> [DocumentID] {
-        photos.flatMap { catalog.photos[$0]?.clues ?? [] }.compactMap { DocumentID($0) }
+        photos.flatMap { catalog.notes[$0]?.clues ?? [] }.compactMap { DocumentID($0) }
     }
 }

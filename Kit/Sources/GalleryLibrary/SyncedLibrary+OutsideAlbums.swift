@@ -57,7 +57,7 @@ extension SyncedLibrary {
     func file(_ photos: [(photo: String, id: String)], places: [String: [String: Int]], albums: [String: DocumentID]) async throws {
         var changes: [DocumentID: [(photo: String, place: String?)]] = [:], notes: [Step] = []
         for (photo, id) in photos {
-            guard let old = catalog.photos[id]?.sources[photo], let document = DocumentID(id) else { continue }
+            guard let old = catalog.entry(id)?.sources[photo], let document = DocumentID(id) else { continue }
             let wanted = places[photo] ?? [:], before = Set(old.albums)
             let new = Set(wanted.keys).subtracting(before), left = before.filter { albums[$0] != nil && wanted[$0] == nil }
             guard !new.isEmpty || !left.isEmpty else { continue }

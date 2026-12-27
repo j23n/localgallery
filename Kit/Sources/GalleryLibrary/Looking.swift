@@ -15,12 +15,17 @@ private struct Sight: Sendable {
 /// doesn't wait for it.
 extension SyncedLibrary {
     private func wants(_ entry: PhotoEntry) -> (tags: Bool, faces: Bool) {
-        let isImage = entry.photo.kind != .video
-        let isSeen = faceRound.map { round in entry.faced.map { FacePrints.covers($0, round) } ?? false } ?? true
-        let isOutdated = catalog.library.isOutdated(entry.tagRound)
-        return (configuration.tagger.map { $0.version > entry.tagged || isOutdated } == true && catalog.library.findsTags,
-                configuration.faceFinder != nil && !isSeen && isImage)
+        wants(entry.photo, tagged: entry.tagged, entry.tagRound, isSeen: isSeen(entry.faced))
     }
+
+    private func wants(_ photo: Photo, tagged: Int, _ tagRound: String?, isSeen: Bool) -> (tags: Bool, faces: Bool) {
+        let isOutdated = catalog.library.isOutdated(tagRound)
+        return (configuration.tagger.map { $0.version > tagged || isOutdated } == true && catalog.library.findsTags,
+                configuration.faceFinder != nil && !isSeen && photo.kind != .video)
+    }
+
+    /// - Parameter faced: the round in which a photo was looked at for faces.
+    private func isSeen(_ faced: String?) -> Bool { faceRound.map { round in faced.map { FacePrints.covers($0, round) } ?? false } ?? true }
 
     /// - Parameter preview: nil when it isn't here. Then there may still be clues.
     private func look(at preview: Data?, of entry: PhotoEntry) async throws -> Sight {
@@ -81,19 +86,29 @@ extension SyncedLibrary {
     /// for tags also their clues.
     func looks() -> (tags: LookState, faces: LookState) {
         var tags = LookState(isRunning: searching?.tags == true), faces = LookState(isRunning: searching?.faces == true)
-        let round = faceRound
-        for entry in catalog.photos.values where entry.photo.trashed == nil {
-            let wanted = wants(entry), hasFailed = unreadable.contains(entry.photo.id)
-            let hasPreview = entry.here.contains(PhotoEntry.blob(.preview, nil)), isOutdated = catalog.library.isOutdated(entry.tagRound)
+        let isOn = faceRound != nil
+        // Nearly all photos have the same round.
+        var rounds: [String?: Bool] = [:]
+        for photo in catalog.photos where photo.trashed == nil {
+            guard let note = catalog.notes[photo.id] else { continue }
+            let isSeen = rounds[note.faced] ?? isSeen(note.faced), wanted = wants(photo, tagged: note.tagged, note.tagRound, isSeen: isSeen)
+            rounds[note.faced] = isSeen
+            let hasFailed = unreadable.contains(photo.id), hasPreview = note.hasPreview, isOutdated = catalog.library.isOutdated(note.tagRound)
             func count(_ state: inout LookState, _ isReady: Bool) {
                 if hasFailed { state.failed += 1 } else if isReady { state.ready += 1 } else { state.away += 1 }
             }
-            if wanted.tags { count(&tags, hasPreview || !isOutdated && !entry.clues.isEmpty) } else if entry.tagged > 0, !isOutdated { tags.done += 1 }
-            if wanted.faces { count(&faces, hasPreview) } else if let round, let faced = entry.faced, FacePrints.covers(faced, round) { faces.done += 1 }
+            if wanted.tags { count(&tags, hasPreview || !isOutdated && !note.clues.isEmpty) } else if note.tagged > 0, !isOutdated { tags.done += 1 }
+            if wanted.faces { count(&faces, hasPreview) } else if isOn, isSeen { faces.done += 1 }
         }
         if tags.ready > 0 { tags.pause = lookPause }
         if faces.ready > 0 { faces.pause = lookPause }
         return (tags, faces)
+    }
+
+    private func isOpen(_ photo: Photo) -> Bool {
+        guard let note = catalog.notes[photo.id], photo.trashed == nil, !unreadable.contains(photo.id) else { return false }
+        let wanted = wants(photo, tagged: note.tagged, note.tagRound, isSeen: isSeen(note.faced))
+        return wanted.tags || wanted.faces
     }
 
     private func isOpen(_ entry: PhotoEntry) -> Bool {
@@ -120,13 +135,13 @@ extension SyncedLibrary {
         if lookPause != before.pause || searching == nil && before.isSearching { await publish() }
         guard lookPause == nil else { return }
         // The newest first.
-        var open = catalog.photos.values.filter(isOpen).map(\.photo).sorted { ($0.sortDate, $0.id) > ($1.sortDate, $1.id) }.map(\.id)[...]
+        var open = catalog.photos.filter(isOpen).map(\.id)[...]
         while !open.isEmpty, !isAskedAgain(), !Task.isCancelled, lookPause == nil {
             var batch: [Seen] = []
             // Or it seems to stand still when a look takes long.
             let start = ContinuousClock.now
             while batch.count < 20, start.duration(to: .now) < .seconds(2), let id = open.popFirst() {
-                guard !Task.isCancelled, let entry = catalog.photos[id], isOpen(entry), let document = DocumentID(id) else { continue }
+                guard !Task.isCancelled, let entry = catalog.entry(id), isOpen(entry), let document = DocumentID(id) else { continue }
                 do {
                     var preview: Data?
                     if let reference = entry.reference(.preview, nil), engine.isOnDevice(reference) { preview = try await engine.read(reference) }

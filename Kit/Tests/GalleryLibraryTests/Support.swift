@@ -155,6 +155,9 @@ extension SyncedLibrary {
         try await syncDocuments()
         try await transferFiles()
     }
+    /// Asks the catalog, which stays with its library.
+    func look<Result: Sendable>(_ look: @Sendable (Catalog) -> Result) -> Result { look(catalog) }
+
     func state() async -> LibraryState { broadcast.current ?? LibraryState() }
     /// Adds files, and waits until the library has looked at them.
     func add(_ urls: URL...) async throws -> ImportProgress { try await add(contentsOf: urls) }

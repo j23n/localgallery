@@ -15,11 +15,10 @@ extension SyncedLibrary {
     }
 
     /// The photos here by their IDs in the other app.
-    func sources() -> [String: String] {
-        var result: [String: String] = [:]
-        for (id, entry) in catalog.photos { for source in entry.sources.keys { result[source] = min(id, result[source] ?? id) } }
-        return result
-    }
+    func sources() -> [String: String] { catalog.index.sources() }
+
+    /// Nil when it isn't here.
+    func entryIfThere(_ id: String) -> PhotoEntry? { catalog.entry(id) }
 
     public nonisolated func importPhotos(_ contents: OutsideContents, from outside: any OutsideLibrary, album: OutsideAlbum.ID?) -> AsyncThrowingStream<OutsideProgress, any Error> {
         AsyncThrowingStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
@@ -67,7 +66,7 @@ extension SyncedLibrary {
         var isErased = false
         for number in 0..<100 {
             guard let id = Layout.photoID(hash: hash, variant: number == 0 ? "" : "again/\(number)") else { break }
-            if let entry = catalog.photos[id.description] {
+            if let entry = catalog.entry(id.description) {
                 let isOther = !entry.sources.isEmpty && !entry.sources.values.contains { $0.edit == edit }
                 if isOther { return try await variant(hash, edit ?? StoredEdit.original) }
                 return entry.photo.trashed == nil ? .known(id) : .deleted
@@ -83,7 +82,7 @@ extension SyncedLibrary {
 
     private func variant(_ hash: String, _ edit: EditID) async throws -> Target {
         guard let id = Layout.photoID(hash: hash, variant: edit) else { return .deleted }
-        if let entry = catalog.photos[id.description] { return entry.photo.trashed == nil ? .known(id) : .deleted }
+        if let entry = catalog.entry(id.description) { return entry.photo.trashed == nil ? .known(id) : .deleted }
         return try await isUsedUp(id) ? .deleted : .new(id)
     }
 

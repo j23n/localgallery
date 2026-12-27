@@ -63,6 +63,9 @@ public actor SyncedLibraryOpener {
     private var opening: Task<SyncedLibrary, any Error>?
     /// Whether all of the library is open.
     private(set) var isOpen = false
+    /// The last of the changes that the person made before it was open.
+    private var lastWaiting: Task<Void, Never>?
+    private var waitingCount = 0
 
     public init(_ configuration: LibraryConfiguration) { self.configuration = configuration }
 
@@ -84,6 +87,24 @@ public actor SyncedLibraryOpener {
             throw error
         }
     }
+
+    /// Makes a change once the library is open. Those from before then come one
+    /// after another, as the person made them.
+    func perform(_ change: LibraryChange) async throws {
+        if isOpen, waitingCount == 0 { return try await open().perform(change) }
+        let change = Task { [lastWaiting] in
+            await lastWaiting?.value
+            try await open().perform(change)
+        }
+        lastWaiting = Task { _ = await change.result }
+        waitingCount += 1
+        defer { waitingCount -= 1 }
+        try await change.value
+    }
+
+    /// Returns once the changes are made that wait for the library to open. The
+    /// person may leave the app before that.
+    public func finishChanges() async { await lastWaiting?.value }
 
     /// The library as the person left it, and the rest of it opens behind that
     /// (``open()``). It takes a moment, however large the library is.

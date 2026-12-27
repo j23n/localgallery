@@ -73,7 +73,7 @@ public final class OpeningLibrary: Library {
         }
     }
 
-    public func perform(_ change: LibraryChange) async throws { try await library().perform(change) }
+    public func perform(_ change: LibraryChange) async throws { try await opener.perform(change) }
     public func original(of photo: String) async throws -> URL { try await library().original(of: photo) }
     public func liveVideo(of photo: String) async throws -> URL { try await library().liveVideo(of: photo) }
     public func release(_ url: URL) async { try? await library().release(url) }

@@ -28,6 +28,8 @@
 
         func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
             Task {
+                // Hardly ever takes long, but a change must not get lost.
+                await atMost(.seconds(20)) { await LocalGalleryApp.model.finishChanges() }
                 await atMost(.seconds(3)) { await LocalGalleryApp.model.leave() }
                 sender.reply(toApplicationShouldTerminate: true)
             }

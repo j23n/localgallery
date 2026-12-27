@@ -53,6 +53,25 @@ import Testing
         await #expect(throws: LibraryError.notFound) { try await library.picture(of: "photo:none", edit: nil, size: .thumb) }
     }
 
+    /// The person may change their mind, or leave the app before it's open.
+    @Test func changesKeepTheirOrder() async throws {
+        let (configuration, _, photo) = try await left(), opener = SyncedLibraryOpener(configuration)
+        let library = try #require(await opener.openAsLeft())
+        await opener.finishChanges()
+        #expect(await !opener.isOpen)
+        let changes = (0..<20).map { number in LibraryChange.setCaption(photo, "\(number)") }
+        var tasks: [Task<Void, any Error>] = []
+        for change in changes {
+            tasks.append(Task { try await library.perform(change) })
+            try await Task.sleep(for: .milliseconds(1))
+        }
+        await opener.finishChanges()
+        #expect(try await opener.open().state().photos.first?.caption == "19")
+        for task in tasks { try await task.value }
+        try await library.perform(.setCaption(photo, "last"))
+        #expect(try await opener.open().state().photos.first?.caption == "last")
+    }
+
     /// What another copy of the app or a crash left out comes in as soon as the
     /// library is open.
     @Test func showsWhatIsNewerThanWhatWasLeft() async throws {

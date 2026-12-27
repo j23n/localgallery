@@ -62,6 +62,9 @@ enum LibrarySource: Sendable {
         }
     }
 
+    /// Returns once the changes are made that wait for the library to open.
+    func finishChanges() async { if case .synced(let opener) = self { await opener.finishChanges() } }
+
     /// Moves a library aside that can't be opened, so that the next one starts
     /// empty.
     func moveAside() async throws { if case .synced(let opener) = self { try await opener.moveAside() } }

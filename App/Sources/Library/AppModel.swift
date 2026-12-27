@@ -52,7 +52,7 @@ final class AppModel {
     /// Where this device keeps what the person answered.
     @ObservationIgnored private var answers = UserDefaults.standard
     @ObservationIgnored private var following: Task<Void, Never>?
-    private var hasStarted = false
+    private var starting: Task<Void, Never>?
     private static let log = Logger(subsystem: "com.j23n.localgallery", category: "opening")
     #if os(macOS)
         private var uploading: Task<Void, Never>?
@@ -85,11 +85,12 @@ final class AppModel {
     func editorChanged(_ editor: EditorModel) { changedEditors.insert(ObjectIdentifier(editor)) }
     func editorClosed(_ editor: EditorModel) { changedEditors.remove(ObjectIdentifier(editor)) }
 
-    /// Opens the library once, however many windows there are.
+    /// Opens the library once, however many windows there are. Returns once
+    /// it's open.
     func start() async {
-        guard !hasStarted else { return }
-        hasStarted = true
-        await open()
+        let starting = starting ?? Task { await open() }
+        self.starting = starting
+        await starting.value
     }
 
     func open() async {
@@ -146,6 +147,9 @@ final class AppModel {
         }
     }
 
+    /// Returns once the changes are made that wait for the library to open.
+    func finishChanges() async { await source.finishChanges() }
+
     /// The app may stop soon. Returns once the next start has what it needs to
     /// be quick.
     func leave() async { await opened?.leave() }
@@ -156,7 +160,12 @@ final class AppModel {
         self.isActive = isActive
         syncing?.setActive(isActive)
         #if os(iOS)
-            if !isActive { BackgroundSync.finish { await self.leave() } }
+            if !isActive {
+                BackgroundSync.finish {
+                    await self.finishChanges()
+                    await self.leave()
+                }
+            }
         #endif
         guard isActive else { return }
         widgets?.refresh()
@@ -182,6 +191,10 @@ final class AppModel {
         }
         await widgets?.finish()
         await files?.finish()
+        #if os(iOS)
+            // The system may stop the app now, and the next start shows this.
+            if !isActive { await leave() }
+        #endif
         return isDone
     }
 

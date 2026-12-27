@@ -35,6 +35,11 @@ final class LibraryModel {
     let contacts: ContactsModel
     let orders: SortOrders
     private(set) var index = LibraryIndex()
+    /// The library's last state, and the person's changes that it may lack.
+    @ObservationIgnored private var changes = WaitingChanges()
+    /// Works out the index. It starts over when something changed meanwhile.
+    @ObservationIgnored private var arranging: Task<Void, Never>?
+    @ObservationIgnored private var arranged = 0
     private(set) var isLoaded = false
     /// Whether the next state may be the one that it was prepared with.
     @ObservationIgnored private var isPrepared = false
@@ -120,6 +125,7 @@ final class LibraryModel {
         await isPlaced
         await isRemembered
         self.index = index
+        changes.receive(state)
         (isLoaded, isPrepared) = (true, true)
     }
 
@@ -130,17 +136,39 @@ final class LibraryModel {
     func follow() async {
         for await state in library.updates() {
             defer { isPrepared = false }
+            changes.receive(state)
             // To compare two large ones takes a while.
             if isPrepared, await Task.detached(operation: { [old = index.state] in state == old }).value { continue }
-            index = await LibraryIndex(state)
-            orders.forgetSorted()
+            await arrange()
             isLoaded = true
-            memories.update(state)
             faces.prepare(state)
-            // This also looks up the name of every place, so that the first
-            // search doesn't have to.
-            places.update(state)
         }
+    }
+
+    /// Has the screens show the library's last state with the person's changes.
+    private func arrange() async {
+        arranged += 1
+        if arranging == nil {
+            arranging = Task {
+                var done = 0
+                while done != arranged {
+                    done = arranged
+                    let index = await LibraryIndex(changes)
+                    if done == arranged { show(index) }
+                }
+                arranging = nil
+            }
+        }
+        await arranging?.value
+    }
+
+    private func show(_ index: LibraryIndex) {
+        self.index = index
+        orders.forgetSorted()
+        memories.update(index.state)
+        // This also looks up the name of every place, so that the first search
+        // doesn't have to.
+        places.update(index.state)
     }
 
     // MARK: Looking up
@@ -226,17 +254,34 @@ final class LibraryModel {
     /// How many changes the library is making.
     @ObservationIgnored private(set) var changing = 0
 
+    /// The screens show most changes at once, and take them back when the
+    /// library can't make them.
     @discardableResult
     func perform(_ change: LibraryChange) async -> Bool {
         changing += 1
         defer { changing -= 1 }
+        let id = changes.begin(change, at: Date())
+        showNow(change)
         do {
             try await library.perform(change)
+            changes.finish(id)
             return true
         } catch {
             failure = error.localizedDescription
+            changes.drop(id)
+            if isLoaded { await arrange() }
             return false
         }
+    }
+
+    private func showNow(_ change: LibraryChange) {
+        guard isLoaded, let state = state.after(change, at: Date()) else { return }
+        if let index = index.after(state) {
+            self.index = index
+            orders.forgetSorted()
+            if arranging == nil { return }
+        }
+        Task { await arrange() }
     }
 
     /// The same without waiting, for buttons.

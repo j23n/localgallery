@@ -1,7 +1,7 @@
 import Foundation
 
 /// Everything the screens show, except for the pictures.
-public struct LibraryState: Hashable, Sendable {
+public struct LibraryState: Hashable, Codable, Sendable {
     /// Newest first, with hidden and trashed ones.
     public var photos: [Photo]
     /// In no particular order; `Album.parent` and `Album.order` arrange them.
@@ -41,7 +41,7 @@ public struct LibraryState: Hashable, Sendable {
 }
 
 /// How the app finds tags itself.
-public struct Tagging: Hashable, Sendable {
+public struct Tagging: Hashable, Codable, Sendable {
     /// The person's choice, for the whole library. When it's off, the tags the
     /// app found before don't show.
     public var isOn: Bool
@@ -54,7 +54,7 @@ public struct Tagging: Hashable, Sendable {
 }
 
 /// How far the app is with looking at all photos, for tags or for faces.
-public struct LookState: Hashable, Sendable {
+public struct LookState: Hashable, Codable, Sendable {
     /// The photos it has looked at.
     public var done: Int
     /// Those that it can look at now.
@@ -87,7 +87,7 @@ public struct LookState: Hashable, Sendable {
 
 /// Why the app doesn't look at photos for now. It goes on by itself once that's
 /// over.
-public enum LookPause: Hashable, Sendable {
+public enum LookPause: Hashable, Codable, Sendable {
     case lowPower
     case hot
     /// Nobody can have it go on now.
@@ -170,8 +170,8 @@ public enum Device {
     public enum Kind: String, Hashable, Codable, Sendable { case mac, phone, pad }
 }
 
-public struct SyncStatus: Hashable, Sendable {
-    public enum Phase: Hashable, Sendable {
+public struct SyncStatus: Hashable, Codable, Sendable {
+    public enum Phase: Hashable, Codable, Sendable {
         /// The library is only on this device.
         case off
         case idle
@@ -203,7 +203,7 @@ public struct SyncStatus: Hashable, Sendable {
 }
 
 /// Which originals are on this device. Thumbnails always are.
-public struct DeviceStorage: Hashable, Sendable {
+public struct DeviceStorage: Hashable, Codable, Sendable {
     /// Whether it keeps every original. Otherwise it fetches one when it's
     /// opened, and deletes some when the device gets full.
     public var keepsOriginals: Bool
@@ -220,7 +220,7 @@ public struct DeviceStorage: Hashable, Sendable {
     }
 }
 
-public struct Transfer: Hashable, Sendable {
+public struct Transfer: Hashable, Codable, Sendable {
     public var done: Int64
     public var total: Int64
 
@@ -233,8 +233,8 @@ public struct Transfer: Hashable, Sendable {
 }
 
 /// Changes from several devices that went together without a question.
-public struct MergeNote: Identifiable, Hashable, Sendable {
-    public enum What: Hashable, Sendable {
+public struct MergeNote: Identifiable, Hashable, Codable, Sendable {
+    public enum What: Hashable, Codable, Sendable {
         case addedToAlbum(name: String, photos: Int)
         case tags(photos: Int)
         case favorites(photos: Int)

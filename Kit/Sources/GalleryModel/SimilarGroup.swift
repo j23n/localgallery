@@ -2,7 +2,7 @@ import Foundation
 
 /// Photos of nearly the same thing, taken shortly after each other, that the
 /// person hasn't chosen from yet.
-public struct SimilarGroup: Identifiable, Hashable, Sendable {
+public struct SimilarGroup: Identifiable, Hashable, Codable, Sendable {
     /// Oldest first, at least two.
     public var photos: [EntityID]
 

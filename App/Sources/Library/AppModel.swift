@@ -46,6 +46,8 @@ final class AppModel {
     private var changedEditors: Set<ObjectIdentifier> = []
     @ObservationIgnored private let source: LibrarySource
     @ObservationIgnored private var opened: LibrarySource.Opened?
+    /// Whether all of the library is open. Before, it shows what it was left with.
+    private var isOpen = false
     @ObservationIgnored private var widgets: WidgetPublisher?
     /// Where this device keeps what the person answered.
     @ObservationIgnored private var answers = UserDefaults.standard
@@ -68,7 +70,10 @@ final class AppModel {
 
     /// Whether photos can be added. A device that just joined reads the library
     /// first.
-    var canAdd: Bool { library != nil && syncing?.isGettingLibrary != true }
+    var canAdd: Bool { library != nil && isOpen && syncing?.isGettingLibrary != true }
+
+    /// Whether this is the person's own library, which syncs, and no sample.
+    var isSynced: Bool { if case .synced = source { library != nil } else { false } }
 
     /// Whether the switch that takes this device offline has a meaning.
     var canGoOffline: Bool {
@@ -89,12 +94,22 @@ final class AppModel {
 
     func open() async {
         phase = .opening
+        isOpen = false
         let start = ContinuousClock.now
+        func log(_ what: String) {
+            let time = Int(start.duration(to: .now) / .milliseconds(1))
+            Self.log.info("\(what, privacy: .public) after \(time) ms")
+        }
+        answers = Libraries.answers(for: source)
+        if let library = await source.openAsLeft() {
+            await show(library)
+            log("Showed the library as it was left")
+        }
         do {
             let opened = try await source.open()
-            let read = ContinuousClock.now
+            log("The library is open")
             self.opened = opened
-            answers = Libraries.answers(for: source)
+            isOpen = true
             let model = SyncModel(app: Libraries.info, service: opened.sync, defaults: answers)
             syncing = model
             following?.cancel()
@@ -104,9 +119,9 @@ final class AppModel {
                 for await _ in opened.edits { model.requestSync() }
             }
             if opened.isNew { return phase = .firstLaunch }
-            await show(opened.library)
-            let (all, library) = (start.duration(to: .now) / .milliseconds(1), start.duration(to: read) / .milliseconds(1))
-            Self.log.info("Opened in \(Int(all)) ms, of that \(Int(library)) ms for the library")
+            if library == nil { await show(opened.library) }
+            log("The screens have it")
+            startWork()
         } catch {
             phase = .failed(error)
         }
@@ -118,6 +133,7 @@ final class AppModel {
         guard case .firstLaunch = phase, let opened else { return }
         await opened.begin()
         await show(opened.library)
+        startWork()
     }
 
     /// Goes on without the library here, whose key is missing.
@@ -177,7 +193,18 @@ final class AppModel {
     private func show(_ library: any Library) async {
         let model = LibraryModel(library, addressBook: Libraries.addressBook(for: source), orders: SortOrders(answers))
         await model.prepare()
+        photosImport = Libraries.outside(for: library).map { PhotosImport(from: $0, into: library, defaults: answers) }
+        newPhotos = Libraries.newPhotos(for: library).map {
+            NewPhotos(from: $0, into: library, defaults: answers, canAdd: { [weak self] in self?.canAdd == true })
+        }
         phase = .open(model)
+    }
+
+    /// Starts what goes on beside the screens, once the library is open.
+    private func startWork() {
+        guard let model = library else { return }
+        let library = model.library
+        model.hasOpened()
         #if os(macOS)
             uploading?.cancel()
             if let syncing { uploading = Task { await UploadActivity().follow(library, syncing) } }
@@ -187,10 +214,6 @@ final class AppModel {
         files?.stop()
         files = Libraries.files(for: source, library, answers)
         if Launch.showsInFiles { Task { [files] in await files?.turnOn() } }
-        photosImport = Libraries.outside(for: library).map { PhotosImport(from: $0, into: library, defaults: answers) }
-        newPhotos = Libraries.newPhotos(for: library).map {
-            NewPhotos(from: $0, into: library, defaults: answers, canAdd: { [weak self] in self?.canAdd == true })
-        }
         if Launch.copiesNewPhotos, let newPhotos {
             Task {
                 await newPhotos.turnOn()

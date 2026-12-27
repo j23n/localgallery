@@ -47,7 +47,7 @@ public struct FaceGroup: Identifiable, Hashable, Codable, Sendable {
 }
 
 /// How the app finds faces itself.
-public struct FaceFinding: Hashable, Sendable {
+public struct FaceFinding: Hashable, Codable, Sendable {
     /// The person's choice, for the whole library. Nil until they're asked.
     public var isOn: Bool?
     /// Whether this device can look at all.

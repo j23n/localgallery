@@ -121,8 +121,10 @@ final class LibraryModel {
         await isRemembered
         self.index = index
         (isLoaded, isPrepared) = (true, true)
-        faces.prepare(state)
     }
+
+    /// The library is open and not only what it was left with (`LibrarySource`).
+    func hasOpened() { faces.prepare(state) }
 
     /// Follows the library until the task ends.
     func follow() async {

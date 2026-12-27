@@ -3,8 +3,8 @@ import Foundation
 /// A question only a person can answer, because devices changed the same thing
 /// in different ways. Every device shows the same value until then, and one
 /// answer clears the question everywhere.
-public struct Review: Identifiable, Hashable, Sendable {
-    public enum Question: Hashable, Sendable {
+public struct Review: Identifiable, Hashable, Codable, Sendable {
+    public enum Question: Hashable, Codable, Sendable {
         /// Different edits of one photo, or an edit and `PhotoEdit.original`
         /// when a device went back to it. `combined` has both edits' steps when
         /// they can go together.
@@ -34,7 +34,7 @@ public struct Review: Identifiable, Hashable, Sendable {
     }
 }
 
-public struct ReviewOption<Value: Hashable & Sendable>: Identifiable, Hashable, Sendable {
+public struct ReviewOption<Value: Hashable & Codable & Sendable>: Identifiable, Hashable, Codable, Sendable {
     public let id: String
     public var value: Value
     public var author: Author
@@ -49,7 +49,7 @@ public struct ReviewOption<Value: Hashable & Sendable>: Identifiable, Hashable, 
     }
 }
 
-public struct DetailOptions: Hashable, Sendable {
+public struct DetailOptions: Hashable, Codable, Sendable {
     public var taken: [ReviewOption<CaptureDate>]
     public var place: [ReviewOption<Place>]
     public var caption: [ReviewOption<String>]

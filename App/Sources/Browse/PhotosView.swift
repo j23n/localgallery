@@ -14,7 +14,9 @@ struct PhotosView: View {
             if library.isLoaded, library.index.grid.isEmpty, app.canAdd { EmptyLibrary() }
         }
         .navigationTitle("Photos")
-        .navigationSubtitle(Words.months(library.index.months.filter { !$0.photos.isEmpty }))
+        // Never empty while it opens, or the title jumps once there are photos.
+        .navigationSubtitle(
+            library.isLoaded ? Words.months(library.index.months.filter { !$0.photos.isEmpty }) : " ")
         .toolbar {
             ToolbarItem {
                 AddPhotosMenu()

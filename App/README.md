@@ -64,7 +64,7 @@ The Camera app always saves to Apple Photos. LocalGallery can copy new photos fr
 
 *Offer to delete copied photos* is off at first. Turned on, LocalGallery offers to delete those photos in Apple Photos that it copied and whose files have all gone up with sync. While you sync through a folder it offers none, because the folder may be on this device only. Before that, it reads each copy back and compares the original with the one in Apple Photos. Then the system asks you. If you use iCloud Photos, they go from Apple Photos on all your devices, and stay in its *Recently Deleted* album for up to 30 days. Test sync with a second device before you use it.
 
-A simulator has photos to try this with, but no background time. `-library sample -newPhotos YES` uses drawn ones.
+A simulator has photos to try this with, but no background time. `-library sample -show collections -newPhotos YES` uses drawn ones.
 
 ## Try it with iCloud
 

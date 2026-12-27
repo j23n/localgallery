@@ -45,12 +45,14 @@ enum Launch {
         switch text("show") {
         case let id? where id.hasPrefix("album:"): LibraryView.hasSidebar ? .album(id) : .collections
         case "photos": .photos
+        case "collections": .collections
         case "people": .people
         case "places": .places
         case "reviews": .reviews
         case "similar": .similar
         case "search": LibraryView.hasSidebar ? .photos : .search
-        default: nil
+        // An iPhone opens on Photos, but these screens belong to Collections.
+        default: route == nil ? nil : .collections
         }
     }
 

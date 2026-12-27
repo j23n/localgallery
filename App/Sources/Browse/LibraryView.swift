@@ -37,8 +37,9 @@ enum Route: Hashable {
 }
 
 /// The library's sections: a tab bar on iPhone, a sidebar with all albums on
-/// iPad and Mac, where a field in the toolbar searches. An iPhone keeps its tab
-/// bar when it's turned and gets wide.
+/// iPad and Mac, where a field in the toolbar searches. An iPhone opens on Photos,
+/// the others on Collections. An iPhone keeps its tab bar when it's turned and
+/// gets wide.
 struct LibraryView: View {
     enum Section: Hashable {
         case photos, collections, search
@@ -49,7 +50,7 @@ struct LibraryView: View {
     @Environment(AppModel.self) private var app
     @Environment(LibraryModel.self) private var library
     /// Nil in a narrow window on iPad while it shows the sidebar.
-    @State private var section: Section? = Launch.section ?? .collections
+    @State private var section: Section? = Launch.section ?? (LibraryView.hasSidebar ? .collections : .photos)
     @State private var column = NavigationSplitViewColumn.detail
     @State private var columns = NavigationSplitViewVisibility.automatic
     @State private var room = BottomRoom()
@@ -67,6 +68,10 @@ struct LibraryView: View {
             if Self.hasSidebar { split } else { tabs }
         }
         .onChange(of: app.link, initial: true) { if app.link != nil { section = .collections } }
+        // Here, because Collections may not have been open yet.
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: DispatchQueue.main)) { _ in
+            library.memories.pickToday()
+        }
         .environment(room)
         .alert(
             "That didn’t work",
@@ -127,7 +132,7 @@ struct LibraryView: View {
 
     private var tabs: some View {
         TabView(
-            selection: Binding { section ?? .collections } set: { section = $0 }
+            selection: Binding { section ?? .photos } set: { section = $0 }
         ) {
             Tab("Photos", systemImage: "photo.on.rectangle", value: Section.photos) { screens(of: .photos) }
             Tab("Collections", systemImage: "rectangle.stack", value: Section.collections) {

@@ -147,8 +147,13 @@ final class AppModel {
         }
     }
 
-    /// Returns once the changes are made that wait for the library to open.
-    func finishChanges() async { await source.finishChanges() }
+    /// Returns once the changes are made that the person began, also those that
+    /// wait for the library to open and those that follow from them.
+    func finishChanges() async {
+        await source.finishChanges()
+        // A change may be on its way to the count, after a tap or after another one.
+        repeat { try? await Task.sleep(for: .milliseconds(20)) } while (library?.changing ?? 0) > 0 && !Task.isCancelled
+    }
 
     /// The app may stop soon. Returns once the next start has what it needs to
     /// be quick.

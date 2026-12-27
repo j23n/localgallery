@@ -223,8 +223,13 @@ final class LibraryModel {
 
     // MARK: Changing
 
+    /// How many changes the library is making.
+    @ObservationIgnored private(set) var changing = 0
+
     @discardableResult
     func perform(_ change: LibraryChange) async -> Bool {
+        changing += 1
+        defer { changing -= 1 }
         do {
             try await library.perform(change)
             return true

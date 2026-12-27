@@ -53,6 +53,14 @@ private func place() -> WidgetPlace {
             == [.album("album:eibsee"), .photo(photo, .album("album:eibsee"))])
     #expect(library.screens(for: .photos(of: "favorites", photo: "photo:gone")) == [.grid(.favorites)])
     #expect(library.screens(for: .memory("on/12-23")) == [.memory("on/12-23")])
+    #expect(WidgetLink.photos(of: "favorites").section == .collections)
+    #expect(WidgetLink.memory("on/12-23").section == .collections)
+
+    // Photos has all photos itself.
+    #expect(WidgetLink.photos(of: "all", photo: photo).section == .photos)
+    #expect(library.screens(for: .photos(of: "all", photo: photo)) == [.photo(photo, .all)])
+    #expect(library.screens(for: .photos(of: "all")).isEmpty)
+
     let lakes = library.photos(in: .tag("Nature/Lake")).count
     #expect(lakes > 0)
     #expect(library.photos(in: .tag("Nature")).count > lakes)

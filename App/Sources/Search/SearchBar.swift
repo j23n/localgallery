@@ -53,7 +53,6 @@ struct SearchBar: View {
             }
         }
         .padding(.vertical, 8)
-        .background(Design.background)
         .overlay(alignment: .bottom) { Design.separator.frame(height: 1) }
     }
 
@@ -193,7 +192,8 @@ private struct ChoiceList<Rows: View>: View {
                 choices = nil
                 return
             }
-            let photos = library.unsorted(in: .search(search))
+            let photos = await library.photos(for: search)
+            guard !Task.isCancelled else { return }
             let found = await Task.detached { SearchChoices(photos) }.value
             if !Task.isCancelled { choices = found }
         }

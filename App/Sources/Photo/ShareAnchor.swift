@@ -26,12 +26,25 @@ extension View {
             if let view, view.window != nil {
                 popover?.sourceView = view
                 popover?.sourceRect = view.bounds
+            } else if let button = top.toolbarButton("Share") {
+                // The toolbar makes its own button and leaves out this view.
+                popover?.sourceItem = button
             } else {
                 popover?.sourceView = top.view
                 // Below the toolbar.
                 popover?.sourceRect = CGRect(x: top.view.bounds.midX, y: top.view.safeAreaInsets.top, width: 1, height: 1)
             }
             top.present(sheet, animated: true)
+        }
+    }
+
+    extension UIViewController {
+        /// The button with this title in the toolbar on the screen.
+        fileprivate func toolbarButton(_ title: String) -> UIBarButtonItem? {
+            guard viewIfLoaded?.window != nil else { return nil }
+            let groups = navigationItem.leadingItemGroups + navigationItem.trailingItemGroups
+            return groups.flatMap(\.barButtonItems).first { $0.title == title }
+                ?? children.lazy.compactMap { $0.toolbarButton(title) }.first
         }
     }
 

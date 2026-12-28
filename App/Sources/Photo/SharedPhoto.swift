@@ -25,7 +25,7 @@ struct SharedPhoto: Sendable {
         } else {
             data = try await library.picture(of: photo.id, edit: edit.id, size: .preview)
         }
-        let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        let folder = ReadableCopies.newFolder("edited")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let name = URL(filePath: photo.name).deletingPathExtension().lastPathComponent
         let file = folder.appending(path: "\(name) edited.jpg")

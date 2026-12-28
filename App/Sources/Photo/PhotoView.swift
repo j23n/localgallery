@@ -351,7 +351,10 @@ private struct PhotoPage: View {
         VStack(spacing: 0) {
             picture
             // Below the photo, because a tall one fills the page.
-            if let review { ReviewCapsule(review: review) }
+            if let review {
+                // The bar for sharing takes its place for as long as it's there.
+                ReviewCapsule(review: review).opacity(library.sharing.isSlow ? 0 : 1)
+            }
         }
         .onDisappear {
             player?.pause()

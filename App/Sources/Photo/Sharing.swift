@@ -22,7 +22,8 @@ final class Sharing {
     /// Whether it took long enough to say so.
     private(set) var isSlow = false
     @ObservationIgnored private var work: Task<Void, Never>?
-    /// The copies that another app may still read. They aren't encrypted.
+    /// The copies that another app may still read. They aren't encrypted. What's
+    /// left when the app quits goes a day later (`ReadableCopies`).
     @ObservationIgnored private var copies: [Copy] = []
 
     struct Copy: Sendable {

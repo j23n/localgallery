@@ -116,7 +116,7 @@ public actor SyncedLibrary: Library {
         // From versions that kept everything in one file.
         try? FileManager.default.removeItem(at: configuration.folder.deletingLastPathComponent().appendingPathComponent(configuration.folder.lastPathComponent + ".catalog"))
         (edits, edited) = AsyncStream.makeStream(bufferingPolicy: .bufferingNewest(1))
-        temporary = FileManager.default.temporaryDirectory.appendingPathComponent("LocalGallery-" + UUID().uuidString)
+        temporary = ReadableCopies.newFolder()
         status.lastSync = await engine.lastSynced
         status.phase = await engine.phase == .off ? .off : .idle
         stateKeptAt = FileManager.default.fileExists(atPath: KeptState.file(of: configuration.folder).path) ? .now : nil
@@ -574,6 +574,7 @@ public actor SyncedLibrary: Library {
     func startLoop() {
         guard loop == nil else { return }
         checkKept()
+        Task.detached(priority: .utility) { ReadableCopies.deleteOld() }
         watching = Task { [weak self, connections = configuration.connection()] in
             for await connection in connections { await self?.note(connection) }
         }

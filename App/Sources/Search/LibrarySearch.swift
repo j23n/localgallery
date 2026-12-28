@@ -22,6 +22,18 @@ struct SearchTab: View {
     }
 }
 
+extension View {
+    /// - Parameter blursPhotos: whether what scrolls under the bar fades out, up
+    ///   to the top of the screen. Otherwise, the bar needs a background.
+    @ViewBuilder fileprivate func topBar(blursPhotos: Bool, @ViewBuilder bar: () -> some View) -> some View {
+        if blursPhotos {
+            safeAreaBar(edge: .top, spacing: 0, content: bar)
+        } else {
+            safeAreaInset(edge: .top, spacing: 0, content: bar)
+        }
+    }
+}
+
 /// A field for text and buttons for people, tags and dates. While they're in use,
 /// what they find covers the screen they're on.
 private struct LibrarySearch: ViewModifier {
@@ -44,7 +56,7 @@ private struct LibrarySearch: ViewModifier {
                 }
             }
         }
-        .safeAreaInset(edge: .top, spacing: 0) {
+        .topBar(blursPhotos: isTab) {
             // Out here, a list stays open while the results come and go.
             if isSearching {
                 // In the tab, the field has its own cross for the text.
@@ -53,8 +65,8 @@ private struct LibrarySearch: ViewModifier {
                     close: isTab && !state.search.hasFilters ? nil : { state.close() }
                 )
                 // In the tab, the large title is above the field, as in the other
-                // tabs. It scrolls with the content, so a color up there hides it.
-                .background(Design.background, ignoresSafeAreaEdges: isTab ? .horizontal : .all)
+                // tabs. It scrolls with the photos, so a color up there hides it.
+                .background(isTab ? .clear : Design.background)
                 // Elsewhere, it would keep its room above the bar, but not show there.
                 .inlineTitle(!isTab)
             }

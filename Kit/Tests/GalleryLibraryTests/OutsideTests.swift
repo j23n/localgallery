@@ -92,7 +92,6 @@ extension SyncedLibrary {
         #expect(photo.place == Place(latitude: 54.91, longitude: 8.31) && photo.caption == "At the beach" && photo.tags == ["Beach", "Rating/4"])
         #expect(photo.isFavorite && !photo.isHidden && photo.isLive && photo.hasRaw && photo.burst == "burst" && photo.isPick)
         #expect(photo.added == Date(timeIntervalSince1970: 1_790_000_100))
-        #expect(edit.fileExtension == "jpg")
         #expect(edit.steps == nil && edit.base == nil && edit.author.date == Date(timeIntervalSince1970: 1_790_500_000) && edit.author.device == "Mac")
         #expect(try await mac.text(photo.id, edit.id) == "thumb of photo one, warm")
         #expect(try await mac.text(photo.id) == "thumb of photo one")

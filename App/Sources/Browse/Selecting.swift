@@ -15,6 +15,7 @@ private struct Selecting: ViewModifier {
     let isEmpty: Bool
     @State private var isPickingAlbum = false
     @State private var isErasing = false
+    @State private var shareAnchor = ShareAnchor()
 
     func body(content: Content) -> some View {
         content
@@ -73,6 +74,11 @@ private struct Selecting: ViewModifier {
                     finish(.setHidden(ids, source != .hidden))
                 }
                 export
+                    .task {
+                        // Once the button is there.
+                        guard Launch.shareTakes != nil, (try? await Task.sleep(for: .seconds(1))) != nil else { return }
+                        share()
+                    }
                 button("Delete", "trash") { finish(.trash(ids)) }
             }
             Text("\(selection?.count ?? 0)").monospacedDigit().foregroundStyle(Design.ink2)
@@ -104,15 +110,13 @@ private struct Selecting: ViewModifier {
     /// On an iPhone or iPad, the share sheet has *Save to Files*.
     @ViewBuilder private var export: some View {
         #if os(iOS)
-            share { Label("Share", systemImage: "square.and.arrow.up").labelStyle(.iconOnly) }
-                .buttonStyle(.plain)
-                .foregroundStyle(Design.accentText)
-                .frame(minWidth: 32, minHeight: 32)
-                .contentShape(.rect)
-                .disabled(ids.isEmpty)
+            button("Share", "square.and.arrow.up", action: share)
+                .disabled(library.sharing.progress != nil)
+                .anchorsShare(shareAnchor)
         #else
             Menu {
-                share { Text("Share…") }
+                Button("Share…", action: share)
+                    .disabled(library.sharing.progress != nil)
                 Button("Export to a Folder…", systemImage: "folder") {
                     library.toExport = .photos(ids)
                     selection = nil
@@ -131,14 +135,11 @@ private struct Selecting: ViewModifier {
             .fixedSize()
             .help("Export")
             .disabled(ids.isEmpty)
+            .anchorsShare(shareAnchor)
         #endif
     }
 
-    private func share(@ViewBuilder label: () -> some View) -> some View {
-        let photos = ids.compactMap { library.index.photos[$0] }
-        return ShareLink(
-            items: photos.map { SharedPhoto(photo: $0, library: library.library) }, preview: { $0.preview }, label: label)
-    }
+    private func share() { library.share(ids.compactMap { library.index.photos[$0] }, from: shareAnchor) }
 
     private func button(_ title: String, _ symbol: String, action: @escaping () -> Void) -> some View {
         Button(title, systemImage: symbol, action: action)

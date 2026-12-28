@@ -20,6 +20,7 @@ struct PhotoView: View {
     /// Brings the versions in the details into view.
     @State private var showsVersions = false
     @State private var isPickingAlbum = false
+    @State private var shareAnchor = ShareAnchor()
     /// Shows the faces on the photo, to name them.
     @State private var isMarking = Launch.marksFaces
     /// Without the focus, the arrow keys wouldn't reach the pager.
@@ -100,10 +101,16 @@ struct PhotoView: View {
         .scrollIndicators(.never)
         .scrollDisabled(isZoomed || isMarking)
         .background(Design.dark, ignoresSafeAreaEdges: Design.darkEdges)
+        .overlay(alignment: .bottom) { SharingBar(isOnDark: true).padding(16) }
         .focusable()
         .focusEffectDisabled()
         .focused($isPaging)
         .onAppear { isPaging = true }
+        .task {
+            // Once the button is there.
+            guard Launch.shareTakes != nil, (try? await Task.sleep(for: .seconds(1))) != nil, let photo else { return }
+            library.share([photo], from: shareAnchor)
+        }
         .onKeyPress(.leftArrow) { move(-1, in: photos) }
         .onKeyPress(.rightArrow) { move(1, in: photos) }
         .toolbar {
@@ -164,8 +171,9 @@ struct PhotoView: View {
             bar { Button("Put Back", systemImage: "arrow.uturn.backward") { library.send(.restore([photo.id])) } }
         } else {
             bar {
-                let shared = SharedPhoto(photo: photo, library: library.library)
-                ShareLink(item: shared, preview: shared.preview)
+                Button("Share", systemImage: "square.and.arrow.up") { library.share([photo], from: shareAnchor) }
+                    .disabled(library.sharing.progress != nil)
+                    .anchorsShare(shareAnchor)
                 Button(
                     photo.isFavorite ? "Remove from Favorites" : "Favorite",
                     systemImage: photo.isFavorite ? "heart.fill" : "heart"

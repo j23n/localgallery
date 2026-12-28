@@ -34,6 +34,7 @@ final class LibraryModel {
     let places = PlacesModel()
     let contacts: ContactsModel
     let orders: SortOrders
+    let sharing = Sharing()
     private(set) var index = LibraryIndex()
     /// The library's last state, and the person's changes that it may lack.
     @ObservationIgnored private var changes = WaitingChanges()

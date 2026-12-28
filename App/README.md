@@ -268,7 +268,7 @@ Each device works them out from the same library. So every device shows the same
 
 ## Get your files out
 
-- **A few photos:** *Select*, then the export button. On an iPhone or iPad it opens the share sheet, which hands them to another app or saves them to Files. On the Mac, *Share* hands them to another app, and *Export to a Folder* copies them.
+- **A few photos:** *Select*, then the export button. On an iPhone or iPad it opens the share sheet, which hands them to another app or saves them to Files. On the Mac, *Share* hands them to another app, and *Export to a Folder* copies them. *Share* first fetches originals that aren't on this device. A bar says how far that is, and can stop it.
 - **An album or a folder of albums:** *Export* in its menu.
 - **The whole library:** *Export Everything* in *Settings*, or in the Mac's *File* menu.
 

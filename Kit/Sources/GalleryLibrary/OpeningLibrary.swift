@@ -90,6 +90,7 @@ public final class OpeningLibrary: Library {
     public func exportFiles(_ selection: ExportSelection, to folder: URL) -> AsyncThrowingStream<ExportProgress, any Error> { passOn { $0.exportFiles(selection, to: folder) } }
 
     public func transfer() async throws { try await library().transfer() }
+    public func setUploadsOnCellular(_ uploads: Bool) async throws { try await library().setUploadsOnCellular(uploads) }
     public func setKeepsOriginals(_ keeps: Bool) async throws { try await library().setKeepsOriginals(keeps) }
     public func freeUpSpace() async throws -> Int64 { try await library().freeUpSpace() }
     public func resumeLooking() async { await (try? library())?.resumeLooking() }

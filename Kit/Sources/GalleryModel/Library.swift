@@ -60,6 +60,10 @@ public protocol Library: Sendable {
     /// belong on this one. Returns when it's done, which can take hours.
     func transfer() async throws
 
+    /// Says whether this device sends files on cellular data too
+    /// (`SyncStatus.uploadsOnCellular`). Changes to the library always go out.
+    func setUploadsOnCellular(_ uploads: Bool) async throws
+
     // MARK: This device's space
 
     /// Says whether this device keeps every original (`DeviceStorage`).

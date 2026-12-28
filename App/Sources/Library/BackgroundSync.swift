@@ -102,7 +102,7 @@ import SyncKitUI
             task.progress.totalUnitCount = 1000
             let telling = Task {
                 while !Task.isCancelled {
-                    let step = SyncStep(importing: library.importing, upload: library.state.sync.upload)
+                    let step = SyncStep(importing: library.importing, sync: library.state.sync)
                     task.progress.completedUnitCount = max(
                         task.progress.completedUnitCount, Int64(step.fraction * 1000))
                     task.updateTitle(step.title, subtitle: step.detail)
@@ -112,6 +112,11 @@ import SyncKitUI
             let work = BackgroundWork { isDone in
                 telling.cancel()
                 isGoingOn = false
+                // The import is done, and the files go up another time.
+                if library.importing == nil, library.state.sync.holdsUploads {
+                    let step = SyncStep(importing: nil, sync: library.state.sync)
+                    task.updateTitle(step.title, subtitle: step.detail)
+                }
                 if isDone { task.progress.completedUnitCount = 1000 }
                 task.setTaskCompleted(success: isDone)
             }
@@ -150,10 +155,10 @@ import SyncKitUI
         private var activity: (any NSObjectProtocol)?
 
         /// Follows the library until the task ends. What waits for the person
-        /// doesn't go up.
+        /// or for another connection doesn't go up.
         func follow(_ library: any Library, _ syncing: SyncModel) async {
             for await state in library.updates() {
-                if state.sync.upload != nil, !syncing.isPaused { begin() } else { end() }
+                if state.sync.upload != nil, !state.sync.holdsUploads, !syncing.isPaused { begin() } else { end() }
             }
             end()
         }
@@ -177,12 +182,16 @@ struct SyncStep: Equatable {
     var detail = "Almost done"
 
     /// The import is the first half, the upload the second.
-    init(importing: ImportProgress?, upload: Transfer?) {
+    init(importing: ImportProgress?, sync: SyncStatus) {
         if let importing {
             fraction = importing.total > 0 ? Double(importing.done) / Double(importing.total) / 2 : 0
             title = "Adding your photos"
             detail = "\(importing.done.formatted()) of \(importing.total.formatted())"
-        } else if let upload {
+        } else if let upload = sync.upload, sync.holdsUploads {
+            fraction = 0.5 + upload.fraction / 2
+            title = "Your photos are added"
+            detail = "They upload once you’re off cellular data"
+        } else if let upload = sync.upload {
             fraction = 0.5 + upload.fraction / 2
             title = "Uploading your photos"
             detail = "\(Words.bytes(upload.done)) of \(Words.bytes(upload.total))"

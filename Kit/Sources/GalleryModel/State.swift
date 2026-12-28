@@ -189,6 +189,10 @@ public struct SyncStatus: Hashable, Codable, Sendable {
     /// What the library takes on this device.
     public var localBytes: Int64
     public var storage = DeviceStorage()
+    /// Whether this device sends files on cellular data too.
+    public var uploadsOnCellular = true
+    /// Whether files wait because this device is on cellular data now.
+    public var holdsUploads = false
 
     public init(
         phase: Phase = .off, lastSync: Date? = nil, upload: Transfer? = nil, libraryBytes: Int64 = 0,

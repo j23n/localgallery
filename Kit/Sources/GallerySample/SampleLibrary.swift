@@ -595,6 +595,11 @@ public actor SampleLibrary: Library {
     /// There are no files to send.
     public func transfer() async throws {}
 
+    public func setUploadsOnCellular(_ uploads: Bool) async throws {
+        state.sync.uploadsOnCellular = uploads
+        publish()
+    }
+
     public func setKeepsOriginals(_ keeps: Bool) async throws {
         state.sync.storage.keepsOriginals = keeps
         if keeps {

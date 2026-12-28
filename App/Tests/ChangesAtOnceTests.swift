@@ -56,6 +56,7 @@ private actor HeldLibrary: Library {
         library.exportFiles(selection, to: folder)
     }
     func transfer() async throws { try await library.transfer() }
+    func setUploadsOnCellular(_ uploads: Bool) async throws { try await library.setUploadsOnCellular(uploads) }
     func setKeepsOriginals(_ keeps: Bool) async throws { try await library.setKeepsOriginals(keeps) }
     func freeUpSpace() async throws -> Int64 { try await library.freeUpSpace() }
     func resumeLooking() async { await library.resumeLooking() }

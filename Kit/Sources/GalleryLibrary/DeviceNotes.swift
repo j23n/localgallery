@@ -6,9 +6,12 @@ struct DeviceNotes: Codable, Equatable {
     var hasBegun: Bool?
     /// Whether the person wants every original here. Nil until they said so.
     var keepsOriginals: Bool?
+    /// Whether files go up on cellular data too. Nil until the person said so,
+    /// and then they do.
+    var uploadsOnCellular: Bool?
     private var file: URL?
 
-    private enum CodingKeys: CodingKey { case hasBegun, keepsOriginals }
+    private enum CodingKeys: CodingKey { case hasBegun, keepsOriginals, uploadsOnCellular }
 
     static func file(of folder: URL) -> URL { folder.deletingLastPathComponent().appendingPathComponent(folder.lastPathComponent + ".notes") }
 

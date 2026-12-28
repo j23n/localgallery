@@ -98,20 +98,4 @@ extension Photo {
 
     /// Whether it has the tag or one below it, such as `Nature/Lake` for `Nature`.
     public func hasTag(_ tag: String) -> Bool { tags.contains { $0 == tag || $0.hasPrefix(tag + "/") } }
-
-    /// Whether a search finds it by its name, caption, tags, people or place. Each word has to be somewhere.
-    public func matches(
-        _ query: String, people names: [EntityID: String], placeName: (Place) -> String? = { _ in nil }
-    ) -> Bool {
-        let words = query.split(whereSeparator: \.isWhitespace)
-        guard !words.isEmpty else { return true }
-        let texts = [name, caption] + people.compactMap { names[$0] } + [place.flatMap(placeName)].compactMap { $0 }
-        // Only from the start of a word, or `car` would find every scarf.
-        let tagWords = tags.flatMap { $0.split { $0 == "/" || $0.isWhitespace } }
-        let options: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive]
-        return words.allSatisfy { word in
-            texts.contains { $0.range(of: word, options: options) != nil }
-                || tagWords.contains { $0.range(of: word, options: options.union(.anchored)) != nil }
-        }
-    }
 }

@@ -11,10 +11,26 @@ extension View {
 
 /// The search in an iPhone's tab bar.
 struct SearchTab: View {
+    @Environment(LibraryModel.self) private var library
+
     var body: some View {
         Design.background.ignoresSafeArea()
             .navigationTitle("Search")
+            // As with results, or the field moves when they come.
+            .navigationSubtitle(library.isLoaded ? Words.photos(library.index.grid.count) : " ")
             .modifier(LibrarySearch(isTab: true))
+    }
+}
+
+extension View {
+    /// - Parameter blursPhotos: whether what scrolls under the bar fades out, up
+    ///   to the top of the screen. Otherwise, the bar needs a background.
+    @ViewBuilder fileprivate func topBar(blursPhotos: Bool, @ViewBuilder bar: () -> some View) -> some View {
+        if blursPhotos {
+            safeAreaBar(edge: .top, spacing: 0, content: bar)
+        } else {
+            safeAreaInset(edge: .top, spacing: 0, content: bar)
+        }
     }
 }
 
@@ -24,19 +40,23 @@ private struct LibrarySearch: ViewModifier {
     /// Whether there's nothing but the search on the screen.
     var isTab = false
 
+    @Environment(LibraryModel.self) private var library
+    /// What shows, also while the photos for a newer text are looked for. Until
+    /// the first ones are there, the start page stays.
+    @State private var found: FoundPhotos?
     @State private var state = SearchState(search: Launch.search, isPresented: Launch.startsSearch)
 
     func body(content: Content) -> some View {
         Group {
-            if !state.search.isEmpty {
-                SearchResults(search: $state.search)
+            if let found, !state.search.isEmpty {
+                SearchResults(search: $state.search, found: found)
             } else {
                 content.overlay {
                     if isSearching { SearchStart(search: $state.search) }
                 }
             }
         }
-        .safeAreaInset(edge: .top, spacing: 0) {
+        .topBar(blursPhotos: isTab) {
             // Out here, a list stays open while the results come and go.
             if isSearching {
                 // In the tab, the field has its own cross for the text.
@@ -44,7 +64,10 @@ private struct LibrarySearch: ViewModifier {
                     search: $state.search, filter: $state.filter,
                     close: isTab && !state.search.hasFilters ? nil : { state.close() }
                 )
-                // A large title would keep its room above the bar, but not show there.
+                // In the tab, the large title is above the field, as in the other
+                // tabs. It scrolls with the photos, so a color up there hides it.
+                .background(isTab ? .clear : Design.background)
+                // Elsewhere, it would keep its room above the bar, but not show there.
                 .inlineTitle(!isTab)
             }
         }
@@ -52,6 +75,21 @@ private struct LibrarySearch: ViewModifier {
             text: $state.search.text, isPresented: $state.isPresented, placement: placement, prompt: "Search"
         )
         .focusedSceneValue(\.isSearching, $state.isPresented)
+        .task(id: wanted) {
+            guard let wanted else {
+                found = nil
+                return
+            }
+            let new = await library.find(wanted)
+            if !Task.isCancelled { found = new }
+        }
+    }
+
+    /// Nil while there's nothing to look for.
+    private var wanted: FoundPhotos.Key? {
+        let search = state.search
+        if search.isEmpty { return nil }
+        return FoundPhotos.Key(search: search, order: library.order(of: .search(search)), version: library.version)
     }
 
     private var isSearching: Bool { isTab || state.isSearching }
@@ -68,20 +106,19 @@ private struct LibrarySearch: ViewModifier {
 
 /// The photos that a search found.
 private struct SearchResults: View {
-    @Environment(LibraryModel.self) private var library
     @Binding var search: PhotoSearch
+    let found: FoundPhotos
     @State private var selection: Set<EntityID>?
 
     var body: some View {
-        let photos = library.photos(in: .search(search))
-        let suggestions = library.suggestions(for: search)
+        let photos = found.photos, source = PhotoSource.search(found.search)
         PhotoGrid(
-            blocks: [GridBlock(id: "found", title: nil, photos: photos)], source: .search(search), selection: $selection
+            blocks: [GridBlock(id: "found", title: nil, photos: photos)], source: source, selection: $selection
         ) {
-            if !suggestions.isEmpty {
+            if !found.suggestions.isEmpty {
                 ScrollView(.horizontal) {
                     HStack(spacing: 8) {
-                        ForEach(suggestions) { suggestion in
+                        ForEach(found.suggestions) { suggestion in
                             Button { search = suggestion.search } label: { SuggestionLabel(what: suggestion.what) }
                         }
                     }
@@ -96,13 +133,13 @@ private struct SearchResults: View {
             if photos.isEmpty {
                 ContentUnavailableView(
                     "No photos found", systemImage: "magnifyingglass",
-                    description: Text(search.hasFilters ? "Try it with fewer filters." : "Try another word."))
+                    description: Text(found.search.hasFilters ? "Try it with fewer filters." : "Try another word."))
             }
         }
         .foregroundStyle(Design.ink)
         .navigationTitle("Search")
         .navigationSubtitle(Words.photos(photos.count))
-        .selecting($selection, in: .search(search), isEmpty: photos.isEmpty)
+        .selecting($selection, in: source, isEmpty: photos.isEmpty)
         .onChange(of: search) { selection = nil }
     }
 }
@@ -179,6 +216,8 @@ private struct SearchStart: View {
         }
         .foregroundStyle(Design.ink)
         .background(Design.background)
+        // So that the first letter finds something right away.
+        .task { await library.prepareSearch() }
         .overlay {
             if library.isLoaded, library.index.grid.isEmpty {
                 ContentUnavailableView("No photos to search yet", systemImage: "magnifyingglass")

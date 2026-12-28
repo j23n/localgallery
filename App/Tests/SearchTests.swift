@@ -12,6 +12,34 @@ import Testing
     #expect(library.index.years == [2026, 1999])
 }
 
+@MainActor @Test func aSearchFindsTheSameBesideTheScreen() async throws {
+    let library = try await openSample()
+    let search = PhotoSearch(text: "l"), source = PhotoSource.search(search)
+    func find() async -> FoundPhotos {
+        await library.find(.init(search: search, order: library.order(of: source), version: library.version))
+    }
+    let first = await find()
+    #expect(!first.photos.isEmpty && first.photos == library.photos(in: source))
+    #expect(first.suggestions.map(\.what) == library.suggestions(for: search).map(\.what))
+
+    library.setOrder(PhotoOrder(.size), of: source)
+    let sizes = await find()
+    #expect(sizes.photos.map(\.originalBytes) == first.photos.map(\.originalBytes).sorted(by: >))
+    #expect(sizes.photos == library.photos(in: source))
+}
+
+@MainActor @Test func aFoundPhotoStaysOpenWhenItNoLongerFits() async throws {
+    let library = try await openSample()
+    let lake = try #require(library.index.photos["photo:lake"]), caption = PhotoSearch(text: "xylophone")
+    await library.perform(.setCaption(lake.id, "Xylophone"))
+    #expect(await library.photos(for: caption).map(\.id) == [lake.id])
+    await library.perform(.setCaption(lake.id, "Drum"))
+    // The photo's own screen keeps it, with what changed.
+    #expect(library.photos(in: .search(caption)).map(\.caption) == ["Drum"])
+    // The results don't, once they show again.
+    #expect(await library.photos(for: caption).isEmpty)
+}
+
 @MainActor @Test func typedTextOffersWhatItMayMean() async throws {
     let library = try await openSample()
     func offers(_ search: PhotoSearch) -> [SearchSuggestion] { library.suggestions(for: search) }

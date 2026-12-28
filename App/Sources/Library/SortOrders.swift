@@ -10,6 +10,8 @@ final class SortOrders {
     @ObservationIgnored private let defaults: UserDefaults?
     /// What was sorted last. A screen asks for the same photos again and again.
     @ObservationIgnored private var last: (ids: [EntityID], order: PhotoOrder, sorted: [Photo])?
+    /// How often the photos may have changed.
+    @ObservationIgnored private var changes = 0
 
     static let photosKey = "photoOrders"
     static let similarKey = "similarOrder"
@@ -57,8 +59,19 @@ final class SortOrders {
         return sorted
     }
 
+    /// The same beside the screens, which then get it from `sort` at once.
+    func sortAhead(_ photos: [Photo], by order: PhotoOrder) async -> [Photo] {
+        let before = changes
+        let new = await Task.detached { (photos.map(\.id), photos.sorted(by: order)) }.value
+        if !Task.isCancelled, changes == before { last = (new.0, order, new.1) }
+        return new.1
+    }
+
     /// The photos may have changed.
-    func forgetSorted() { last = nil }
+    func forgetSorted() {
+        last = nil
+        changes += 1
+    }
 }
 
 extension LibraryModel {
@@ -80,7 +93,7 @@ extension LibraryModel {
     var similarGroups: [SimilarGroup] { state.similar.sorted(by: orders.similar) }
 
     /// The order in which `unsorted(in:)` has them.
-    private func startingOrder(of source: PhotoSource) -> PhotoOrder {
+    func startingOrder(of source: PhotoSource) -> PhotoOrder {
         if case .memory = source { return PhotoOrder(.taken, isAscending: true) }
         return hasOwnOrder(source) ? PhotoOrder(.album) : .newestFirst
     }

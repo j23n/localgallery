@@ -18,7 +18,7 @@ private func utc(_ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minute: I
     let both = photo("both", utc(2026, 10, 9, 12), tags: ["Nature/Lake"], people: ["ada", "tom"], caption: "Eibsee")
     let one = photo("one", utc(2026, 10, 9, 12), tags: ["Nature/Forest"], people: ["ada"])
     let photos = [both, one]
-    func found(_ search: PhotoSearch) -> [String] { search.found(in: photos, people: ["ada": "Ada"]).map(\.id) }
+    func found(_ search: PhotoSearch) -> [String] { SearchTexts(photos, people: ["ada": "Ada"]).found(search).map(\.id) }
 
     #expect(found(PhotoSearch()) == ["both", "one"])
     #expect(found(PhotoSearch(people: ["ada"])) == ["both", "one"])
@@ -27,6 +27,23 @@ private func utc(_ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minute: I
     #expect(found(PhotoSearch(tags: ["Nature", "Nature/Forest"])) == ["one"])
     #expect(found(PhotoSearch(text: "eib", people: ["ada"], dates: .month(2026, 10))) == ["both"])
     #expect(found(PhotoSearch(text: "eib", dates: .year(2025))).isEmpty)
+}
+
+@Test func aSearchFindsNamesCaptionsTagsPeopleAndPlaces() {
+    var seen = photo("IMG_1.JPG", tags: ["Nature/Alpine lake"], people: ["ruth", "nobody"], caption: "Café am See\nStraße")
+    seen.place = Place(latitude: 52.5, longitude: 13.4)
+    // Around it, so that a text of one photo doesn't count for the next.
+    let photos = [photo("before", caption: "Tom"), seen, photo("after", caption: "Sunset")]
+    let texts = SearchTexts(photos, people: ["ruth": "Ruth Ann"]) { $0.latitude > 0 ? "Berlin, Germany" : nil }
+    func finds(_ text: String) -> Bool { texts.found(PhotoSearch(text: text)).map(\.id) == ["IMG_1.JPG"] }
+
+    for text in ["img_1", "cafe ruth", "CAFÉ", "cafe\u{301}", "strasse", "lake", "nat alp", "ann", "ruth berlin", "germ"] {
+        #expect(finds(text), "\(text)")
+    }
+    // A tag counts from the start of a word, and each word has to be somewhere.
+    for text in ["ake", "cafe tom", "nature/alpine", "jpgcaf", "nobody", "x"] { #expect(!finds(text), "\(text)") }
+    #expect(texts.found(PhotoSearch(text: "sun")).map(\.id) == ["after"])
+    #expect(SearchTexts([], people: [:]).found(PhotoSearch(text: "a")).isEmpty)
 }
 
 @Test func aSearchWithoutAnythingIsEmpty() {
@@ -47,7 +64,7 @@ private func utc(_ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minute: I
     let next = photo("next", utc(2026, 10, 10, 22), offset: 7200)
     let day = PhotoDay(2026, 10, 10)
     let search = PhotoSearch(dates: PhotoDates(day, day))
-    #expect(search.found(in: [night, evening, next], people: [:]).map(\.id) == ["night", "evening"])
+    #expect(SearchTexts([night, evening, next], people: [:]).found(search).map(\.id) == ["night", "evening"])
 }
 
 @Test func datesKnowMonthsAndYears() {

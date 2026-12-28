@@ -35,7 +35,15 @@ final class LibraryModel {
     let contacts: ContactsModel
     let orders: SortOrders
     let sharing = Sharing()
-    private(set) var index = LibraryIndex()
+    private(set) var index = LibraryIndex() {
+        didSet {
+            version += 1
+            searcher.forgetTexts()
+        }
+    }
+    /// Another one for each new `index`.
+    private(set) var version = 0
+    @ObservationIgnored let searcher = Searcher()
     /// The library's last state, and the person's changes that it may lack.
     @ObservationIgnored private var changes = WaitingChanges()
     /// Works out the index. It starts over when something changed meanwhile.
@@ -190,8 +198,7 @@ final class LibraryModel {
         case .memory(let id): (memories[id]?.photos ?? []).compactMap { index.photos[$0] }.browsable
         case .place(let id): (places.found[id]?.photos ?? []).compactMap { index.photos[$0] }.browsable
         case .spot(let spot): spot.photos.compactMap { index.photos[$0] }.browsable
-        case .search(let search):
-            search.found(in: index.grid, people: index.names, placeName: PlaceNames.shared.searchText)
+        case .search(let search): searcher.photos(for: search, in: index, version: version)
         }
     }
 

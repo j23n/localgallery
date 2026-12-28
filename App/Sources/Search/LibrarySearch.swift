@@ -70,13 +70,17 @@ private struct LibrarySearch: ViewModifier {
 private struct SearchResults: View {
     @Environment(LibraryModel.self) private var library
     @Binding var search: PhotoSearch
+    /// What shows, also while the photos for a newer text are looked for. Nil
+    /// until the first ones are there.
+    @State private var found: FoundPhotos?
     @State private var selection: Set<EntityID>?
 
     var body: some View {
-        let photos = library.photos(in: .search(search))
-        let suggestions = library.suggestions(for: search)
+        let photos = found?.photos ?? [], suggestions = found?.suggestions ?? []
+        let source = PhotoSource.search(found?.search ?? search)
+        let wanted = FoundPhotos.Key(search: search, order: library.order(of: .search(search)), version: library.version)
         PhotoGrid(
-            blocks: [GridBlock(id: "found", title: nil, photos: photos)], source: .search(search), selection: $selection
+            blocks: [GridBlock(id: "found", title: nil, photos: photos)], source: source, selection: $selection
         ) {
             if !suggestions.isEmpty {
                 ScrollView(.horizontal) {
@@ -93,17 +97,22 @@ private struct SearchResults: View {
             }
         }
         .overlay {
-            if photos.isEmpty {
+            if let found, found.photos.isEmpty {
                 ContentUnavailableView(
                     "No photos found", systemImage: "magnifyingglass",
-                    description: Text(search.hasFilters ? "Try it with fewer filters." : "Try another word."))
+                    description: Text(found.search.hasFilters ? "Try it with fewer filters." : "Try another word."))
             }
         }
         .foregroundStyle(Design.ink)
         .navigationTitle("Search")
-        .navigationSubtitle(Words.photos(photos.count))
-        .selecting($selection, in: .search(search), isEmpty: photos.isEmpty)
+        // Never empty while it looks, or the title jumps once there are photos.
+        .navigationSubtitle(found.map { Words.photos($0.photos.count) } ?? " ")
+        .selecting($selection, in: source, isEmpty: photos.isEmpty)
         .onChange(of: search) { selection = nil }
+        .task(id: wanted) {
+            let new = await library.find(wanted)
+            if !Task.isCancelled { found = new }
+        }
     }
 }
 
@@ -179,6 +188,8 @@ private struct SearchStart: View {
         }
         .foregroundStyle(Design.ink)
         .background(Design.background)
+        // So that the first letter finds something right away.
+        .task { await library.prepareSearch() }
         .overlay {
             if library.isLoaded, library.index.grid.isEmpty {
                 ContentUnavailableView("No photos to search yet", systemImage: "magnifyingglass")

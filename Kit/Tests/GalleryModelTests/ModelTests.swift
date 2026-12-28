@@ -72,20 +72,6 @@ import Testing
     #expect(!state.isAlbum("album:a", inside: "album:c"))
 }
 
-@Test func aSearchFindsNamesCaptionsTagsPeopleAndPlaces() {
-    var photo = Photo(
-        id: "photo:1", name: "IMG_1.JPG", width: 1, height: 1, added: .now, caption: "Café am See",
-        tags: ["Nature/Lake"], people: ["person:1"])
-    let names = ["person:1": "Ruth"]
-    #expect(photo.matches("cafe ruth", people: names))
-    #expect(photo.matches("lake", people: names))
-    #expect(!photo.matches("cafe tom", people: names))
-    // Tags count from the start of a word.
-    #expect(photo.matches("nat", people: names) && !photo.matches("ake", people: names))
-    photo.place = Place(latitude: 52.5, longitude: 13.4)
-    #expect(photo.matches("ruth berlin", people: names) { $0.latitude > 0 ? "Berlin, Germany" : nil })
-}
-
 @Test func countsWhatThereIsAboutFacesAndTags() {
     let area = FaceArea(x: 0, y: 0, width: 1, height: 1)
     var one = Photo(id: "photo:1", name: "1", width: 1, height: 1, originalBytes: 1, added: .distantPast, tags: ["Dog", "Trips"])

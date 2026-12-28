@@ -23,17 +23,12 @@ public struct PhotoSearch: Hashable, Sendable {
     /// Whether it looks for nothing, and so would find every photo.
     public var isEmpty: Bool { !hasFilters && text.allSatisfy(\.isWhitespace) }
 
-    /// The photos that fit, in the same order.
-    public func found(
-        in photos: [Photo], people names: [EntityID: String], placeName: (Place) -> String? = { _ in nil }
-    ) -> [Photo] {
+    /// Whether a photo fits all but the text. The days are worked out only once.
+    var filter: (Photo) -> Bool {
         let seconds = dates?.seconds
-        return photos.filter { photo in
-            // The cheap ones first.
-            people.allSatisfy(photo.people.contains)
-                && tags.allSatisfy(photo.hasTag)
+        return { photo in
+            people.allSatisfy(photo.people.contains) && tags.allSatisfy(photo.hasTag)
                 && (seconds?.contains(photo.localSeconds) ?? true)
-                && photo.matches(text, people: names, placeName: placeName)
         }
     }
 

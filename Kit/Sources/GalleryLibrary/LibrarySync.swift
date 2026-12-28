@@ -59,8 +59,11 @@ public struct LibrarySync: SyncService {
 
     private func checkConnection() async throws {
         let status = await library.status
-        guard status.holdsUploads, status.upload != nil else { return }
-        throw ObjectStoreError.unavailable("Uploads wait while this \(await SyncText.deviceNoun) is on cellular data or a personal hotspot")
+        guard let pause = status.uploadPause, status.upload != nil else { return }
+        switch pause {
+        case .cellular: throw ObjectStoreError.unavailable("Uploads wait while this \(await SyncText.deviceNoun) is on cellular data or a personal hotspot")
+        case .lowData: throw ObjectStoreError.unavailable("Uploads wait while Low Data Mode is on for this network")
+        }
     }
 
     public func transfers() async -> SyncTransfers { await library.transfers() }

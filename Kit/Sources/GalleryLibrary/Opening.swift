@@ -37,8 +37,8 @@ public struct LibraryConfiguration: Sendable {
     var now: @Sendable () -> Date = { Date() }
     /// Why the device shouldn't look at photos now. Nil when it may.
     var lookPause: @Sendable () -> LookPause? = { SyncedLibrary.systemPause }
-    /// Whether the device is on cellular data, now and after each change.
-    var cellular: @Sendable () -> AsyncStream<Bool> = { SyncedLibrary.systemCellular }
+    /// What the device is connected to, now and after each change.
+    var connection: @Sendable () -> AsyncStream<Connection> = { SyncedLibrary.systemConnection }
 
     public init(folder: URL, store: any ObjectStore, secrets: any SecretStore, deviceName: String, deviceKind: Device.Kind,
                 reader: any MediaReader, renderer: @escaping PictureRenderer, tagger: (any PhotoTagger)? = nil, faceFinder: (any FaceFinder)? = nil,

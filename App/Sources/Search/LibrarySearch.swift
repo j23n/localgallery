@@ -44,8 +44,9 @@ private struct LibrarySearch: ViewModifier {
                     search: $state.search, filter: $state.filter,
                     close: isTab && !state.search.hasFilters ? nil : { state.close() }
                 )
-                // A large title would keep its room above the bar, but not show there.
-                .inlineTitle(!isTab)
+                // A large title would keep its room above the field or the bar, but
+                // not always show there.
+                .inlineTitle()
             }
         }
         .searchable(

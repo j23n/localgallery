@@ -22,7 +22,11 @@ private struct Selecting: ViewModifier {
                 if !isEmpty, selection == nil { ToolbarItem { SortMenu(source: source) } }
                 if !isEmpty || selection != nil {
                     ToolbarItem {
-                        Button(selection == nil ? "Select" : "Done") { selection = selection == nil ? [] : nil }
+                        if selection == nil {
+                            Button("Select", systemImage: "checkmark.circle") { selection = [] }.help("Select")
+                        } else {
+                            Button("Done") { selection = nil }
+                        }
                     }
                 }
             }

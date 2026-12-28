@@ -23,7 +23,7 @@ struct PhotosView: View {
             }
         }
         .selecting($selection, in: .all, isEmpty: library.index.grid.isEmpty)
-        // A wide window has it in Collections, and Select needs the room.
+        // A wide window has it in Collections.
         .settingsButton(isShown: width == .compact)
     }
 

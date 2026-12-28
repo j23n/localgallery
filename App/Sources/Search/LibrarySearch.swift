@@ -28,12 +28,16 @@ private struct LibrarySearch: ViewModifier {
     /// Whether there's nothing but the search on the screen.
     var isTab = false
 
+    @Environment(LibraryModel.self) private var library
+    /// What shows, also while the photos for a newer text are looked for. Until
+    /// the first ones are there, the start page stays.
+    @State private var found: FoundPhotos?
     @State private var state = SearchState(search: Launch.search, isPresented: Launch.startsSearch)
 
     func body(content: Content) -> some View {
         Group {
-            if !state.search.isEmpty {
-                SearchResults(search: $state.search)
+            if let found, !state.search.isEmpty {
+                SearchResults(search: $state.search, found: found)
             } else {
                 content.overlay {
                     if isSearching { SearchStart(search: $state.search) }
@@ -59,6 +63,21 @@ private struct LibrarySearch: ViewModifier {
             text: $state.search.text, isPresented: $state.isPresented, placement: placement, prompt: "Search"
         )
         .focusedSceneValue(\.isSearching, $state.isPresented)
+        .task(id: wanted) {
+            guard let wanted else {
+                found = nil
+                return
+            }
+            let new = await library.find(wanted)
+            if !Task.isCancelled { found = new }
+        }
+    }
+
+    /// Nil while there's nothing to look for.
+    private var wanted: FoundPhotos.Key? {
+        let search = state.search
+        if search.isEmpty { return nil }
+        return FoundPhotos.Key(search: search, order: library.order(of: .search(search)), version: library.version)
     }
 
     private var isSearching: Bool { isTab || state.isSearching }
@@ -75,24 +94,19 @@ private struct LibrarySearch: ViewModifier {
 
 /// The photos that a search found.
 private struct SearchResults: View {
-    @Environment(LibraryModel.self) private var library
     @Binding var search: PhotoSearch
-    /// What shows, also while the photos for a newer text are looked for. Nil
-    /// until the first ones are there.
-    @State private var found: FoundPhotos?
+    let found: FoundPhotos
     @State private var selection: Set<EntityID>?
 
     var body: some View {
-        let photos = found?.photos ?? [], suggestions = found?.suggestions ?? []
-        let source = PhotoSource.search(found?.search ?? search)
-        let wanted = FoundPhotos.Key(search: search, order: library.order(of: .search(search)), version: library.version)
+        let photos = found.photos, source = PhotoSource.search(found.search)
         PhotoGrid(
             blocks: [GridBlock(id: "found", title: nil, photos: photos)], source: source, selection: $selection
         ) {
-            if !suggestions.isEmpty {
+            if !found.suggestions.isEmpty {
                 ScrollView(.horizontal) {
                     HStack(spacing: 8) {
-                        ForEach(suggestions) { suggestion in
+                        ForEach(found.suggestions) { suggestion in
                             Button { search = suggestion.search } label: { SuggestionLabel(what: suggestion.what) }
                         }
                     }
@@ -104,7 +118,7 @@ private struct SearchResults: View {
             }
         }
         .overlay {
-            if let found, found.photos.isEmpty {
+            if photos.isEmpty {
                 ContentUnavailableView(
                     "No photos found", systemImage: "magnifyingglass",
                     description: Text(found.search.hasFilters ? "Try it with fewer filters." : "Try another word."))
@@ -112,14 +126,9 @@ private struct SearchResults: View {
         }
         .foregroundStyle(Design.ink)
         .navigationTitle("Search")
-        // Never empty while it looks, or the title jumps once there are photos.
-        .navigationSubtitle(found.map { Words.photos($0.photos.count) } ?? " ")
+        .navigationSubtitle(Words.photos(photos.count))
         .selecting($selection, in: source, isEmpty: photos.isEmpty)
         .onChange(of: search) { selection = nil }
-        .task(id: wanted) {
-            let new = await library.find(wanted)
-            if !Task.isCancelled { found = new }
-        }
     }
 }
 

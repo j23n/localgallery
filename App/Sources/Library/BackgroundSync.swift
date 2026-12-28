@@ -113,7 +113,7 @@ import SyncKitUI
                 telling.cancel()
                 isGoingOn = false
                 // The import is done, and the files go up another time.
-                if library.importing == nil, library.state.sync.holdsUploads {
+                if library.importing == nil, library.state.sync.uploadPause != nil {
                     let step = SyncStep(importing: nil, sync: library.state.sync)
                     task.updateTitle(step.title, subtitle: step.detail)
                 }
@@ -158,7 +158,7 @@ import SyncKitUI
         /// or for another connection doesn't go up.
         func follow(_ library: any Library, _ syncing: SyncModel) async {
             for await state in library.updates() {
-                if state.sync.upload != nil, !state.sync.holdsUploads, !syncing.isPaused { begin() } else { end() }
+                if state.sync.upload != nil, state.sync.uploadPause == nil, !syncing.isPaused { begin() } else { end() }
             }
             end()
         }
@@ -187,10 +187,14 @@ struct SyncStep: Equatable {
             fraction = importing.total > 0 ? Double(importing.done) / Double(importing.total) / 2 : 0
             title = "Adding your photos"
             detail = "\(importing.done.formatted()) of \(importing.total.formatted())"
-        } else if let upload = sync.upload, sync.holdsUploads {
+        } else if let upload = sync.upload, let pause = sync.uploadPause {
             fraction = 0.5 + upload.fraction / 2
             title = "Your photos are added"
-            detail = "They upload once you’re off cellular data"
+            detail =
+                switch pause {
+                case .cellular: "They upload once you’re off cellular data"
+                case .lowData: "They upload once Low Data Mode is off"
+                }
         } else if let upload = sync.upload {
             fraction = 0.5 + upload.fraction / 2
             title = "Uploading your photos"

@@ -15,9 +15,12 @@ import Testing
 
 @Test func theUploadWaitsForAnotherConnection() {
     var sync = SyncStatus(upload: Transfer(done: 1, total: 4))
-    sync.holdsUploads = true
+    sync.uploadPause = .cellular
     let step = SyncStep(importing: nil, sync: sync)
     #expect(step.title == "Your photos are added" && step.fraction == 0.625)
+    #expect(step.detail == "They upload once you’re off cellular data")
+    sync.uploadPause = .lowData
+    #expect(SyncStep(importing: nil, sync: sync).detail == "They upload once Low Data Mode is off")
     // The import goes on meanwhile.
     #expect(SyncStep(importing: ImportProgress(done: 5, total: 10), sync: sync).title == "Adding your photos")
 }

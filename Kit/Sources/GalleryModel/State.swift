@@ -191,8 +191,8 @@ public struct SyncStatus: Hashable, Codable, Sendable {
     public var storage = DeviceStorage()
     /// Whether this device sends files on cellular data too.
     public var uploadsOnCellular = true
-    /// Whether files wait because this device is on cellular data now.
-    public var holdsUploads = false
+    /// Why files wait although sync works. Nil when they may go up.
+    public var uploadPause: UploadPause?
 
     public init(
         phase: Phase = .off, lastSync: Date? = nil, upload: Transfer? = nil, libraryBytes: Int64 = 0,
@@ -204,6 +204,16 @@ public struct SyncStatus: Hashable, Codable, Sendable {
         self.libraryBytes = libraryBytes
         self.localBytes = localBytes
     }
+}
+
+/// Why files don't go up for now. They go on by themselves on another
+/// connection.
+public enum UploadPause: Hashable, Codable, Sendable {
+    /// The device is on cellular data or a personal hotspot, and the person
+    /// doesn't want uploads there.
+    case cellular
+    /// Low Data Mode is on for the network.
+    case lowData
 }
 
 /// Which originals are on this device. Thumbnails always are.

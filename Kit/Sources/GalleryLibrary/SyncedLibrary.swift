@@ -33,8 +33,8 @@ public actor SyncedLibrary: Library {
     private var syncFailure: String?
     var transferFailures = TransferFailures()
     private var isSubscribed = false
-    /// Whether this device is on cellular data. Nil until the system said so.
-    var isOnCellular: Bool?
+    /// What this device is connected to. Nil until the system said so.
+    var connection: Connection?
     private var watching: Task<Void, Never>?
     /// The upload that runs now.
     var sending: Task<Void, any Error>?
@@ -574,8 +574,8 @@ public actor SyncedLibrary: Library {
     func startLoop() {
         guard loop == nil else { return }
         checkKept()
-        watching = Task { [weak self, cellular = configuration.cellular()] in
-            for await isOn in cellular { await self?.noteCellular(isOn) }
+        watching = Task { [weak self, connections = configuration.connection()] in
+            for await connection in connections { await self?.note(connection) }
         }
         loop = Task { [weak self] in
             while !Task.isCancelled {

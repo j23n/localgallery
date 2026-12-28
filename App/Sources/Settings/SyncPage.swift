@@ -26,7 +26,7 @@ struct SyncPage: View {
                 })
         } footer: {
             Text(
-                "When this is off, new photos and videos wait until this \(SyncText.deviceNoun) is on another connection, such as Wi-Fi. A personal hotspot counts as cellular data. Downloads go on, and so do changes such as albums and favorites."
+                "When this is off, new photos and videos wait until this \(SyncText.deviceNoun) is on another connection, such as Wi-Fi. A personal hotspot counts as cellular data. In Low Data Mode, they always wait. Downloads go on, and so do changes such as albums and favorites."
             )
         }
     }

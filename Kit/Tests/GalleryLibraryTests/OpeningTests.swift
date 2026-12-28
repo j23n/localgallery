@@ -147,8 +147,8 @@ import Testing
     @Test func forgetsWhatWasGoingOn() {
         var state = LibraryState(sync: SyncStatus(phase: .syncing, upload: Transfer(done: 1, total: 2)), faceFinding: FaceFinding(look: LookState(done: 1, isRunning: true, pause: .hot)))
         #expect(state.atRest.sync == SyncStatus(phase: .idle) && state.atRest.faceFinding.look == LookState(done: 1))
-        state.sync.holdsUploads = true
-        #expect(!state.atRest.sync.holdsUploads)
+        state.sync.uploadPause = .lowData
+        #expect(state.atRest.sync.uploadPause == nil)
         state.sync.phase = .off
         #expect(state.atRest.sync.phase == .off)
     }

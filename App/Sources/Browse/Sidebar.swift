@@ -329,7 +329,9 @@ private struct SidebarSync: View {
                     // Below the row's text, not its symbol.
                     .padding(.leading, FooterLabelStyle.textStart)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            // The system also measures the sidebar at almost no width. A long
+            // text would be so tall there that the window's content outgrows it.
+            .frame(minWidth: 150, maxWidth: .infinity, alignment: .leading)
             .padding(12)
             .contentShape(.rect)
         }

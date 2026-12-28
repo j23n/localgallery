@@ -34,6 +34,7 @@ final class LibraryModel {
     let places = PlacesModel()
     let contacts: ContactsModel
     let orders: SortOrders
+    let sharing = Sharing()
     private(set) var index = LibraryIndex() {
         didSet {
             version += 1

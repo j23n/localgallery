@@ -25,6 +25,8 @@ import GalleryModel
 /// - `-contact link`: the contacts to link a person to, or `show` for the card
 ///   of the one they're linked to.
 /// - `-select YES`: an album with its first photos picked.
+/// - `-share 20`: shares the open photo, or the picked ones, after as many
+///   seconds each as if they had to be downloaded.
 /// - `-search lake`: the search for a text. `-with person:ada`,
 ///   `-tagged Nature/Lake` and `-year 2026` narrow it down, also without a text.
 /// - `-photoOrders {photos=size;}`: how screens are sorted, by their names in
@@ -92,6 +94,7 @@ enum Launch {
     static var linksContact: Bool { text("contact") == "link" }
     static var showsContact: Bool { text("contact") == "show" }
     static var selects: Bool { isOn("select") }
+    static var shareTakes: Int? { text("share").flatMap { Int($0) } }
     static var plays: Bool { isOn("play") }
     /// Noon of the day to show memories for, instead of today.
     static var today: Date? {

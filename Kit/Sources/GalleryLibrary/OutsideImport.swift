@@ -40,17 +40,12 @@ actor OutsideImport {
         albums = plan
     }
 
-    /// The other app's files are readable here for a moment. What a run left
-    /// that was stopped hard goes now.
+    /// The other app's files are readable here for a moment.
     static func makeFolder() throws -> URL {
-        let manager = FileManager.default, prefix = "LocalGallery-import-", place = manager.temporaryDirectory
-        for name in (try? manager.contentsOfDirectory(atPath: place.path)) ?? [] where name.hasPrefix(prefix) {
-            let old = place.appendingPathComponent(name)
-            let date = try? manager.attributesOfItem(atPath: old.path)[.modificationDate] as? Date
-            if let date, date.timeIntervalSinceNow < -86_400 { try? manager.removeItem(at: old) }
-        }
-        let folder = place.appendingPathComponent(prefix + UUID().uuidString)
-        try manager.createDirectory(at: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        // What a run left that was stopped hard goes now.
+        ReadableCopies.deleteOld()
+        let folder = ReadableCopies.newFolder("import")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         return folder
     }
 

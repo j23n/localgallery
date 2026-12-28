@@ -14,17 +14,13 @@ public struct PhotoEdit: Identifiable, Hashable, Codable, Sendable {
     public var author: Author
     /// Whether another app made a Live Photo's video for its finished picture.
     public var isLive: Bool
-    /// That of a finished picture's file, such as `jpg`. Nil when it's the same
-    /// as the original's.
-    public var fileExtension: String?
 
-    public init(id: EditID, steps: EditSteps?, base: EditID? = nil, author: Author, isLive: Bool = false, fileExtension: String? = nil) {
+    public init(id: EditID, steps: EditSteps?, base: EditID? = nil, author: Author, isLive: Bool = false) {
         self.id = id
         self.steps = steps
         self.base = base
         self.author = author
         self.isLive = isLive
-        self.fileExtension = fileExtension
     }
 }
 

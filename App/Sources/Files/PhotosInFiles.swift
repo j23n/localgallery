@@ -199,20 +199,14 @@ final class PhotosInFiles {
                 let picture = try await library.picture(of: photo.id, edit: photo.shownEdit, size: .thumb)
                 return FilesStore.Copy(file: file, picture: picture)
             } catch {
-                await release(file, library)
+                await SharedPhoto.release(file, library)
                 throw error
             }
         } release: {
-            await release($0.file, library)
+            await SharedPhoto.release($0.file, library)
         } changed: {
             try await changed()
         }
-    }
-
-    private nonisolated static func release(_ file: URL, _ library: any Library) async {
-        await library.release(file)
-        // An edited photo is a file that `SharedPhoto` made, in a folder of its own.
-        try? FileManager.default.removeItem(at: file.deletingLastPathComponent())
     }
 
     /// How much the copies may take, so that the library keeps its room.

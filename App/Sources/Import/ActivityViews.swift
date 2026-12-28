@@ -30,7 +30,8 @@ private struct TakesBottomRoom: ViewModifier {
     }
 }
 
-/// What floats low over the photos: how far an export is, and everything that
+/// What floats low over the photos: how far an export and
+/// photos to share are, and everything that
 /// the app works on in one bar.
 struct FloatingBars: ViewModifier {
     /// The room for a tab bar.
@@ -51,6 +52,7 @@ struct FloatingBars: ViewModifier {
                 VStack(spacing: 8) {
                     // An iPhone's tabs are under a photo too, which shows alone.
                     if !app.isOnBlack {
+                        SharingBar()
                         ExportBanner()
                         if !activities.list.isEmpty {
                             ActivityBar(activities: activities, open: open)

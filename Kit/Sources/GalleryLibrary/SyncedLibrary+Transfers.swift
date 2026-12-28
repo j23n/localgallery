@@ -25,7 +25,7 @@ extension SyncedLibrary {
 
     private func sendFiles() async throws {
         await noteUploads()
-        guard status.upload != nil else { return }
+        guard status.upload != nil, !mayNotSend else { return }
         // Says how far it is while it runs.
         let progress = Task { [weak self] in
             while true {
@@ -34,20 +34,24 @@ extension SyncedLibrary {
             }
         }
         defer { progress.cancel() }
-        let result: Result<Void, any Error>
-        do { result = .success(_ = try await engine.uploadBlobs()) } catch { result = .failure(error) }
+        let sending = Task { [engine] in _ = try await engine.uploadBlobs() }
+        self.sending = sending
+        let result = await withTaskCancellationHandler { await sending.result } onCancel: { sending.cancel() }
+        self.sending = nil
         await noteUploads()
+        // It was stopped, so what it ran into is no news.
+        guard !mayNotSend else { return }
         try result.get()
     }
 
     func noteUploads() async {
         let blobs = (try? await engine.blobsToUpload()) ?? [], left = blobs.reduce(Int64(0)) { $0 + Int64($1.size) }
-        let keys = Set(blobs.map(\.key)), isNews = waiting != keys
+        let keys = Set(blobs.map(\.key)), isNews = waiting != keys, holds = !uploadsOnCellular && isOnCellular == true
         waiting = keys
         uploadTotal = left == 0 ? 0 : max(uploadTotal, left)
         let upload = left == 0 ? nil : Transfer(done: uploadTotal - left, total: uploadTotal)
-        guard isNews || upload != status.upload else { return }
-        status.upload = upload
+        guard isNews || upload != status.upload || holds != status.holdsUploads else { return }
+        (status.upload, status.holdsUploads) = (upload, holds)
         await publish()
     }
 

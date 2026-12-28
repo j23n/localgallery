@@ -2,16 +2,32 @@ import GalleryModel
 import SwiftUI
 import SyncKitUI
 
-/// The shared page for sync, with what this app adds to it: whether all
-/// originals stay on this device.
+/// The shared page for sync, with what this app adds to it: whether files go up
+/// on cellular data, and whether all originals stay on this device.
 struct SyncPage: View {
     @Environment(AppModel.self) private var app
     @Environment(LibraryModel.self) private var library
 
     var body: some View {
         if let syncing = app.syncing {
-            SyncView(model: syncing, keeping: originals(isSynced: syncing.isOn))
+            SyncView(model: syncing, keeping: originals(isSynced: syncing.isOn), options: { cellular })
                 .settingsPage()
+        }
+    }
+
+    private var cellular: some View {
+        Section {
+            Toggle(
+                "Upload on cellular data",
+                isOn: Binding {
+                    library.state.sync.uploadsOnCellular
+                } set: { uploads in
+                    library.settle { try await $0.setUploadsOnCellular(uploads) }
+                })
+        } footer: {
+            Text(
+                "When this is off, new photos and videos wait until this \(SyncText.deviceNoun) is on another connection, such as Wi-Fi. A personal hotspot counts as cellular data. Downloads go on, and so do changes such as albums and favorites."
+            )
         }
     }
 

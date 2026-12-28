@@ -46,7 +46,23 @@ public struct LibrarySync: SyncService {
         return report
     }
 
-    public func transfer() async throws { try await library.transferFiles() }
+    /// Throws at once while files wait for another connection, and the screens
+    /// say why. What comes down goes on: ``sync()`` started it.
+    public func transfer() async throws {
+        try await checkConnection()
+        // It may change meanwhile, and downloads can take hours.
+        await library.uploads.finish()
+        try await checkConnection()
+        try await library.transferFiles()
+        try await checkConnection()
+    }
+
+    private func checkConnection() async throws {
+        let status = await library.status
+        guard status.holdsUploads, status.upload != nil else { return }
+        throw ObjectStoreError.unavailable("Uploads wait while this \(await SyncText.deviceNoun) is on cellular data or a personal hotspot")
+    }
+
     public func transfers() async -> SyncTransfers { await library.transfers() }
     public func fetchEverything() async throws { try await library.fetchEverything() }
     public func startAgain() async throws { try await library.startAgain() }

@@ -65,7 +65,7 @@ extension LibraryState {
     var atRest: LibraryState {
         var state = self
         if state.sync.phase != .off { state.sync.phase = .idle }
-        state.sync.upload = nil
+        (state.sync.upload, state.sync.holdsUploads) = (nil, false)
         for look in [\LibraryState.tagging.look, \.faceFinding.look] { (state[keyPath: look].isRunning, state[keyPath: look].pause) = (false, nil) }
         return state
     }

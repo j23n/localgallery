@@ -33,6 +33,11 @@ public actor SyncedLibrary: Library {
     private var syncFailure: String?
     var transferFailures = TransferFailures()
     private var isSubscribed = false
+    /// Whether this device is on cellular data. Nil until the system said so.
+    var isOnCellular: Bool?
+    private var watching: Task<Void, Never>?
+    /// The upload that runs now.
+    var sending: Task<Void, any Error>?
     let uploads = Repeating(), downloads = Repeating(), looking = Repeating(), sorting = Repeating(), grouping = Repeating(), arriving = Repeating(), keeping = Repeating(), keepingState = Repeating()
     /// What it looks for on photos that were here before. Nil while it doesn't.
     var searching: (tags: Bool, faces: Bool)?
@@ -404,6 +409,7 @@ public actor SyncedLibrary: Library {
         var (state, hasNewPhotos) = catalog.state(names: names)
         if catalog.index.hasFailed { return replaceIndex() }
         measure()
+        status.uploadsOnCellular = uploadsOnCellular
         state.sync = status
         let looks = looks()
         state.tagging = Tagging(isOn: catalog.library.findsTags, look: looks.tags)
@@ -568,6 +574,9 @@ public actor SyncedLibrary: Library {
     func startLoop() {
         guard loop == nil else { return }
         checkKept()
+        watching = Task { [weak self, cellular = configuration.cellular()] in
+            for await isOn in cellular { await self?.noteCellular(isOn) }
+        }
         loop = Task { [weak self] in
             while !Task.isCancelled {
                 await self?.lookAfter()
@@ -608,8 +617,11 @@ public actor SyncedLibrary: Library {
     func wake() {
         isAwake = true
         sleeper?.cancel()
-        edited.yield()
+        askForSync()
     }
+
+    /// Says that it's time to sync.
+    func askForSync() { edited.yield() }
 
     /// Stops everything and lets go of the folder.
     public func close() async {
@@ -620,10 +632,12 @@ public actor SyncedLibrary: Library {
 
     private func stop() async {
         loop?.cancel()
+        watching?.cancel()
         checking?.cancel()
         replacing?.cancel()
         sleeper?.cancel()
         await loop?.value
+        await watching?.value
         await checking?.value
         await replacing?.value
         loop = nil

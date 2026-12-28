@@ -12,7 +12,8 @@ struct SyncLook {
         case uploading(Transfer, files: Int)
         /// Anything else on its way, such as what another device added.
         case busy
-        /// The last try didn't work, and the next one comes by itself.
+        /// The last try didn't work, and the next one comes by itself. Or files
+        /// wait until the device is off cellular data.
         case waiting
         /// Something on the Sync page waits for the person's answer.
         case asking

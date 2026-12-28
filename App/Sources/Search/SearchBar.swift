@@ -53,7 +53,6 @@ struct SearchBar: View {
             }
         }
         .padding(.vertical, 8)
-        .background(Design.background)
         .overlay(alignment: .bottom) { Design.separator.frame(height: 1) }
     }
 

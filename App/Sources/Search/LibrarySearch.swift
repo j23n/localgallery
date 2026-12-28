@@ -11,9 +11,13 @@ extension View {
 
 /// The search in an iPhone's tab bar.
 struct SearchTab: View {
+    @Environment(LibraryModel.self) private var library
+
     var body: some View {
         Design.background.ignoresSafeArea()
             .navigationTitle("Search")
+            // As with results, or the field moves when they come.
+            .navigationSubtitle(library.isLoaded ? Words.photos(library.index.grid.count) : " ")
             .modifier(LibrarySearch(isTab: true))
     }
 }
@@ -44,9 +48,11 @@ private struct LibrarySearch: ViewModifier {
                     search: $state.search, filter: $state.filter,
                     close: isTab && !state.search.hasFilters ? nil : { state.close() }
                 )
-                // A large title would keep its room above the field or the bar, but
-                // not always show there.
-                .inlineTitle()
+                // In the tab, the large title is above the field, as in the other
+                // tabs. It scrolls with the content, so a color up there hides it.
+                .background(Design.background, ignoresSafeAreaEdges: isTab ? .horizontal : .all)
+                // Elsewhere, it would keep its room above the bar, but not show there.
+                .inlineTitle(!isTab)
             }
         }
         .searchable(

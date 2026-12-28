@@ -140,6 +140,19 @@ private final class SlowStore: ObjectStore, @unchecked Sendable {
         try await wait { try files(world) == 3 }
     }
 
+    /// Or a Mac would stay awake for an upload that never comes.
+    @Test func nothingWaitsWhileSyncIsOff() async throws {
+        let world = try World(), network = TestNetwork(isOnCellular: false), library = try await SyncedLibraryOpener(phone(world, on: network)).open()
+        _ = try await library.add(world.file("a.jpg", "photo a"))
+        try await library.setUploadsOnCellular(false)
+        #expect(await library.state().sync.upload == nil)
+        // Not an empty set, which would say that everything has gone up.
+        #expect(await library.waiting == nil)
+        network.move(toCellular: true)
+        try await wait { await library.isOnCellular == true }
+        #expect(await !library.state().sync.holdsUploads)
+    }
+
     @Test func remembersTheChoice() async throws {
         let world = try World(), secrets = MemorySecrets()
         let library = try await world.start(phone(world, on: TestNetwork(isOnCellular: true), secrets: secrets))

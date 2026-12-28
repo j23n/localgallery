@@ -45,6 +45,13 @@ extension SyncedLibrary {
     }
 
     func noteUploads() async {
+        // While sync is off, nothing goes up, and nobody knows what has.
+        guard await engine.phase != .off else {
+            let isNews = waiting != nil || status.upload != nil || status.holdsUploads
+            (waiting, uploadTotal, status.upload, status.holdsUploads) = (nil, 0, nil, false)
+            if isNews { await publish() }
+            return
+        }
         let blobs = (try? await engine.blobsToUpload()) ?? [], left = blobs.reduce(Int64(0)) { $0 + Int64($1.size) }
         let keys = Set(blobs.map(\.key)), isNews = waiting != keys, holds = !uploadsOnCellular && isOnCellular == true
         waiting = keys

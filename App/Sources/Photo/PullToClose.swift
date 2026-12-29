@@ -11,6 +11,12 @@ struct PullsToClose: ViewModifier {
     func body(content: Content) -> some View {
         #if os(iOS)
             content
+                // Made smaller, it would show a thin line of the photos next to it.
+                .mask {
+                    Rectangle()
+                        .padding(.horizontal, move == .zero ? 0 : 1)
+                        .ignoresSafeArea(edges: Design.darkEdges)
+                }
                 .scaleEffect(Pull.scale(move))
                 .offset(move)
                 .gesture(PullGesture(isEnabled: isEnabled) { move = $0 } end: { end($0, in: $1) })

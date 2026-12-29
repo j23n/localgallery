@@ -100,6 +100,12 @@ Both devices have to use the same place. No push comes from either, so a device 
 
 Neither has been tried on a real iPhone or iPad yet.
 
+## Look at one photo
+
+Click or tap a photo to open it. Swipe sideways or use the arrow keys for the photos next to it. Pinch or double-tap to zoom, and then drag to look around.
+
+On an iPhone or iPad, swipe up or down to go back to the screen you came from. The photo follows your finger, and goes back to its place when you let go early. While it's zoomed, a swipe moves the photo instead.
+
 ## Live Photos
 
 A photo with *LIVE* at the top left moves. Press and hold it on an iPhone or iPad, or force click it on a Mac with a Force Touch trackpad. It goes back to the photo when you let go. A click on *LIVE* plays it once, also with a mouse. The speaker next to it turns the sound off for all Live Photos.

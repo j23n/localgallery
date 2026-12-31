@@ -100,6 +100,7 @@ struct PhotoView: View {
         .onChange(of: current, initial: true) { follow(in: photos) }
         .scrollIndicators(.never)
         .scrollDisabled(isZoomed || isMarking)
+        .modifier(PullsToClose(isEnabled: canPull, close: path.closeWithoutSlide))
         .background(Design.dark, ignoresSafeAreaEdges: Design.darkEdges)
         .overlay(alignment: .bottom) { SharingBar(isOnDark: true).padding(16) }
         .focusable()
@@ -133,6 +134,10 @@ struct PhotoView: View {
             .inspectorColumnWidth(min: 260, ideal: 320, max: 420)
         }
     }
+
+    /// A zoomed photo moves under the finger. On an iPhone, the details lie over
+    /// the photo and close first.
+    private var canPull: Bool { !isZoomed && !isMarking && !(width == .compact && showsDetails) }
 
     private func markFaces() {
         isZoomed = false

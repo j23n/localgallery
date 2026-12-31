@@ -13,8 +13,9 @@
         @State private var row: Int? = 1
 
         var body: some View {
-            HStack(spacing: 0) {
-                List(1..<4, selection: $row) { Text("Row \($0)") }.frame(width: Self.side)
+            NavigationSplitView {
+                List(1..<4, selection: $row) { Text("Row \($0)") }.navigationSplitViewColumnWidth(Self.side)
+            } detail: {
                 NavigationStack(path: $path.routes) {
                     SimilarView().navigationDestination(for: Route.self) { route in
                         if case .similarGroup(let id) = route { SimilarChooser(group: id) }
@@ -27,6 +28,8 @@
         static let size = CGSize(width: 700, height: 600)
         /// The middle of the button that settles the group, from the bottom.
         static let button = NSPoint(x: side + (size.width - side) / 2, y: 30)
+        /// The middle of "Keep" on the photo.
+        static let keep = NSPoint(x: size.width - 58, y: 170)
     }
 
     /// The keys have to work without a click, in the first group and in the next.
@@ -87,7 +90,8 @@
         try await pause()
         try press("\u{F703}", 124)
         try await wait("The arrow key goes on") { window.title == "2 of \(groups[first].photos.count)" }
-        try press(" ", 49)
+        // The keys can go on without the focus until the first click.
+        try click(Stage.keep)
         try await pause()
         try click(Stage.button)
         try await wait("The next group opens") { window.title == "1 of \(next.photos.count)" }

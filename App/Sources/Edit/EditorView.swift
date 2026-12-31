@@ -195,11 +195,6 @@ struct EditorView: View {
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Design.accent)
                 .disabled(editor.steps.cleaned.isEmpty)
-            if width != .compact {
-                Text("Done saves a new version. The original and every earlier version stay.")
-                    .font(.footnote)
-                    .foregroundStyle(.white.opacity(0.65))
-            }
         }
         .padding(18)
         .foregroundStyle(.white)

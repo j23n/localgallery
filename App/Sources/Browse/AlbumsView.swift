@@ -28,9 +28,7 @@ struct AlbumsView: View {
                 #endif
                 .scrollContentBackground(.hidden)
             } else if library.isLoaded {
-                ContentUnavailableView(
-                    "No albums yet", systemImage: "rectangle.stack",
-                    description: Text("An album holds photos, and a folder holds albums."))
+                ContentUnavailableView("No albums yet", systemImage: "rectangle.stack")
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

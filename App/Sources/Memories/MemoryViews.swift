@@ -29,9 +29,7 @@ struct MemoriesView: View {
         .background(Design.background)
         .overlay {
             if memories.isLoaded, memories.all.isEmpty {
-                ContentUnavailableView(
-                    "No memories yet", systemImage: "sparkles.rectangle.stack",
-                    description: Text("They come from trips, days with many photos, and albums."))
+                ContentUnavailableView("No memories yet", systemImage: "sparkles.rectangle.stack")
             }
         }
         .navigationTitle("Memories")

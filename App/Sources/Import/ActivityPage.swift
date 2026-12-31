@@ -23,10 +23,6 @@
                     }
                     if let stopped = looks.first(where: \.canResume) { ResumeCard(look: stopped) }
                     ForEach(looks, id: \.kind) { look in LookCard(look: look) { resetting = look.kind } }
-                    Text("Faces and tags are found on your devices. Nobody else learns of them.")
-                        .font(.subheadline)
-                        .foregroundStyle(Design.ink2)
-                        .padding(.horizontal, 4)
                 }
                 .padding(16)
                 .frame(maxWidth: 640)
@@ -156,9 +152,10 @@
 
         var body: some View {
             ActivityCard(title: "Sync", symbol: Activity.Kind.sync.symbol, state: look.brief, fraction: look.fraction) {
-                Text([look.filesLeft, look.text].compactMap(\.self).joined(separator: ". "))
-                    .font(.subheadline)
-                    .foregroundStyle(Design.ink2)
+                let lines = [look.filesLeft, look.text].compactMap(\.self)
+                if !lines.isEmpty {
+                    Text(lines.joined(separator: ". ")).font(.subheadline).foregroundStyle(Design.ink2)
+                }
                 Divider()
                 Button("Sync Settings", action: openSettings).foregroundStyle(Design.accentText)
             }

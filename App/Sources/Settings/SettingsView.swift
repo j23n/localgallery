@@ -85,15 +85,12 @@ struct SettingsView: View {
             if library.state.faceFinding.isPossible { FacesSection() }
             ContactsSection()
             if library.inPeople.isPossible { InPeopleSection() }
-            Section("Places") {
-                Text(
-                    "The names of places come from a list of towns in the app, so nobody learns where you took your photos. The small map over your places is in the app too. Only when you open the large one, or show a photo’s place on one, does Apple send a map and learn the area. It doesn’t get your photos. The list is by [GeoNames](https://www.geonames.org), under the [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) license."
-                )
-                .font(.subheadline)
-                .foregroundStyle(Design.ink2)
-            }
             Section("About") {
                 LabeledContent("Version", value: Self.version)
+                // Their license asks for it.
+                Text(
+                    "Place names by [GeoNames](https://www.geonames.org), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)"
+                )
                 Button("Acknowledgments…") { showsLicenses = true }.formButton().id("end")
             }
             if app.canGoOffline {
@@ -105,9 +102,6 @@ struct SettingsView: View {
                         }
                 } header: {
                     Text("For testing")
-                } footer: {
-                    Text(
-                        "Turn it off on two devices, change one photo on both, and turn it on again to get a conflict.")
                 }
             }
         }
@@ -129,11 +123,9 @@ struct SettingsView: View {
     }
 
     private static var exportNote: String {
-        let note =
-            "Import copies photos in, as often as you like. Export copies every original into a folder by year and month, hidden photos too. Edited photos get a second file. "
-            + "Tags, people, captions and dates go into .xmp files, and each album into a list. The copies aren’t encrypted."
+        let note = "Exports include hidden photos and aren’t encrypted."
         #if os(iOS)
-            return note + " Keep Pellicola open until it’s done."
+            return note + " Keep Pellicola open until an export is done."
         #else
             return note
         #endif

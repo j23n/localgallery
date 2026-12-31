@@ -40,7 +40,6 @@ struct FilesSection: View {
     }
 
     private var note: String {
-        "Where another app lets you choose a file, you find Pellicola there with your \(FilesPlan.mostPhotos) newest photos and videos and your \(FilesPlan.mostPhotos) newest favorites. Pickers that show Apple Photos can’t show Pellicola.\n\n"
-            + "They’re copies. Pellicola encrypts its own, but the system knows their names, can find them in Search, and keeps the ones that you open unencrypted. Turn this off, and all copies are deleted."
+        "Your newest \(FilesPlan.mostPhotos) photos and \(FilesPlan.mostPhotos) favorites. Copies that you open aren’t encrypted."
     }
 }

@@ -76,7 +76,7 @@
     /// A title, what the step shows, and its buttons at the bottom.
     struct StepPage<Content: View, Buttons: View>: View {
         let title: String
-        let text: String
+        var text: String?
         @ViewBuilder var content: Content
         @ViewBuilder var buttons: Buttons
 
@@ -86,7 +86,7 @@
                     VStack(alignment: .leading, spacing: 16) {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(title).font(.title.bold())
-                            Text(text).foregroundStyle(Design.ink2)
+                            if let text { Text(text).foregroundStyle(Design.ink2) }
                         }
                         content
                     }
@@ -161,7 +161,7 @@
     private struct ListedFact: View {
         let symbol: String
         let title: String
-        let text: String
+        var text: String?
         let lines: [String]
         var isWarning = false
         @State private var isShown = false
@@ -204,10 +204,7 @@
         let model: PhotosImport
 
         var body: some View {
-            StepPage(
-                title: "Your Apple Photos library",
-                text: hasLooked ? "Nothing is copied yet." : "Pellicola looks first, and copies nothing yet."
-            ) {
+            StepPage(title: "Your Apple Photos library", text: "Nothing is copied yet.") {
                 FailureFact(text: model.failure)
                 if let contents = model.contents {
                     numbers(contents)
@@ -254,29 +251,25 @@
 
         @ViewBuilder private func warnings(_ contents: OutsideContents) -> some View {
             if !model.known.isEmpty {
-                Fact(
-                    "checkmark.circle", "\(model.known.count.formatted()) are in Pellicola already",
-                    "The import brings the others, and what you changed in Apple Photos since.")
+                Fact("checkmark.circle", "\(model.known.count.formatted()) are in Pellicola already")
             }
             if model.room.isTight, let free = model.room.free {
                 Fact(
                     "externaldrive.badge.exclamationmark", "This Mac can’t hold both libraries",
                     "The copy needs up to \(Words.bytes(model.room.needed)), and \(Words.bytes(free)) are free. "
-                        + "The newest photos come first. The import stops while \(Words.bytes(model.room.reserve)) "
-                        + "are left, and resumes when you make room.",
+                        + "The import stops while \(Words.bytes(model.room.reserve)) are left.",
                     isWarning: true)
             }
             if app.syncing?.isOn == true {
                 let bytes = contents.photos.reduce(Int64(0)) { $0 + $1.bytes }
                 Fact(
                     SyncSummary.pageSymbol, "Sync needs room for a second copy",
-                    "About \(Words.bytes(bytes)) go up with sync, beside what Apple Photos has in iCloud.")
+                    "About \(Words.bytes(bytes))")
             }
             if !contents.photos.contains(where: \.isHidden) {
                 Fact(
                     "eye.slash", "No hidden photos found",
-                    "Photos doesn’t say when it leaves them out. If you have some, turn off Use Password or Touch ID "
-                        + "in Photos’ settings and look again.")
+                    "If you have some, turn off Use Password or Touch ID in Photos’ settings and look again.")
             }
         }
 
@@ -333,10 +326,7 @@
         @State private var chosen: OutsideAlbum.ID?
 
         var body: some View {
-            StepPage(
-                title: "Try one album first",
-                text: "Look at the result in Pellicola before you copy the rest."
-            ) {
+            StepPage(title: "Try one album first") {
                 TextField("Search \(albums.count.formatted()) albums", text: $search)
                     .textFieldStyle(.roundedBorder)
                 LazyVStack(spacing: 0) {
@@ -411,12 +401,6 @@
                         OutsideProgress(
                             done: left.done, total: left.total, doneBytes: left.doneBytes, totalBytes: left.totalBytes))
                 }
-                if model.isRunning {
-                    Fact(
-                        "arrow.clockwise", "You can stop at any time",
-                        "The import resumes where it left off, even if you quit Pellicola or restart the Mac. "
-                            + "Originals from Apple Photos that are only in iCloud take longer to import.")
-                }
             } buttons: {
                 if model.isRunning {
                     Button("Pause") { model.pause() }.buttonStyle(SecondButtonStyle())
@@ -448,14 +432,8 @@
             return model.isCopied ? "\(album ?? "Your library") is copied" : "The copy has stopped"
         }
 
-        private var text: String {
-            if model.isRunning { return "You can start using Pellicola during the import." }
-            guard model.isCopied else {
-                let start = model.contents == nil ? "Pellicola was closed before it was done. " : ""
-                return start + "What’s copied so far is in your library."
-            }
-            return album == nil
-                ? "Now compare it with Apple Photos." : "Look at it in Pellicola, then copy the rest."
+        private var text: String? {
+            model.isRunning || model.isCopied ? nil : "What’s copied so far is in your library."
         }
 
         private func bar(_ progress: OutsideProgress) -> some View {
@@ -486,20 +464,15 @@
             if progress.updated > 0 {
                 Fact(
                     "arrow.triangle.2.circlepath", "\(Words.photos(progress.updated)) updated",
-                    "They were imported before, and you changed something about them in Apple Photos since, such as a "
-                        + "caption or an edit. Pellicola has the changes now.")
+                    "You changed them in Apple Photos.")
             }
             if progress.matched > 0 {
-                Fact(
-                    "square.on.square", "\(Words.photos(progress.matched)) already in Pellicola",
-                    "Apple Photos has the same picture more than once, or you added it before from a file or another "
-                        + "Mac. Pellicola keeps one.")
+                Fact("square.on.square", "\(Words.photos(progress.matched)) already in Pellicola")
             }
             if !progress.kept.isEmpty {
                 ListedFact(
                     symbol: "hand.raised", title: "\(Words.photos(progress.kept.count)) with different details",
-                    text: "Something about them, such as the caption or the edit, isn’t the same in both apps. "
-                        + "What you have in Pellicola stays.", lines: progress.kept)
+                    text: "What you have in Pellicola stays.", lines: progress.kept)
             }
             if progress.deleted > 0 {
                 Fact(
@@ -555,25 +528,22 @@
             return check.isComplete ? "Everything is here" : "Not everything is here"
         }
 
-        private var text: String {
-            if model.isRunning { return "Every file on this Mac is read back." }
-            return "Keep your Apple Photos library. Pellicola is new, and it shouldn’t have your only copy."
+        private var text: String? {
+            model.isRunning ? nil : "Keep your Apple Photos library. Pellicola shouldn’t have your only copy."
         }
 
         @ViewBuilder private func results(_ check: OutsideCheck) -> some View {
-            Fact(
-                "checkmark.circle", "\(check.good.formatted()) of \(check.total.formatted()) are here",
-                "Every file on this Mac could be read back.")
+            Fact("checkmark.circle", "\(check.good.formatted()) of \(check.total.formatted()) are here")
             if !check.missing.isEmpty {
                 ListedFact(
                     symbol: "questionmark.circle", title: "\(Words.photos(check.missing.count)) missing",
-                    text: "Catch Up tries again. Photos you erased in Pellicola count too.",
+                    text: "Photos you erased in Pellicola count too.",
                     lines: check.missing, isWarning: true)
             }
             if !check.damaged.isEmpty {
                 ListedFact(
                     symbol: "exclamationmark.triangle", title: "\(Words.photos(check.damaged.count)) incomplete",
-                    text: "A file is missing, or it can’t be read back as it was copied.", lines: check.damaged,
+                    text: "A file is missing or damaged.", lines: check.damaged,
                     isWarning: true)
             }
             if check.differentAlbums.isEmpty {
@@ -581,7 +551,7 @@
             } else {
                 ListedFact(
                     symbol: "rectangle.stack", title: "\(check.differentAlbums.count.formatted()) albums are different",
-                    text: "Catch Up brings them over.", lines: check.differentAlbums, isWarning: true)
+                    lines: check.differentAlbums, isWarning: true)
             }
             if check.deleted > 0 {
                 Fact("trash", "\(Words.photos(check.deleted)) in Recently Deleted in Pellicola")
@@ -589,7 +559,7 @@
             if check.gone > 0 {
                 Fact(
                     "minus.circle", "\(Words.photos(check.gone)) no longer in Apple Photos",
-                    "What you imported stays in Pellicola.")
+                    "They stay in Pellicola.")
             }
             if let syncing = app.syncing {
                 SyncOfferView(model: syncing)
@@ -602,7 +572,7 @@
             }
             Fact(
                 symbol: "externaldrive", title: "Make a plain copy on a drive",
-                text: "Originals, finished edits and .xmp files that open without Pellicola."
+                text: "Originals, finished edits and .xmp files"
             ) {
                 Button("Export…") { app.library?.toExport = .everything }.buttonStyle(SecondButtonStyle())
             }
@@ -612,8 +582,7 @@
         private var alone: some View {
             Fact(
                 "icloud.slash", "Only on this Mac",
-                "Backups of this Mac don’t hold Pellicola’s library. Until you turn on sync, a plain copy on a "
-                    + "drive is the only other one.")
+                "Backups of this Mac don’t hold Pellicola’s library.")
         }
     }
 #endif

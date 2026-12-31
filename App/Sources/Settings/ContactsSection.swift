@@ -17,18 +17,16 @@ struct ContactsSection: View {
         } header: {
             Text("Contacts")
         } footer: {
-            Text(
-                "When you say who someone is, Pellicola can suggest people from this device’s address book. It changes nothing there. Your library keeps the name of a contact that you choose, and syncs it encrypted. \(contacts.access == .notAsked ? "" : Self.howToAllow)"
-            )
+            if contacts.access == .limited || contacts.access == .denied { Text(Self.howToAllow) }
         }
         .task { await contacts.read() }
     }
 
     static var howToAllow: String {
         #if os(macOS)
-            "You choose what it may see in System Settings > Privacy & Security > Contacts."
+            "Change this in System Settings > Privacy & Security > Contacts."
         #else
-            "You choose what it may see in Settings > Privacy & Security > Contacts."
+            "Change this in Settings > Privacy & Security > Contacts."
         #endif
     }
 }

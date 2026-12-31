@@ -129,11 +129,6 @@ struct DeletedReview: View {
                     }
                     .padding(14)
                     .card()
-                    Text(
-                        "The other device didn’t know that you deleted it, so it’s back for now. If you delete it again, it stays in Recently Deleted for 30 days."
-                    )
-                    .font(.subheadline)
-                    .foregroundStyle(Design.ink2)
                 }
                 .frame(maxWidth: 620)
                 .padding(16)
@@ -186,11 +181,7 @@ struct DeletedAlbumReview: View {
                     }
                     .padding(14)
                     .card()
-                    Text(
-                        "The other device didn’t know that you deleted it, so it’s back for now. \(whatStays)"
-                    )
-                    .font(.subheadline)
-                    .foregroundStyle(Design.ink2)
+                    Text(whatStays).font(.subheadline).foregroundStyle(Design.ink2)
                 }
                 .frame(maxWidth: 620)
                 .padding(16)
@@ -206,7 +197,7 @@ struct DeletedAlbumReview: View {
 
     private var whatStays: String {
         isFolder
-            ? "If you delete it again, the albums in it stay and move to the top level."
+            ? "If you delete it again, the albums in it stay."
             : "If you delete it again, its photos stay in the library."
     }
 }
@@ -286,8 +277,6 @@ struct SamePersonReview: View {
                         face(other)
                     }
                     Text("Are they the same person?").font(.title2.bold())
-                    Text("Two devices each added someone called \(one.name). Merging puts all their photos under one.")
-                        .foregroundStyle(Design.ink2)
                 }
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 620)

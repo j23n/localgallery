@@ -35,7 +35,6 @@ struct EditsReview: View {
                         }
                         if combined != nil { row(.combined) }
                     }
-                    if combined == nil { Text(whyNot).font(.footnote).foregroundStyle(Design.ink2) }
                     // Next to the buttons it would push the last choice off the screen.
                     if width == .compact { Text(note).font(.footnote).foregroundStyle(Design.ink2) }
                 }
@@ -71,15 +70,6 @@ struct EditsReview: View {
         case .edit(let id):
             "\(id == shown ? "Keep" : "Use") \(edit(id).map { name($0, noun: "Edit") } ?? "the Original")"
         }
-    }
-
-    private var whyNot: String {
-        if versions.contains(PhotoEdit.original) {
-            return "One device went back to the original while another edited it."
-        }
-        return edits.contains { $0.steps == nil }
-            ? "One of them came in as a finished picture, so the two can’t be combined."
-            : "Both changed the same thing, so the two can’t be combined."
     }
 
     /// The device, or the time as well when both came from one device.

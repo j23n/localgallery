@@ -35,16 +35,18 @@ public actor SampleLibrary: Library {
     /// - Parameter filled: With the drawn photos, or empty.
     /// - Parameter findsFaces: Adds faces that wait for a name.
     /// - Parameter similar: How many groups of photos of nearly the same thing to add.
+    /// - Parameter missesPlaces: Adds photos of older cameras, which don't know where they were.
     /// - Parameter isLooking: Is halfway through looking for faces and tags, and stays there.
     /// - Parameter pause: Why it doesn't go on with that.
     /// - Parameter isUploading: Is partway through the upload after sync was turned on, and stays there.
     public init(
-        filled: Bool, findsFaces: Bool = false, similar: Int = 0, isLooking: Bool = false, pause: LookPause? = nil,
+        filled: Bool, findsFaces: Bool = false, similar: Int = 0, missesPlaces: Bool = false, isLooking: Bool = false, pause: LookPause? = nil,
         isUploading: Bool = false, render: @escaping PictureRenderer
     ) {
         var content = filled ? SampleContent.drawn() : .empty()
         if findsFaces { content.addFaces() }
         if similar > 0 { content.addSimilar(similar) }
+        if missesPlaces { content.addMissingPlaces() }
         if isLooking { content.addLooks(pause: pause) }
         if isUploading { content.state.sync.upload = Transfer(done: 6_200_000_000, total: 41_500_000_000) }
         self.init(content: content, render: render)

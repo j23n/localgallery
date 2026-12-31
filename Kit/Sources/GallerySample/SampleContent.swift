@@ -209,6 +209,36 @@ struct SampleContent: Sendable {
         state.similar.sort { places[$0.id] ?? 0 < places[$1.id] ?? 0 }
     }
 
+    /// Adds photos from cameras without GPS: next to photos from a phone, in an
+    /// album called like a town, with a town in their files' names, and some that
+    /// nothing is known about.
+    mutating func addMissingPlaces() {
+        func add(_ kind: String, _ drawn: [String], _ count: Int, camera: String, from first: Date, every hours: Double, name: (Int) -> String) -> [EntityID] {
+            (0..<count).map { number in
+                let picture = drawn[number % drawn.count], date = first.addingTimeInterval((Double(number) * hours * 3600).rounded())
+                let photo = Photo(
+                    id: "photo:\(kind)-\(number)", name: name(number), width: 560, height: 560, camera: camera, originalBytes: 2_400_000, added: date,
+                    taken: CaptureDate(date: date, offset: 0))
+                let shift = Double(number * 7 % 11) / 100, other = Double(number * 5 % 9) / 100
+                pictures[photo.id] = .shot(picture, EditSteps(crop: .init(x: shift, y: other, width: 0.86, height: 0.86), light: .init(exposure: (other - 0.04) * 3)))
+                state.photos.append(photo)
+                return photo.id
+            }
+        }
+        func number(_ start: Int, _ prefix: String) -> (Int) -> String { { "\(prefix)\(start + $0).JPG" } }
+        func day(_ year: Int, _ month: Int, _ day: Int, _ hour: Int) -> Date { Self.day(year, month, day, hour, offset: 0) }
+        _ = add("lakeside", ["mist", "lakepink", "autumn"], 12, camera: "Canon EOS 80D", from: day(2026, 10, 10, 15), every: 0.2, name: number(3301, "IMG_"))
+        _ = add("harbor", ["facades", "sail", "coffee"], 9, camera: "Canon EOS 80D", from: day(2026, 10, 24, 15), every: 0.3, name: number(3402, "IMG_"))
+        let hamburg = add("hamburg", ["sail", "facades", "coffee", "sunset", "moon"], 86, camera: "Canon EOS 400D", from: day(2007, 5, 12, 9), every: 2.3, name: number(1204, "IMG_"))
+        _ = add("copenhagen", ["facades", "bridge", "plant"], 34, camera: "Canon PowerShot G1", from: day(2005, 7, 20, 10), every: 1.7) {
+            "Kopenhagen \(String($0 + 1001).dropFirst()).jpg"
+        }
+        _ = add("garden", ["tulips", "plant", "oranges", "wheat"], 41, camera: "NIKON D70", from: day(2004, 6, 5, 11), every: 3.1, name: number(217, "DSC_0"))
+        _ = add("winter", ["snow", "stars"], 7, camera: "NIKON D70", from: day(2004, 12, 26, 11), every: 0.6, name: number(633, "DSC_0"))
+        state.albums.append(Album(id: "album:hamburg", name: "Hamburg 2007", order: "d", photos: hamburg))
+        state.photos.sort { ($0.sortDate, $0.id) > ($1.sortDate, $1.id) }
+    }
+
     private mutating func addAlbums() {
         func photos(_ names: String...) -> [EntityID] { names.map { Self.id("photo", $0) } }
         state.albums = [

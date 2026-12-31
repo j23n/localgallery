@@ -11,14 +11,16 @@ struct NearbyPhotos: Equatable {
     static let margin = 100
 
     private var center: EntityID
-    /// Where the center was, for when it's gone.
-    private var place = 0
+    /// Where the center was, for when it's gone. Not known when a photo opens.
+    private var place: Int?
+
+    var isPlaced: Bool { place != nil }
 
     init(around center: EntityID) { self.center = center }
 
     func part(of photos: [Photo]) -> ArraySlice<Photo> {
         guard photos.count > 2 * Self.reach else { return photos[...] }
-        let middle = photos.firstIndex { $0.id == center } ?? min(place, photos.count - 1)
+        let middle = photos.firstIndex { $0.id == center } ?? min(place ?? 0, photos.count - 1)
         return photos[max(0, middle - Self.reach)..<min(photos.count, middle + Self.reach + 1)]
     }
 

@@ -258,7 +258,8 @@ struct PhotoView: View {
 
 /// Keeps the open photo on the screen when the pager gets other photos or another
 /// width. By itself, it can end up at a photo nearby, below the title and the
-/// buttons of the open one.
+/// buttons of the open one. A photo that just opened is in its place. The pager
+/// would keep a scroll to it for later, and jump back in the middle of a swipe.
 private struct StaysOnPhoto: ViewModifier {
     let photo: EntityID?
     let nearby: NearbyPhotos
@@ -266,8 +267,8 @@ private struct StaysOnPhoto: ViewModifier {
     func body(content: Content) -> some View {
         ScrollViewReader { scroll in
             content
-                .onChange(of: nearby) {
-                    guard let photo else { return }
+                .onChange(of: nearby) { before, _ in
+                    guard before.isPlaced, let photo else { return }
                     scroll.scrollTo(photo, anchor: .center)
                     // Once may be too early.
                     Task { scroll.scrollTo(photo, anchor: .center) }
@@ -275,8 +276,8 @@ private struct StaysOnPhoto: ViewModifier {
                 #if os(iOS)
                     .onGeometryChange(for: CGFloat.self) {
                         $0.size.width
-                    } action: { _ in
-                        guard let photo else { return }
+                    } action: { before, width in
+                        guard before > 0, width != before, let photo else { return }
                         // Before the photos have their new width, it would miss.
                         Task { scroll.scrollTo(photo, anchor: .center) }
                     }

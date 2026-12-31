@@ -77,7 +77,7 @@ private struct LibrarySearch: ViewModifier {
             text: $state.search.text, isPresented: $state.isPresented, placement: placement, prompt: "Search"
         )
         .searchFocused($isTyping)
-        .focusedSceneValue(\.isSearching, $state.isPresented)
+        .focusedSceneValue(\.isSearching, typing)
         .task(id: wanted) {
             guard let wanted else {
                 found = nil
@@ -85,6 +85,16 @@ private struct LibrarySearch: ViewModifier {
             }
             let new = await library.find(wanted)
             if !Task.isCancelled { found = new }
+        }
+    }
+
+    /// Puts the cursor into the field, also when the search is open without it.
+    private var typing: Binding<Bool> {
+        Binding {
+            state.isPresented
+        } set: {
+            state.isPresented = $0
+            isTyping = $0
         }
     }
 

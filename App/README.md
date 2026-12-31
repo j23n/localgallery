@@ -108,6 +108,10 @@ On an iPhone or iPad, swipe up or down to go back to the screen you came from. T
 
 On a Mac, press Esc to go back. While you name faces, the first press ends that. In the caption, it ends typing.
 
+## Do something with a photo
+
+Right-click a photo in a grid on the Mac, or hold it on an iPhone or iPad. The menu has what the bar for picked photos offers: make it a favorite, add it to an album or take it out, hide, share or delete it, and on the Mac export it. In *Recently Deleted*, it puts the photo back or erases it.
+
 ## Live Photos
 
 A photo with *LIVE* at the top left moves. Press and hold it on an iPhone or iPad, or force click it on a Mac with a Force Touch trackpad. It goes back to the photo when you let go. A click on *LIVE* plays it once, also with a mouse. The speaker next to it turns the sound off for all Live Photos.
@@ -256,8 +260,8 @@ Every album and person keeps an order of its own. Other pages share one with tho
 When you take several photos of the same thing in a row, *Similar Photos* puts them into a group. Open one to keep the best and delete the rest:
 
 - **Look:** swipe, use the arrow keys or click the small photos below. Every photo shows in the same place and stays zoomed, so you can compare details.
-- **Pick:** choose *Keep* on each photo you want, or press the space bar. Favorites are picked already.
-- **Finish:** *Keep 3, Delete 47* moves the others to *Recently Deleted*, where they stay for 30 days, and opens the next group. *Keep All* and *Delete All* are in the menu.
+- **Pick:** choose *Keep* on each photo you want, or press the space bar. Favorites are picked already. Without a pick, the button at the bottom is *Delete All*, which asks first.
+- **Finish:** *Keep 3, Delete 47* moves the others to *Recently Deleted*, where they stay for 30 days, and opens the next group. *Keep All* and *Delete All* are in the menu too. Esc goes back to the list, and nothing changes.
 
 The *Sort* button puts the newest or the oldest groups first, or those with the most or the fewest photos. The next group follows that order.
 
@@ -289,6 +293,7 @@ Each device works them out from the same library. So every device shows the same
 ## Get your files out
 
 - **A few photos:** the *Select* button, a checkmark in a circle, then the export button. On the Mac, Esc cancels the selection. On an iPhone or iPad it opens the share sheet, which hands them to another app or saves them to Files. On the Mac, *Share* hands them to another app, and *Export to a Folder* copies them. *Share* first fetches originals that aren't on this device. A bar says how far that is, and can stop it.
+- **One photo:** *Share* in its menu, and on the Mac also *Export to a Folder*.
 - **An album or a folder of albums:** *Export* in its menu.
 - **The whole library:** *Export Everything* in *Settings*, or in the Mac's *File* menu.
 

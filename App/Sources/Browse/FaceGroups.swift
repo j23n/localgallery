@@ -23,7 +23,7 @@ struct FindPeopleCard: View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Find people in your photos?").font(.headline)
             Text(
-                "LocalGallery looks for faces and puts together those that look alike. You say who they are. It happens on your devices, and what it learns about faces only syncs encrypted."
+                "Pellicola looks for faces and puts together those that look alike. You say who they are. It happens on your devices, and what it learns about faces only syncs encrypted."
             )
             .font(.subheadline)
             .foregroundStyle(Design.ink2)
@@ -388,7 +388,7 @@ struct GuessedFaces: View {
         if !faces.isEmpty {
             let name = library.index.people[person]?.name ?? "them"
             HStack(spacing: 12) {
-                Text("LocalGallery found \(name) on \(Words.photos(faces.count)).").foregroundStyle(Design.ink2)
+                Text("Pellicola found \(name) on \(Words.photos(faces.count)).").foregroundStyle(Design.ink2)
                 Spacer(minLength: 0)
                 Button("Check") { library.asking = FaceQuestion(kind: .check(person), faces: faces) }
                     .buttonStyle(SecondButtonStyle())

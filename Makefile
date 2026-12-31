@@ -1,4 +1,4 @@
-# LocalGallery: every command a contributor, an agent and CI run (j23n/apple-ci, README.md).
+# Pellicola: every command a contributor, an agent and CI run (j23n/apple-ci, README.md).
 # The settings, the shared rules (.apple-ci/apple.mk, a copy of apple-ci's make/apple.mk), then
 # the app's own targets.
 

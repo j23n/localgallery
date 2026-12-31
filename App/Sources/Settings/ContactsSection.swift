@@ -18,7 +18,7 @@ struct ContactsSection: View {
             Text("Contacts")
         } footer: {
             Text(
-                "When you say who someone is, LocalGallery can suggest people from this device’s address book. It changes nothing there. Your library keeps the name of a contact that you choose, and syncs it encrypted. \(contacts.access == .notAsked ? "" : Self.howToAllow)"
+                "When you say who someone is, Pellicola can suggest people from this device’s address book. It changes nothing there. Your library keeps the name of a contact that you choose, and syncs it encrypted. \(contacts.access == .notAsked ? "" : Self.howToAllow)"
             )
         }
         .task { await contacts.read() }

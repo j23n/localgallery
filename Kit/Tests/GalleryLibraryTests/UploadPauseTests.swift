@@ -214,7 +214,7 @@ private final class SlowStore: ObjectStore, @unchecked Sendable {
         let world = try World(), network = TestNetwork(.cellular), phone = try await world.start(phone(world, on: network))
         try await phone.setUploadsOnCellular(false)
         let defaults = try world.defaults()
-        let model = SyncModel(app: SyncAppInfo(name: "LocalGallery", tagline: "", content: "photos", isPlural: true), service: LibrarySync(phone), defaults: defaults)
+        let model = SyncModel(app: SyncAppInfo(name: "Pellicola", tagline: "", content: "photos", isPlural: true), service: LibrarySync(phone), defaults: defaults)
         _ = try await phone.add(world.file("a.jpg", "photo a"))
         try await wait { await phone.connection == .cellular }
         await model.syncWithFiles()

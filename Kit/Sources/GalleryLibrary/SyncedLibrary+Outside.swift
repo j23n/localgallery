@@ -112,7 +112,7 @@ extension SyncedLibrary {
 
     /// A Mac's import has a button for that. The others copy by themselves.
     nonisolated func goOn(when reason: String) -> String {
-        configuration.deviceKind == .mac ? "Resume the import when this Mac \(reason)." : "LocalGallery goes on when this \(device) \(reason)."
+        configuration.deviceKind == .mac ? "Resume the import when this Mac \(reason)." : "Pellicola goes on when this \(device) \(reason)."
     }
 }
 

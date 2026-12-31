@@ -1,4 +1,4 @@
-# LocalGallery
+# Pellicola
 
 A photo library for iPhone, iPad and Mac. It keeps your photos in the app, encrypted, and syncs them between your devices with end-to-end encryption. You can get every photo back out as a normal file.
 

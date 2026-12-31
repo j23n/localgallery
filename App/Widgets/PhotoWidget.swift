@@ -45,7 +45,7 @@ struct PhotoProvider: AppIntentTimelineProvider {
             [PhotoEntry(date: .now, content: .message(text, symbol: symbol), link: WidgetLink.photos(of: id).url)]
         }
         guard let store = try? WidgetPlace.current?.store(), let content = store.content() else {
-            return message("Open LocalGallery to see your photos here.", "photo.on.rectangle")
+            return message("Open Pellicola to see your photos here.", "photo.on.rectangle")
         }
         guard let choice = content.choices.first(where: { $0.id == id }) else {
             return message(
@@ -53,7 +53,7 @@ struct PhotoProvider: AppIntentTimelineProvider {
                 "photo.badge.exclamationmark")
         }
         guard let photos = content.photos[id] else {
-            return message("Open LocalGallery to load \(choice.name).", "photo.on.rectangle")
+            return message("Open Pellicola to load \(choice.name).", "photo.on.rectangle")
         }
         guard !photos.isEmpty else { return message("No photos in \(choice.name)", "photo") }
         let shift = shift(of: context.family)
@@ -68,7 +68,7 @@ struct PhotoProvider: AppIntentTimelineProvider {
                     detail: intent.showsCaption ? hour.photo.taken.map(day) : nil),
                 link: WidgetLink.photos(of: id, photo: hour.photo.id).url)
         }
-        return entries.isEmpty ? message("Open LocalGallery to load \(choice.name).", "photo.on.rectangle") : entries
+        return entries.isEmpty ? message("Open Pellicola to load \(choice.name).", "photo.on.rectangle") : entries
     }
 
     /// Widgets of different sizes next to each other show different photos.

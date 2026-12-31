@@ -19,8 +19,8 @@ struct ApplePhotos: OutsideLibrary {
         case .all: break
         case .limited:
             throw LibraryError.failed(
-                "LocalGallery may see only some of your photos. Allow all of them in \(Self.settings).")
-        default: throw LibraryError.failed("LocalGallery may not read your photos. Allow it in \(Self.settings).")
+                "Pellicola may see only some of your photos. Allow all of them in \(Self.settings).")
+        default: throw LibraryError.failed("Pellicola may not read your photos. Allow it in \(Self.settings).")
         }
         let assets = PHAsset.fetchAssets(with: Self.options(prefetch: true))
         var photos: [OutsidePhoto] = []

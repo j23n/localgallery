@@ -91,7 +91,7 @@ print(next((d["udid"] for d in reversed(devices) if d["name"].startswith(kind) a
         return
     fi
     xcrun simctl bootstatus "$device" -b >/dev/null
-    xcrun simctl install "$device" "$products/Debug-iphonesimulator/LocalGallery.app"
+    xcrun simctl install "$device" "$products/Debug-iphonesimulator/Pellicola.app"
     for screen in "${screens[@]}"; do
         local name="${screen%%|*}" arguments=()
         [[ "$screen" == *"|"* ]] && read -r -a arguments <<<"${screen#*|}"
@@ -106,7 +106,7 @@ print(next((d["udid"] for d in reversed(devices) if d["name"].startswith(kind) a
 }
 
 mac() {
-    local app="$products/Debug/LocalGallery.app/Contents/MacOS/LocalGallery"
+    local app="$products/Debug/Pellicola.app/Contents/MacOS/Pellicola"
     for screen in "${screens[@]}"; do
         local name="${screen%%|*}" arguments=() pid window title=""
         [[ "$screen" == *"|"* ]] && read -r -a arguments <<<"${screen#*|}"

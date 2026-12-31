@@ -7,7 +7,7 @@ extension SyncedLibrary {
     static func sentence(_ error: any Error) -> String {
         switch error {
         case let error as SyncError: sentence(error)
-        case is CloudDataCleared: "LocalGallery’s data was deleted where it syncs. Your photos are still on this device."
+        case is CloudDataCleared: "Pellicola’s data was deleted where it syncs. Your photos are still on this device."
         case is CloudAccountChanged: "Another iCloud account is signed in on this device. Your library isn’t synced with it."
         case ObjectStoreError.unavailable(TestStore.offline): "Offline"
         case ObjectStoreError.unavailable(let reason): "The other devices can’t be reached: \(reason)"
@@ -29,15 +29,15 @@ extension SyncedLibrary {
         case .wrongCode: "That recovery code doesn’t open this library."
         case .codeExpired: "That code has expired. Get a new one on your other device."
         case .incomplete: "Not everything that your devices wrote has arrived yet. Try again later."
-        case .keyringIncomplete: "The list of your devices isn’t complete. Open LocalGallery on a device that has your library, and it puts the list right."
+        case .keyringIncomplete: "The list of your devices isn’t complete. Open Pellicola on a device that has your library, and it puts the list right."
         case .notOnEverySide: "One of the devices can’t stay, because your devices don’t agree about it. Add it again afterwards."
-        case .needsNewerApp: "Another device uses a newer version of LocalGallery. Update this one."
+        case .needsNewerApp: "Another device uses a newer version of Pellicola. Update this one."
         case .keyringStalemate: "Your devices don’t agree on which of them are in the library. Your recovery code settles it."
         case .replaced: "This device’s copy is older than what it sent. The next sync puts it right."
         case .deleted: LibraryError.notFound.localizedDescription
         case .tooLarge: "This holds too much to be synced."
         case .unsound: "This change can’t be saved."
-        case .inUse: "LocalGallery already has this library open."
+        case .inUse: "Pellicola already has this library open."
         case .unreadableCopy: "The library on this device can’t be opened, because its key is missing."
         case .contentLost: "The content of a photo on this device is damaged."
         case .notUploadedYet: "The other device is still uploading this photo."

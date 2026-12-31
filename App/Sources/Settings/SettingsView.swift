@@ -132,7 +132,7 @@ struct SettingsView: View {
             "Import copies photos in, as often as you like. Export copies every original into a folder by year and month, hidden photos too. Edited photos get a second file. "
             + "Tags, people, captions and dates go into .xmp files, and each album into a list. The copies aren’t encrypted."
         #if os(iOS)
-            return note + " Keep LocalGallery open until it’s done."
+            return note + " Keep Pellicola open until it’s done."
         #else
             return note
         #endif

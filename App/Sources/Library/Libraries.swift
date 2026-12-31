@@ -37,7 +37,7 @@ enum Libraries {
 
     /// What the shared sync screens say about the app.
     static let info = SyncAppInfo(
-        name: "LocalGallery", tagline: "Your photos, on your own devices", content: "photos", isPlural: true)
+        name: "Pellicola", tagline: "Your photos, on your own devices", content: "photos", isPlural: true)
 
     static func source() -> LibrarySource {
         switch UserDefaults.standard.string(forKey: "library") {

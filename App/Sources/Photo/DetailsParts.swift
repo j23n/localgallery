@@ -102,6 +102,6 @@ struct Chip<Actions: View>: View {
         .menuStyle(.button)
         .menuIndicator(.hidden)
         .buttonStyle(.plain)
-        .accessibilityLabel(isFound ? "\(title), found by LocalGallery" : title)
+        .accessibilityLabel(isFound ? "\(title), found by Pellicola" : title)
     }
 }

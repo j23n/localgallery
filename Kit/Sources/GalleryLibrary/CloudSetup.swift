@@ -33,7 +33,7 @@ extension LibraryConfiguration {
         let secrets = KeychainSecretStore(service: container + "/" + name)
         let cloud = CloudKitObjectStore(container: container, folder: folder, secrets: secrets)
         // Google Drive and OneDrive show once the app has client IDs for them.
-        let services = SyncServices(folder: home.appendingPathComponent("Service"), secrets: secrets, deviceName: "LocalGallery (\(deviceName))")
+        let services = SyncServices(folder: home.appendingPathComponent("Service"), secrets: secrets, deviceName: "Pellicola (\(deviceName))")
         var result = LibraryConfiguration(
             folder: folder, store: SyncPlaceStore(cloud: cloud, folderName: placeName, reach: PickedFolderReach(), services: services, defaults: defaults),
             secrets: secrets, deviceName: deviceName, deviceKind: deviceKind, reader: reader, renderer: renderer, tagger: tagger, faceFinder: faceFinder)

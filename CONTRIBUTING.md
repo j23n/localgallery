@@ -1,6 +1,6 @@
 # Contributing
 
-LocalGallery is a SwiftUI app for iPhone, iPad and Mac in `App/`, on the Swift package in `Kit/`. [App/README.md](App/README.md) explains how to run it.
+Pellicola is a SwiftUI app for iPhone, iPad and Mac in `App/`, on the Swift package in `Kit/`. [App/README.md](App/README.md) explains how to run it.
 
 ## Test
 

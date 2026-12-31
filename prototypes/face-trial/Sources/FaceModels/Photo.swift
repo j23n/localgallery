@@ -5,7 +5,7 @@
     import UniformTypeIdentifiers
     import Vision
 
-    /// A photo the right way up, as large as LocalGallery's previews.
+    /// A photo the right way up, as large as Pellicola's previews.
     public struct Photo {
         public let image: CGImage
         public let pixels: Pixels

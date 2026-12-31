@@ -206,7 +206,7 @@
         var body: some View {
             StepPage(
                 title: "Your Apple Photos library",
-                text: hasLooked ? "Nothing is copied yet." : "LocalGallery looks first, and copies nothing yet."
+                text: hasLooked ? "Nothing is copied yet." : "Pellicola looks first, and copies nothing yet."
             ) {
                 FailureFact(text: model.failure)
                 if let contents = model.contents {
@@ -255,7 +255,7 @@
         @ViewBuilder private func warnings(_ contents: OutsideContents) -> some View {
             if !model.known.isEmpty {
                 Fact(
-                    "checkmark.circle", "\(model.known.count.formatted()) are in LocalGallery already",
+                    "checkmark.circle", "\(model.known.count.formatted()) are in Pellicola already",
                     "The import brings the others, and what you changed in Apple Photos since.")
             }
             if model.room.isTight, let free = model.room.free {
@@ -335,7 +335,7 @@
         var body: some View {
             StepPage(
                 title: "Try one album first",
-                text: "Look at the result in LocalGallery before you copy the rest."
+                text: "Look at the result in Pellicola before you copy the rest."
             ) {
                 TextField("Search \(albums.count.formatted()) albums", text: $search)
                     .textFieldStyle(.roundedBorder)
@@ -414,7 +414,7 @@
                 if model.isRunning {
                     Fact(
                         "arrow.clockwise", "You can stop at any time",
-                        "The import resumes where it left off, even if you quit LocalGallery or restart the Mac. "
+                        "The import resumes where it left off, even if you quit Pellicola or restart the Mac. "
                             + "Originals from Apple Photos that are only in iCloud take longer to import.")
                 }
             } buttons: {
@@ -449,13 +449,13 @@
         }
 
         private var text: String {
-            if model.isRunning { return "You can start using LocalGallery during the import." }
+            if model.isRunning { return "You can start using Pellicola during the import." }
             guard model.isCopied else {
-                let start = model.contents == nil ? "LocalGallery was closed before it was done. " : ""
+                let start = model.contents == nil ? "Pellicola was closed before it was done. " : ""
                 return start + "What’s copied so far is in your library."
             }
             return album == nil
-                ? "Now compare it with Apple Photos." : "Look at it in LocalGallery, then copy the rest."
+                ? "Now compare it with Apple Photos." : "Look at it in Pellicola, then copy the rest."
         }
 
         private func bar(_ progress: OutsideProgress) -> some View {
@@ -487,24 +487,24 @@
                 Fact(
                     "arrow.triangle.2.circlepath", "\(Words.photos(progress.updated)) updated",
                     "They were imported before, and you changed something about them in Apple Photos since, such as a "
-                        + "caption or an edit. LocalGallery has the changes now.")
+                        + "caption or an edit. Pellicola has the changes now.")
             }
             if progress.matched > 0 {
                 Fact(
-                    "square.on.square", "\(Words.photos(progress.matched)) already in LocalGallery",
+                    "square.on.square", "\(Words.photos(progress.matched)) already in Pellicola",
                     "Apple Photos has the same picture more than once, or you added it before from a file or another "
-                        + "Mac. LocalGallery keeps one.")
+                        + "Mac. Pellicola keeps one.")
             }
             if !progress.kept.isEmpty {
                 ListedFact(
                     symbol: "hand.raised", title: "\(Words.photos(progress.kept.count)) with different details",
                     text: "Something about them, such as the caption or the edit, isn’t the same in both apps. "
-                        + "What you have in LocalGallery stays.", lines: progress.kept)
+                        + "What you have in Pellicola stays.", lines: progress.kept)
             }
             if progress.deleted > 0 {
                 Fact(
                     "trash", "\(Words.photos(progress.deleted)) left out",
-                    "You deleted them in LocalGallery.")
+                    "You deleted them in Pellicola.")
             }
             if !progress.failed.isEmpty {
                 ListedFact(
@@ -557,7 +557,7 @@
 
         private var text: String {
             if model.isRunning { return "Every file on this Mac is read back." }
-            return "Keep your Apple Photos library. LocalGallery is new, and it shouldn’t have your only copy."
+            return "Keep your Apple Photos library. Pellicola is new, and it shouldn’t have your only copy."
         }
 
         @ViewBuilder private func results(_ check: OutsideCheck) -> some View {
@@ -567,7 +567,7 @@
             if !check.missing.isEmpty {
                 ListedFact(
                     symbol: "questionmark.circle", title: "\(Words.photos(check.missing.count)) missing",
-                    text: "Catch Up tries again. Photos you erased in LocalGallery count too.",
+                    text: "Catch Up tries again. Photos you erased in Pellicola count too.",
                     lines: check.missing, isWarning: true)
             }
             if !check.damaged.isEmpty {
@@ -584,12 +584,12 @@
                     text: "Catch Up brings them over.", lines: check.differentAlbums, isWarning: true)
             }
             if check.deleted > 0 {
-                Fact("trash", "\(Words.photos(check.deleted)) in Recently Deleted in LocalGallery")
+                Fact("trash", "\(Words.photos(check.deleted)) in Recently Deleted in Pellicola")
             }
             if check.gone > 0 {
                 Fact(
                     "minus.circle", "\(Words.photos(check.gone)) no longer in Apple Photos",
-                    "What you imported stays in LocalGallery.")
+                    "What you imported stays in Pellicola.")
             }
             if let syncing = app.syncing {
                 SyncOfferView(model: syncing)
@@ -602,7 +602,7 @@
             }
             Fact(
                 symbol: "externaldrive", title: "Make a plain copy on a drive",
-                text: "Originals, finished edits and .xmp files that open without LocalGallery."
+                text: "Originals, finished edits and .xmp files that open without Pellicola."
             ) {
                 Button("Export…") { app.library?.toExport = .everything }.buttonStyle(SecondButtonStyle())
             }
@@ -612,7 +612,7 @@
         private var alone: some View {
             Fact(
                 "icloud.slash", "Only on this Mac",
-                "Backups of this Mac don’t hold LocalGallery’s library. Until you turn on sync, a plain copy on a "
+                "Backups of this Mac don’t hold Pellicola’s library. Until you turn on sync, a plain copy on a "
                     + "drive is the only other one.")
         }
     }

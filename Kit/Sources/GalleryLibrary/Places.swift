@@ -5,7 +5,8 @@ import SyncKit
 /// chose instead.
 extension LibraryConfiguration {
     /// The app's own folder in the one that the person picks, or in their
-    /// account. Every device looks for this name, so it never changes.
+    /// account. Every device looks for this name, so it never changes, also when
+    /// the app is called something else.
     static let placeName = "LocalGallery Sync"
 
     /// `nil` in a test, whose devices meet in a folder that it names.

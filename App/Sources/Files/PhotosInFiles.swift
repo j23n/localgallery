@@ -6,13 +6,13 @@ import os
 
 /// The Files app, which also shows when other apps let the person choose a file.
 protocol FilesApp: Sendable {
-    /// Shows LocalGallery there. Does nothing when it's there already.
+    /// Shows Pellicola there. Does nothing when it's there already.
     func add() async throws
     /// Takes it away, with the copies that the system made.
     func remove() async throws
     /// Has the system look for what changed.
     func refresh() async
-    /// Whether the person turned LocalGallery off in the Files app itself.
+    /// Whether the person turned Pellicola off in the Files app itself.
     func isTurnedOff() async -> Bool
 }
 
@@ -77,7 +77,7 @@ final class PhotosInFiles {
     }
 
     /// Deletes the copies and their key also when the system doesn't take
-    /// LocalGallery out of the Files app. The next launch tries that again.
+    /// Pellicola out of the Files app. The next launch tries that again.
     func turnOff() async {
         guard !isBusy else { return }
         isBusy = true
@@ -102,7 +102,7 @@ final class PhotosInFiles {
         if isDone {
             defaults.removeObject(forKey: Self.leavingKey)
         } else {
-            failure = "Not everything could be deleted for the Files app. Open LocalGallery again to try once more."
+            failure = "Not everything could be deleted for the Files app. Open Pellicola again to try once more."
         }
         isAdded = false
         state = nil

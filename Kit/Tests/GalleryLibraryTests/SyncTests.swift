@@ -47,7 +47,7 @@ import Testing
     @MainActor @Test func theScreensFollowTheLibrary() async throws {
         let world = try World(), mac = try await SyncedLibraryOpener(world.configuration("Mac")).open()
         let defaults = try #require(UserDefaults(suiteName: "SyncTests-" + UUID().uuidString))
-        let model = SyncModel(app: SyncAppInfo(name: "LocalGallery", tagline: "", content: "photos", isPlural: true), service: LibrarySync(mac), defaults: defaults)
+        let model = SyncModel(app: SyncAppInfo(name: "Pellicola", tagline: "", content: "photos", isPlural: true), service: LibrarySync(mac), defaults: defaults)
         await model.start()
         #expect(!model.isOn && !model.offersSync && model.foundLibrary == false && model.badge == 0)
         var edits = mac.edits.makeAsyncIterator()
@@ -279,7 +279,7 @@ import Testing
         #expect(await !alone.isNew())
         #expect(await alone.state().photos.map(\.name) == ["a.jpg"])
         let defaults = try #require(UserDefaults(suiteName: "TestSetupTests-" + UUID().uuidString))
-        let model = SyncModel(app: SyncAppInfo(name: "LocalGallery", tagline: "", content: "photos", isPlural: true), service: LibrarySync(alone), defaults: defaults)
+        let model = SyncModel(app: SyncAppInfo(name: "Pellicola", tagline: "", content: "photos", isPlural: true), service: LibrarySync(alone), defaults: defaults)
         await model.start()
         #expect(model.isOn && !model.isPaused && model.badge == 0 && !model.offersSync)
         // It doesn't say that it's up to date.

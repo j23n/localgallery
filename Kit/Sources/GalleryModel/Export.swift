@@ -204,7 +204,7 @@ public struct Exporter: Sendable {
         case .everything:
             var style = Date.ISO8601FormatStyle(timeZone: .current)
             style = style.year().month().day()
-            plan.folder = "LocalGallery \(now.formatted(style))"
+            plan.folder = "Pellicola \(now.formatted(style))"
             // The oldest first, so that names stay the same when newer photos come.
             for month in Array(state.photos.filter { $0.trashed == nil }.reversed()).byMonth() {
                 plan.groups.append(.init(path: ["Photos", String(month.year), month.id], photos: month.photos))
@@ -316,7 +316,7 @@ struct FileNames {
 }
 
 /// What the library knows about a photo, as an `.xmp` file that other photo
-/// apps read. LocalGallery takes the tags, people and caption from it when it
+/// apps read. Pellicola takes the tags, people and caption from it when it
 /// imports the photo.
 struct PhotoSidecar {
     let data: Data

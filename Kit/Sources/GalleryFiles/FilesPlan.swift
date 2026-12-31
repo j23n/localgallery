@@ -1,7 +1,7 @@
 import Foundation
 import GalleryModel
 
-/// The folders of LocalGallery in the Files app.
+/// The folders of Pellicola in the Files app.
 public enum FilesFolder: String, Codable, Hashable, Sendable, CaseIterable {
     case recents, favorites
 

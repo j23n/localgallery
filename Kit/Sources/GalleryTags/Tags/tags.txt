@@ -1,4 +1,4 @@
-# The tags that LocalGallery finds. A line without bars names a group. The others have
+# The tags that Pellicola finds. A line without bars names a group. The others have
 #   the tag | words for SigLIP 2, which end "This is a photo of …" | labels of Apple's classifier
 # Either of the last two may be missing. After a change, run Kit/tools/tag-model/tags.py.
 

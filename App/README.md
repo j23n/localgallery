@@ -106,6 +106,8 @@ Click or tap a photo to open it. Swipe sideways or use the arrow keys for the ph
 
 On an iPhone or iPad, swipe up or down to go back to the screen you came from. The photo follows your finger, and goes back to its place when you let go early. While it's zoomed, a swipe moves the photo instead.
 
+On a Mac, press Esc to go back. While you name faces, the first press ends that. In the caption, it ends typing.
+
 ## Live Photos
 
 A photo with *LIVE* at the top left moves. Press and hold it on an iPhone or iPad, or force click it on a Mac with a Force Touch trackpad. It goes back to the photo when you let go. A click on *LIVE* plays it once, also with a mouse. The speaker next to it turns the sound off for all Live Photos.

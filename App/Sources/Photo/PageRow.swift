@@ -24,6 +24,13 @@ struct PageRow: Layout {
 
     let count: Int
 
+    /// A photo that's gone leaves its place to the next one. Without any place, the
+    /// pages near it would go too, and come back without their pictures.
+    static func place(of photo: EntityID?, in photos: [Photo], last: Int?) -> Int? {
+        if let place = photos.firstIndex(where: { $0.id == photo }) { return place }
+        return photos.isEmpty ? nil : last.map { min($0, photos.count - 1) }
+    }
+
     static func pages(of photos: [Photo], around place: Int?) -> [Page] {
         guard let place else { return [] }
         return photos.indices.clamped(to: place - reach..<place + reach + 1).map { Page(photo: photos[$0], place: $0) }

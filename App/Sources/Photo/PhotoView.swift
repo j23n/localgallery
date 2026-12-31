@@ -11,6 +11,11 @@ struct PhotoView: View {
     @Environment(\.horizontalSizeClass) private var width
     let source: PhotoSource
     @State private var current: EntityID?
+    /// While it moves, the pager keeps the photos it has. With others in front, it
+    /// would go to a wrong one.
+    @State private var held: [Photo]?
+    /// Of the open photo, for when it's gone.
+    @State private var lastPlace: Int?
     @State private var isZoomed = false
     @State private var isEditing = Launch.edits
     @State private var showsDetails = Self.detailsAtStart
@@ -29,7 +34,7 @@ struct PhotoView: View {
     }
 
     var body: some View {
-        let photos = library.photos(in: source)
+        let photos = held ?? library.photos(in: source)
         Group {
             if isEditing, let photo {
                 EditorView(photo: photo) { isEditing = false }
@@ -66,7 +71,7 @@ struct PhotoView: View {
     private var photo: Photo? { current.flatMap { library.index.photos[$0] } }
 
     private func pager(_ photos: [Photo]) -> some View {
-        let place = photos.firstIndex { $0.id == current }
+        let place = PageRow.place(of: current, in: photos, last: lastPlace)
         return ScrollView(.horizontal) {
             PageRow(count: photos.count) {
                 ForEach(PageRow.pages(of: photos, around: place)) { page in
@@ -81,6 +86,9 @@ struct PhotoView: View {
             .containerRelativeFrame(.horizontal) { width, _ in width * CGFloat(photos.count) }
         }
         .modifier(StaysOnPage(place: place) { if photos.indices.contains($0) { current = photos[$0].id } })
+        .onScrollPhaseChange { held = $1 == .idle ? nil : photos }
+        .onDisappear { held = nil }
+        .onChange(of: place, initial: true) { lastPlace = place }
         // Or the photos next to it show through the sidebar.
         .mask { Rectangle().ignoresSafeArea(edges: Design.darkEdges) }
         .scrollIndicators(.never)

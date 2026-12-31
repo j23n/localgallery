@@ -18,6 +18,17 @@ private func photos(_ count: Int) -> [Photo] {
     #expect(PageRow.pages(of: [], around: 0).isEmpty)
 }
 
+@Test func aPhotoThatIsGoneLeavesItsPlaceToTheNextOne() {
+    let photos = photos(10)
+    #expect(PageRow.place(of: "4", in: photos, last: 7) == 4)
+    #expect(PageRow.place(of: "gone", in: photos, last: 7) == 7)
+    // It was the last one.
+    #expect(PageRow.place(of: "gone", in: photos, last: 10) == 9)
+    #expect(PageRow.place(of: "gone", in: [], last: 0) == nil)
+    // It isn't there yet.
+    #expect(PageRow.place(of: "gone", in: photos, last: nil) == nil)
+}
+
 @Test func thePagerKnowsWhenItIsBetweenTwoPages() {
     // An iPad's pager gets narrower when the details open.
     #expect(PageStop(x: 3 * 834, width: 834) == PageStop(page: 3, width: 834))

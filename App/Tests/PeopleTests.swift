@@ -54,18 +54,18 @@ import Testing
 
 /// Stands in for the People app.
 private actor FakePeopleApp: PeopleApp {
-    private var names: PeopleNames?
+    private var shared: PeopleNames?
     private(set) var left: [PhotosOfEntry]?
     private(set) var pictures: [Data] = []
     private var isLocked = false
 
     init(_ entries: [PeopleEntry], wantsPortraits: Bool = false) {
-        names = PeopleNames(entries, wantsPortraits: wantsPortraits)
+        shared = PeopleNames(entries, wantsPortraits: wantsPortraits)
     }
 
     func names() throws -> PeopleNames? {
         if isLocked { throw CocoaError(.fileReadNoPermission) }
-        return names
+        return shared
     }
     func leave(
         _ photos: [PhotosOfEntry], _ portraits: EntryPortraits?,
@@ -79,7 +79,7 @@ private actor FakePeopleApp: PeopleApp {
         return true
     }
     func clear() { left = nil }
-    func stopSharing() { names = nil }
+    func stopSharing() { shared = nil }
     func lock(_ isLocked: Bool) { self.isLocked = isLocked }
 }
 

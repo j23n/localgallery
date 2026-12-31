@@ -16,27 +16,30 @@ public struct FoundTown: Hashable, Identifiable, Sendable {
 public final class TownSearch: Sendable {
     private let towns: Towns
     private let country: @Sendable (String) -> String?
-    /// In the list's order.
-    private let names: [(text: String, record: Int32)]
+    /// In the list's order. A town's main name comes first.
+    private let names: [(text: String, record: Int32, isMain: Bool)]
 
     init(_ towns: Towns, country: @escaping @Sendable (String) -> String?) {
         (self.towns, self.country) = (towns, country)
-        var names: [(text: String, record: Int32)] = []
-        towns.eachName { record, name in names.append((Self.plain(name), Int32(record))) }
+        var names: [(text: String, record: Int32, isMain: Bool)] = []
+        towns.eachName { record, name in names.append((Self.plain(name), Int32(record), names.last?.record != Int32(record))) }
         self.names = names
     }
 
-    /// The towns whose name starts with a text, the largest first.
+    /// The towns whose name starts with a text, the largest first. Many large
+    /// towns have a name in another language that hardly anyone types, so for
+    /// those a town counts as a sixth of its size.
     public func towns(startingWith text: String, limit: Int = 20) -> [FoundTown] {
         let text = Self.plain(text)
         guard !text.isEmpty else { return [] }
-        var found: [Int32: Bool] = [:]
+        var found: [Int32: (isWhole: Bool, isMain: Bool)] = [:]
         for name in names where name.text.utf8.starts(with: text.utf8) {
-            found[name.record] = found[name.record] ?? false || name.text.utf8.count == text.utf8.count
+            let isWhole = name.text.utf8.count == text.utf8.count, old = found[name.record]
+            found[name.record] = (isWhole || old?.isWhole == true, name.isMain || old?.isMain == true)
         }
         // One with exactly that name comes before a larger one that only starts with it.
-        let sorted = found.map { (isWhole: $1, radius: towns.spot(Int($0)).radius, record: $0) }
-            .sorted { ($0.isWhole ? 0 : 1, -$0.radius, $0.record) < ($1.isWhole ? 0 : 1, -$1.radius, $1.record) }
+        let sorted = found.map { (isWhole: $1.isWhole, size: towns.spot(Int($0)).radius / ($1.isMain ? 1 : 6), record: $0) }
+            .sorted { ($0.isWhole ? 0 : 1, -$0.size, $0.record) < ($1.isWhole ? 0 : 1, -$1.size, $1.record) }
         return sorted.prefix(limit).map { town(Int($0.record)) }
     }
 

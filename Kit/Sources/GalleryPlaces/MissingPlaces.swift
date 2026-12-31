@@ -100,7 +100,7 @@ public struct MissingPlaces: Equatable, Sendable {
         // Where the person took a place away, nothing is suggested again. These
         // photos are in groups of their own, so that they get no place with others.
         func isRemoved(_ photo: Photo) -> Bool { photo.placeOrigin == .removed }
-        let outings = Self.outings(open.filter { !isRemoved($0.photo) })
+        let outings = Self.outings(open.filter { !isRemoved($0.photo) }, besides: filled)
         var found = outings.map { Self.group($0, shelf) }
         func groups(_ undated: [Photo]) -> [Group] { shelf.sort(undated).map { Group(days: [Day(photos: $0)], album: shelf.album(of: $0)) } }
         found += groups(undated.filter { !isRemoved($0) })
@@ -180,7 +180,22 @@ public struct MissingPlaces: Equatable, Sendable {
 
     /// Splits photos where a day passed without one, and between two days in
     /// different areas.
-    private static func outings(_ shots: [Shot]) -> [[Shot]] {
+    /// - Parameter others: photos that got a place. Those from the person fill a
+    ///   pause, or a group would come apart while they give some days a place.
+    private static func outings(_ shots: [Shot], besides others: [Shot] = []) -> [[Shot]] {
+        let placed = others.filter { $0.photo.placeOrigin == .person }.map(\.time).sorted()
+        var next = 0
+        func hasPause(_ start: Double, _ end: Double) -> Bool {
+            var last = start
+            while next < placed.count, placed[next] < end {
+                if placed[next] > last {
+                    if placed[next] - last > 24 * hour { return true }
+                    last = placed[next]
+                }
+                next += 1
+            }
+            return end - last > 24 * hour
+        }
         let shots = shots.sorted { ($0.time, $0.photo.id) < ($1.time, $1.photo.id) }
         var days: [[Shot]] = []
         for shot in shots {
@@ -191,7 +206,7 @@ public struct MissingPlaces: Equatable, Sendable {
             // It can have a pause of a day only before its first photo.
             let place = nearby(day)?.place
             let isElsewhere = if let area, let place { area.kilometers(to: place) > Self.area } else { false }
-            if let last = outings.last?.last, let first = day.first, first.time - last.time <= 24 * hour, !isElsewhere {
+            if let last = outings.last?.last, let first = day.first, !hasPause(last.time, first.time), !isElsewhere {
                 outings[outings.count - 1] += day
                 area = area ?? place
             } else {

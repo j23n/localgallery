@@ -85,6 +85,12 @@ private func album(_ name: String, _ photos: [String], kind: Album.Kind = .album
         #expect(found.unknown.count == 2)
     }
 
+    /// The person gives some days their place. The rest stays together.
+    @Test func daysThatThePersonPlacedHoldAGroupTogether() {
+        let found = MissingPlaces([photo("a", 0), photo("b", 24, at: munich, origin: .person), photo("c", 47)], albums: [])
+        #expect(found.groups.map(\.photos) == [["a", "c"]])
+    }
+
     @Test func daysInDifferentAreasAreDifferentGroups() {
         let found = MissingPlaces(
             [phone("p", 0), photo("a", 2), photo("b", 2.1), photo("c", 26), photo("d", 26.1), phone("q", 24, at: munich)], albums: [])
@@ -168,6 +174,8 @@ private func album(_ name: String, _ photos: [String], kind: Album.Kind = .album
         let search = try #require(PlaceNames.shared.search())
         #expect(search.towns(startingWith: "hambu").first?.town.town == "Hamburg")
         #expect(search.towns(startingWith: "münch").first?.town.town == "Munich")
+        #expect(search.towns(startingWith: "sien").first?.town.town == "Siena")
+        #expect(search.towns(startingWith: "wien").first?.town.town == "Vienna")
         #expect(search.towns(startingWith: "KOLN").first?.town.town == "Köln")
         #expect(search.towns(startingWith: "grainau").first?.town.countryCode == "DE")
         #expect(search.towns(startingWith: "  ").isEmpty && search.towns(startingWith: "xqzz").isEmpty)

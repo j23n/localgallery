@@ -11,9 +11,6 @@ struct PhotoView: View {
     @Environment(\.horizontalSizeClass) private var width
     let source: PhotoSource
     @State private var current: EntityID?
-    @State private var nearby: NearbyPhotos
-    /// While it moves, the pager keeps the photos it has.
-    @State private var isScrolling = false
     @State private var isZoomed = false
     @State private var isEditing = Launch.edits
     @State private var showsDetails = Self.detailsAtStart
@@ -29,7 +26,6 @@ struct PhotoView: View {
     init(first: EntityID, source: PhotoSource) {
         self.source = source
         _current = State(initialValue: first)
-        _nearby = State(initialValue: NearbyPhotos(around: first))
     }
 
     var body: some View {
@@ -70,34 +66,23 @@ struct PhotoView: View {
     private var photo: Photo? { current.flatMap { library.index.photos[$0] } }
 
     private func pager(_ photos: [Photo]) -> some View {
-        ScrollView(.horizontal) {
-            LazyHStack(spacing: 0) {
-                ForEach(nearby.part(of: photos)) { photo in
+        let place = photos.firstIndex { $0.id == current }
+        return ScrollView(.horizontal) {
+            PageRow(count: photos.count) {
+                ForEach(PageRow.pages(of: photos, around: place)) { page in
                     PhotoPage(
-                        photo: photo, isOpen: photo.id == current,
-                        isZoomed: photo.id == current ? $isZoomed : .constant(false), isMarking: isMarking
+                        photo: page.photo, isOpen: page.id == current,
+                        isZoomed: page.id == current ? $isZoomed : .constant(false), isMarking: isMarking
                     )
-                    .containerRelativeFrame(.horizontal)
                     .frame(maxHeight: .infinity)
+                    .layoutValue(key: PageRow.Place.self, value: page.place)
                 }
             }
-            .scrollTargetLayout()
+            .containerRelativeFrame(.horizontal) { width, _ in width * CGFloat(photos.count) }
         }
-        #if os(macOS)
-            .scrollTargetBehavior(PageSnapping())
-        #else
-            // Paging would stay between two photos when the iPhone is turned.
-            .scrollTargetBehavior(.viewAligned(limitBehavior: .alwaysByOne))
-        #endif
-        .modifier(StaysOnPhoto(photo: current, nearby: nearby))
+        .modifier(StaysOnPage(place: place) { if photos.indices.contains($0) { current = photos[$0].id } })
         // Or the photos next to it show through the sidebar.
         .mask { Rectangle().ignoresSafeArea(edges: Design.darkEdges) }
-        .scrollPosition(id: $current)
-        .onScrollPhaseChange { _, phase in
-            isScrolling = phase != .idle
-            follow(in: photos)
-        }
-        .onChange(of: current, initial: true) { follow(in: photos) }
         .scrollIndicators(.never)
         .scrollDisabled(isZoomed || isMarking)
         .modifier(PullsToClose(isEnabled: canPull, close: path.closeWithoutSlide))
@@ -150,16 +135,6 @@ struct PhotoView: View {
         // On an iPhone, the details would cover the new screen too.
         if width == .compact { showsDetails = false }
         path.open(route)
-    }
-
-    private func follow(in photos: [Photo]) {
-        // Together with another open photo, the pager would stop at a wrong one.
-        Task {
-            guard !isScrolling else { return }
-            var next = nearby
-            next.follow(current, in: photos)
-            if next != nearby { nearby = next }
-        }
     }
 
     private func move(_ step: Int, in photos: [Photo]) -> KeyPress.Result {
@@ -256,36 +231,6 @@ struct PhotoView: View {
     #endif
 }
 
-/// Keeps the open photo on the screen when the pager gets other photos or another
-/// width. By itself, it can end up at a photo nearby, below the title and the
-/// buttons of the open one. A photo that just opened is in its place. The pager
-/// would keep a scroll to it for later, and jump back in the middle of a swipe.
-private struct StaysOnPhoto: ViewModifier {
-    let photo: EntityID?
-    let nearby: NearbyPhotos
-
-    func body(content: Content) -> some View {
-        ScrollViewReader { scroll in
-            content
-                .onChange(of: nearby) { before, _ in
-                    guard before.isPlaced, let photo else { return }
-                    scroll.scrollTo(photo, anchor: .center)
-                    // Once may be too early.
-                    Task { scroll.scrollTo(photo, anchor: .center) }
-                }
-                #if os(iOS)
-                    .onGeometryChange(for: CGFloat.self) {
-                        $0.size.width
-                    } action: { before, width in
-                        guard before > 0, width != before, let photo else { return }
-                        // Before the photos have their new width, it would miss.
-                        Task { scroll.scrollTo(photo, anchor: .center) }
-                    }
-                #endif
-        }
-    }
-}
-
 #if os(iOS)
     /// A white symbol, with as much room around it as the system's bars give.
     private struct DarkBarButtonStyle: ButtonStyle {
@@ -299,18 +244,6 @@ private struct StaysOnPhoto: ViewModifier {
                 .opacity(!isEnabled ? 0.35 : configuration.isPressed ? 0.6 : 1)
                 .frame(width: 44, height: 48)
                 .contentShape(.rect)
-        }
-    }
-#endif
-
-#if os(macOS)
-    /// Stops at one photo. When the photo's place is first set, the system's
-    /// paging counts the width of the sidebar twice and moves it aside.
-    private struct PageSnapping: ScrollTargetBehavior {
-        func updateTarget(_ target: inout ScrollTarget, context: TargetContext) {
-            // Nothing moves, so it's in its place already.
-            guard target.rect != context.originalTarget.rect else { return }
-            PagingScrollTargetBehavior().updateTarget(&target, context: context)
         }
     }
 #endif

@@ -11,6 +11,8 @@ import GalleryModel
 /// - `-open people` or `albums`: all of them.
 /// - `-open similar`: the groups of similar photos.
 /// - `-open similar:photo:snow`: a group by its first photo.
+/// - `-open missing`: the photos without a place, or `missing:photo:hamburg-0`
+///   for a group by its first photo.
 /// - `-open place:DE`: the photos of a country, `places` for all places, or
 ///   `map` for the map.
 /// - `-play YES`: the memory's slideshow, or the open Live Photo's video.
@@ -18,7 +20,8 @@ import GalleryModel
 /// - `-edit YES`: the photo's editor.
 /// - `-details YES`: the photo's details.
 /// - `-add tag`: the question for a new tag in the details, or `person` for
-///   someone who's on the photo.
+///   someone who's on the photo. `place` picks one for a group of photos
+///   without a place.
 /// - `-faces YES`: the faces on the photo, to name them.
 /// - `-who YES`: the first faces without a name, to say who it is.
 /// - `-type lu`: a text in the field of such a question.
@@ -54,6 +57,7 @@ enum Launch {
         case "places": .places
         case "reviews": .reviews
         case "similar": .similar
+        case "missing": .missingPlaces
         case "search": LibraryView.hasSidebar ? .photos : .search
         // An iPhone opens on Photos, but these screens belong to Collections.
         default: route == nil ? nil : .collections
@@ -70,6 +74,7 @@ enum Launch {
         if id.hasPrefix("person:") { return .person(id) }
         if id.hasPrefix("review-") { return .review(id) }
         if id.hasPrefix("similar:") { return .similarGroup(String(id.dropFirst(8))) }
+        if id.hasPrefix("missing:") { return .missingGroup(String(id.dropFirst(8))) }
         if id.hasPrefix("place:") { return .grid(.place(String(id.dropFirst(6)))) }
         if ["on/", "days/", "album/"].contains(where: id.hasPrefix) { return .memory(id) }
         return switch id {
@@ -78,6 +83,7 @@ enum Launch {
         case "settings": .settings
         case "memories": .memories
         case "similar": .similar
+        case "missing": .missingPlaces
         case "people": .people
         case "albums": .albums
         case "places": .places
@@ -89,6 +95,7 @@ enum Launch {
     static var edits: Bool { isOn("edit") }
     static var showsDetails: Bool { isOn("details") }
     static var addsTag: Bool { text("add") == "tag" }
+    static var addsPlace: Bool { text("add") == "place" }
     static var addsPerson: Bool { text("add") == "person" }
     static var marksFaces: Bool { isOn("faces") }
     static var asksWho: Bool { isOn("who") }

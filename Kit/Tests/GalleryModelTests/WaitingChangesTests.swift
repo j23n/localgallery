@@ -81,7 +81,7 @@ struct WaitingChangesTests {
         let some = Array(state.photos[10..<40].map(\.id))
         let quick: [LibraryChange] = [
             .setFavorite([shown], true), .setFavorite(some, true), .setFavorite([hidden], true),
-            .setCaption(shown, "Lake"), .setPlace(shown, Place(latitude: 1, longitude: 2)), .showEdit(shown, nil),
+            .setCaption(shown, "Lake"), .setPlace([shown], Place(latitude: 1, longitude: 2)), .addFoundPlaces([shown: Place(latitude: 3, longitude: 4)]), .showEdit(shown, nil),
         ]
         for change in quick {
             let changed = state.after(change, at: date)

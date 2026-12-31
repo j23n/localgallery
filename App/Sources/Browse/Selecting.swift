@@ -15,6 +15,7 @@ private struct Selecting: ViewModifier {
     let isEmpty: Bool
     @State private var isPickingAlbum = false
     @State private var isErasing = false
+    @State private var placing: PlaceQuestion?
     @State private var shareAnchor = ShareAnchor()
 
     func body(content: Content) -> some View {
@@ -45,6 +46,7 @@ private struct Selecting: ViewModifier {
             .sheet(isPresented: $isPickingAlbum) {
                 AlbumPicker { album in finish(.addToAlbum(album, ids)) }
             }
+            .sheet(item: $placing) { question in PlacePicker(question: question) { selection = nil } }
     }
 
     private var ids: [EntityID] {
@@ -73,6 +75,13 @@ private struct Selecting: ViewModifier {
                 if case .album(let album) = source, library.index.albums[album]?.kind == .album {
                     button("Remove from Album", "rectangle.stack.badge.minus") {
                         finish(.removeFromAlbum(album, ids))
+                    }
+                }
+                // An iPhone has no room for it.
+                if LibraryView.hasSidebar {
+                    button("Change Place", "mappin.and.ellipse") {
+                        let places = Set(ids.compactMap { library.index.photos[$0]?.place })
+                        placing = PlaceQuestion(photos: ids, place: places.count == 1 ? places.first : nil)
                     }
                 }
                 button(source == .hidden ? "Show" : "Hide", source == .hidden ? "eye" : "eye.slash") {

@@ -23,6 +23,7 @@ public struct Photo: Identifiable, Hashable, Codable, Sendable {
 
     public var taken: CaptureDate?
     public var place: Place?
+    public var placeOrigin: PlaceOrigin
     public var caption: String
     public var isFavorite: Bool
     public var isHidden: Bool
@@ -52,7 +53,7 @@ public struct Photo: Identifiable, Hashable, Codable, Sendable {
     public init(
         id: EntityID, name: String, kind: Kind = .image, width: Int, height: Int, duration: Double? = nil,
         camera: String? = nil, originalBytes: Int64 = 0, added: Date, taken: CaptureDate? = nil, place: Place? = nil,
-        caption: String = "", isFavorite: Bool = false, isHidden: Bool = false, trashed: Date? = nil,
+        placeOrigin: PlaceOrigin = .file, caption: String = "", isFavorite: Bool = false, isHidden: Bool = false, trashed: Date? = nil,
         tags: [String] = [], foundTags: Set<String> = [], people: [EntityID] = [], faces: [Face] = [], edits: [PhotoEdit] = [], shownEdit: EditID? = nil,
         burst: String? = nil, isPick: Bool = true, isLive: Bool = false, hasRaw: Bool = false,
         onDevice: PictureSizes = .all
@@ -68,6 +69,7 @@ public struct Photo: Identifiable, Hashable, Codable, Sendable {
         self.added = added
         self.taken = taken
         self.place = place
+        self.placeOrigin = placeOrigin
         self.caption = caption
         self.isFavorite = isFavorite
         self.isHidden = isHidden
@@ -117,6 +119,18 @@ public struct Place: Hashable, Codable, Sendable {
         self.latitude = latitude
         self.longitude = longitude
     }
+}
+
+/// Where a photo's place comes from.
+public enum PlaceOrigin: String, Hashable, Codable, Sendable {
+    /// Its file, or the app it was imported from.
+    case file
+    /// Photos from the same time. The app copied it.
+    case nearby
+    /// The person.
+    case person
+    /// The person took the place away, so the app doesn't look for another.
+    case removed
 }
 
 public enum PictureSize: Int, Hashable, Sendable, CaseIterable {

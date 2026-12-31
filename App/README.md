@@ -110,7 +110,7 @@ On a Mac, press Esc to go back. While you name faces, the first press ends that.
 
 ## Do something with a photo
 
-Right-click a photo in a grid on the Mac, or hold it on an iPhone or iPad. The menu has what the bar for picked photos offers: make it a favorite, add it to an album or take it out, hide, share or delete it, and on the Mac export it. In *Recently Deleted*, it puts the photo back or erases it.
+Right-click a photo in a grid on the Mac, or hold it on an iPhone or iPad. The menu has what the bar for picked photos offers: make it a favorite, add it to an album or take it out, change its place, hide, share or delete it, and on the Mac export it. In *Recently Deleted*, it puts the photo back or erases it.
 
 ## Live Photos
 
@@ -274,6 +274,17 @@ The app compares the 768 numbers that it keeps for each photo's tags, so photos 
 *Places* in *Collections*, and in the sidebar on the Mac and iPad, sorts the photos by town and country. A photo belongs to its nearest town, up to 50 km away. The small map at the top opens the large one, which fills an iPhone's screen. On the Mac and iPad, it's next to the sidebar. Photos close together share a pin with their number, and come apart as you zoom in. A click on a pin opens its photos.
 
 The app draws the small map itself, from outlines of all countries made from [Natural Earth](https://www.naturalearthdata.com) data (`Kit/tools/world.py`). When not all photos fit on it, it shows where most of them are. The large map comes from Apple, which learns the area. So it loads only when you open it.
+
+### Missing places
+
+*Missing Places* under *Utilities* has the photos that don't say where they were taken, such as those of a camera without GPS. Screenshots and other PNG, GIF and WebP files aren't in it.
+
+- **The app adds a place itself** when it's nearly certain: another photo with a place was taken within an hour, or one before and one after on the same day are from the same spot. It compares what the clocks showed, so the camera's clock has to be right. A photo's details say when its place came this way. These photos are under *Placed*, and *Remove* takes the place away for good.
+- **The others are in groups.** A group ends when a day passes without a photo, or when the next day was somewhere else. *To Check* has those with a suggestion, from photos taken around then, from an album's name or from the files' names. *Confirm* takes it for the whole group. On the Mac, the arrow keys go through the list and Return confirms.
+- **A town in a name counts** when there are other photos from there. A town without any has to be the whole name, apart from numbers, and not a very small one.
+- **A group's page** has its days. Pick some of them to give them another place. Esc goes back on the Mac.
+
+A photo's details, its menu in a grid, and *Select* on the Mac and iPad change the place too. The app works all of it out on the device. `Kit/Sources/GalleryPlaces/MissingPlaces.swift` and `NameHints.swift` have the limits and what they were measured with. `-library sample-missing -open missing` shows it with sample photos.
 
 ### Place names
 

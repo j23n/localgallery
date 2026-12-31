@@ -76,7 +76,13 @@ extension LibraryState {
         case .setTaken(let id, let date):
             new.edit([id]) { $0.taken = date }
             new.state.photos.sort { ($0.sortDate, $0.id) > ($1.sortDate, $1.id) }
-        case .setPlace(let id, let place): new.edit([id]) { $0.place = place }
+        case .setPlace(let ids, let place):
+            new.edit(ids) { ($0.place, $0.placeOrigin) = (place, place == nil ? .removed : .person) }
+        case .addFoundPlaces(let places):
+            new.edit(Array(places.keys)) { photo in
+                guard photo.place == nil, photo.placeOrigin != .removed, let place = places[photo.id] else { return }
+                (photo.place, photo.placeOrigin) = (place, .nearby)
+            }
         case .setCaption(let id, let caption): new.edit([id]) { $0.caption = caption }
         case .showEdit(let id, let edit):
             new.edit([id]) { photo in

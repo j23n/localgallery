@@ -91,6 +91,6 @@ let package = Package(
         // real one. Its sync ends in a temporary folder.
         .target(name: "GallerySample", dependencies: ["GalleryModel", .product(name: "SyncKit", package: "synckit"), .product(name: "SyncKitUI", package: "synckit")], resources: [.copy("Pictures")]),
         .testTarget(name: "GalleryModelTests", dependencies: ["GalleryModel"]),
-        .testTarget(name: "GallerySampleTests", dependencies: ["GalleryModel", "GallerySample", .product(name: "SyncKitUI", package: "synckit")]),
+        .testTarget(name: "GallerySampleTests", dependencies: ["GalleryModel", "GalleryPlaces", "GallerySample", .product(name: "SyncKitUI", package: "synckit")]),
     ]
 )

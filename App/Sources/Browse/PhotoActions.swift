@@ -17,6 +17,8 @@ extension View {
 final class PhotoMenu {
     /// The photo to add to an album, while the person picks one.
     var forAlbum: Photo?
+    /// The photo that gets a place, while the person picks it.
+    var placing: PlaceQuestion?
     /// The photo that was shared last. The share sheet points to it.
     fileprivate(set) var shared: EntityID?
     @ObservationIgnored let shareAnchor = ShareAnchor()
@@ -44,6 +46,9 @@ private struct PhotoActions: View {
                 systemImage: photo.isFavorite ? "heart.slash" : "heart"
             ) { library.send(.setFavorite([photo.id], !photo.isFavorite)) }
             Button("Add to Album…", systemImage: "rectangle.stack.badge.plus") { menu.forAlbum = photo }
+            Button(photo.place == nil ? "Add Place…" : "Change Place…", systemImage: "mappin.and.ellipse") {
+                menu.placing = PlaceQuestion(photos: [photo.id], place: photo.place)
+            }
             if case .album(let album) = source, library.index.albums[album]?.kind == .album {
                 Button("Remove from Album", systemImage: "rectangle.stack.badge.minus") {
                     library.send(.removeFromAlbum(album, [photo.id]))
@@ -80,5 +85,6 @@ private struct PhotoMenuSheets: ViewModifier {
         content.sheet(item: $menu.forAlbum) { photo in
             AlbumPicker { album in library.send(.addToAlbum(album, [photo.id])) }
         }
+        .sheet(item: $menu.placing) { PlacePicker(question: $0) }
     }
 }

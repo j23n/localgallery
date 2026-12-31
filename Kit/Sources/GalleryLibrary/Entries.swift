@@ -131,12 +131,12 @@ struct PhotoEntry: Hashable, Codable, Sendable {
 
         let tags = Tags(fields)
         hasOwnTags = tags.isPersonal
-        let shown = fields.string("edit"), kind = fields.string("type") ?? ""
+        let shown = fields.string("edit"), place = StoredPlace(fields), kind = fields.string("type") ?? ""
         photo = Photo(
             id: id.description, name: name, kind: kind.hasPrefix("video/") ? .video : .image,
             width: Int(fields.number("width") ?? 0), height: Int(fields.number("height") ?? 0), duration: fields.number("duration"),
             camera: fields.string("camera"), originalBytes: Int64(blobs["original"]?.size ?? 0), added: added,
-            taken: fields.string("taken").flatMap { CaptureDate(text: $0) }, place: fields.string("place").flatMap { Place(text: $0) },
+            taken: fields.string("taken").flatMap { CaptureDate(text: $0) }, place: place.place, placeOrigin: place.origin,
             caption: fields.string("caption") ?? "", isFavorite: fields.flag("favorite") ?? false, isHidden: fields.flag("hidden") ?? false,
             trashed: trashed, tags: tags.all, foundTags: tags.found, people: [], edits: edits, shownEdit: edits.contains { $0.id == shown } ? shown : nil,
             burst: fields.string("burst"), isPick: fields.flag("pick") ?? true, isLive: blobs["live"] != nil, hasRaw: blobs["raw"] != nil,

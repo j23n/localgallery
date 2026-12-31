@@ -1,5 +1,6 @@
 import Foundation
 import GalleryModel
+import GalleryPlaces
 import SyncKitUI
 import Testing
 
@@ -216,4 +217,22 @@ private func state(of library: SampleLibrary) async throws -> LibraryState {
     try await library.perform(.resetFaces(.everything))
     let empty = try await state(of: library)
     #expect(empty.people.isEmpty && empty.photos.allSatisfy { $0.tags.isEmpty && $0.people.isEmpty && $0.faces.isEmpty })
+}
+
+@Test func missingPlacesAreOfEachKind() async throws {
+    let library = SampleLibrary(filled: true, missesPlaces: true, render: render)
+    var updates = library.updates().makeAsyncIterator()
+    let state = try #require(await updates.next())
+    let found = MissingPlaces(state.photos, albums: state.albums)
+    #expect(found.certain.keys.filter { $0.hasPrefix("photo:lakeside") }.count == 12)
+    #expect(found.suggested.prefix(3).map(\.count) == [86, 34, 9])
+    #expect(found.unknown.contains { $0.count == 41 })
+    try await library.perform(.addFoundPlaces(found.certain))
+    let placed = try #require(await updates.next())
+    #expect(MissingPlaces(placed.photos, albums: placed.albums).placed.reduce(0) { $0 + $1.count } == found.certain.count)
+    // One that the person takes away stays unknown.
+    try await library.perform(.setPlace(["photo:lakeside-0"], nil))
+    let taken = try #require(await updates.next())
+    let after = MissingPlaces(taken.photos, albums: taken.albums)
+    #expect(after.certain.isEmpty && after.unknown.contains { $0.photos == ["photo:lakeside-0"] })
 }

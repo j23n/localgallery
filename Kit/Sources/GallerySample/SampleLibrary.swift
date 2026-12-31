@@ -35,16 +35,18 @@ public actor SampleLibrary: Library {
     /// - Parameter filled: With the drawn photos, or empty.
     /// - Parameter findsFaces: Adds faces that wait for a name.
     /// - Parameter similar: How many groups of photos of nearly the same thing to add.
+    /// - Parameter missesPlaces: Adds photos of older cameras, which don't know where they were.
     /// - Parameter isLooking: Is halfway through looking for faces and tags, and stays there.
     /// - Parameter pause: Why it doesn't go on with that.
     /// - Parameter isUploading: Is partway through the upload after sync was turned on, and stays there.
     public init(
-        filled: Bool, findsFaces: Bool = false, similar: Int = 0, isLooking: Bool = false, pause: LookPause? = nil,
+        filled: Bool, findsFaces: Bool = false, similar: Int = 0, missesPlaces: Bool = false, isLooking: Bool = false, pause: LookPause? = nil,
         isUploading: Bool = false, render: @escaping PictureRenderer
     ) {
         var content = filled ? SampleContent.drawn() : .empty()
         if findsFaces { content.addFaces() }
         if similar > 0 { content.addSimilar(similar) }
+        if missesPlaces { content.addMissingPlaces() }
         if isLooking { content.addLooks(pause: pause) }
         if isUploading { content.state.sync.upload = Transfer(done: 6_200_000_000, total: 41_500_000_000) }
         self.init(content: content, render: render)
@@ -297,7 +299,12 @@ public actor SampleLibrary: Library {
         case .resetTags(let reset): resetTags(reset)
         case .resetFaces(let reset): resetFaces(reset)
         case .setTaken(let id, let date): try edit([id]) { $0.taken = date }
-        case .setPlace(let id, let place): try edit([id]) { $0.place = place }
+        case .setPlace(let ids, let place): try edit(ids) { ($0.place, $0.placeOrigin) = (place, place == nil ? .removed : .person) }
+        case .addFoundPlaces(let places):
+            try edit(Array(places.keys)) { photo in
+                guard photo.place == nil, photo.placeOrigin != .removed, let place = places[photo.id] else { return }
+                (photo.place, photo.placeOrigin) = (place, .nearby)
+            }
         case .setCaption(let id, let text): try edit([id]) { $0.caption = text }
         case .saveEdit(let id, let steps, let base):
             let version = PhotoEdit(id: UUID().uuidString, steps: steps, base: base, author: here)

@@ -14,6 +14,9 @@ enum Route: Hashable {
     case memories
     case similar
     case similarGroup(SimilarGroup.ID)
+    /// Photos without a place.
+    case missingPlaces
+    case missingGroup(EntityID)
     case places
     /// The map with all photos, around a town or a country at first.
     case photoMap(PhotoPlace.ID?)
@@ -27,7 +30,7 @@ enum Route: Hashable {
     /// map's own buttons, it would be in the way.
     var hasSearch: Bool {
         switch self {
-        case .photo, .photoMap, .similarGroup, .review, .settings, .sync: false
+        case .photo, .photoMap, .similarGroup, .missingGroup, .review, .settings, .sync: false
         default: true
         }
     }
@@ -43,7 +46,7 @@ enum Route: Hashable {
 struct LibraryView: View {
     enum Section: Hashable {
         case photos, collections, search
-        case people, places, favorites, similar, reviews, trash
+        case people, places, favorites, similar, missingPlaces, reviews, trash
         case album(EntityID)
     }
 
@@ -158,6 +161,7 @@ struct LibraryView: View {
         case .places: Screens { PlacesView() }
         case .favorites: Screens { SourceView(source: .favorites) }
         case .similar: Screens { SimilarView() }
+        case .missingPlaces: Screens { MissingPlacesView() }
         case .reviews: Screens { ReviewsView() }
         case .trash: Screens { SourceView(source: .trashed) }
         case .album(let id): Screens { AlbumView(id: id) }
@@ -245,6 +249,8 @@ struct Screens<Content: View>: View {
         case .memories: MemoriesView()
         case .similar: SimilarView()
         case .similarGroup(let id): SimilarChooser(group: id)
+        case .missingPlaces: MissingPlacesView()
+        case .missingGroup(let id): MissingGroupView(id: id)
         case .places: PlacesView()
         case .photoMap(let place): PhotoMapView(place: place)
         case .grid(let source): SourceView(source: source)

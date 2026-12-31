@@ -77,7 +77,7 @@ struct StoredSource: StoredText, Hashable, Sendable {
             let own = isLocal ? CaptureDate(text: value)?.offset : here.flatMap { CaptureDate(text: $0)?.offset }
             try document.put("taken", CaptureDate(date: date, offset: own ?? offset).text)
         }
-        try take(place, old?.place, document.string("place")) { try document.set("place", $0) }
+        try take(place, old?.place, document.string("place")) { try StoredPlace.take($0, in: document) }
         try take(caption, old?.caption, document.string("caption")) { try document.set("caption", $0) }
 
         func flag(_ key: String, _ now: Bool, _ before: Bool?, standard: Bool = false) throws {

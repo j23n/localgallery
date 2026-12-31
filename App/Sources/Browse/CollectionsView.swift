@@ -30,7 +30,10 @@ struct CollectionsView: View {
                     noAlbums
                 }
                 if !library.state.similar.isEmpty { similar }
-                if !library.state.photos.isEmpty { more }
+                if !library.state.photos.isEmpty {
+                    favorites
+                    utilities
+                }
             }
             .buttonStyle(.plain)
             .foregroundStyle(Design.ink)
@@ -145,9 +148,24 @@ struct CollectionsView: View {
         }
     }
 
-    private var more: some View {
+    private var favorites: some View {
+        link("Favorites", "heart", .grid(.favorites))
+            .card()
+            .padding(.horizontal, 16)
+    }
+
+    private var utilities: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            TileRowTitle(title: "Utilities")
+            links
+        }
+    }
+
+    private var links: some View {
         VStack(spacing: 0) {
-            link("Favorites", "heart", .grid(.favorites))
+            link("Similar Photos", "square.stack.3d.down.right", .similar, count: library.state.similar.count)
+            Divider().padding(.leading, 52)
+            link("Missing Places", "mappin.slash", .missingPlaces, count: library.missing.found.suggested.count)
             Divider().padding(.leading, 52)
             link("Hidden", "eye.slash", .grid(.hidden))
             Divider().padding(.leading, 52)
@@ -157,12 +175,13 @@ struct CollectionsView: View {
         .padding(.horizontal, 16)
     }
 
-    private func link(_ title: String, _ symbol: String, _ route: Route) -> some View {
+    private func link(_ title: String, _ symbol: String, _ route: Route, count: Int = 0) -> some View {
         NavigationLink(value: route) {
             HStack(spacing: 14) {
                 Image(systemName: symbol).foregroundStyle(Design.accentText).frame(width: 24)
                 Text(title)
                 Spacer()
+                if count > 0 { Text(count.formatted()).foregroundStyle(Design.ink2) }
                 Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Design.ink3)
             }
             .padding(.horizontal, 14)

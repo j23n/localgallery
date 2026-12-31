@@ -89,6 +89,7 @@ private struct CaptionField: View {
 private struct PhotoFacts: View {
     let photo: Photo
     @State private var isDating = false
+    @State private var placing: PlaceQuestion?
     /// The photo whose place is on a map. Apple sends the map, and so learns
     /// the area. That's why it takes a tap for each photo.
     @State private var mapped: EntityID?
@@ -96,9 +97,10 @@ private struct PhotoFacts: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             date
-            if let place = photo.place { spot(place) }
+            spot
             file
         }
+        .sheet(item: $placing) { PlacePicker(question: $0) }
         .sheet(isPresented: $isDating) { DateSheet(photo: photo) }
     }
 
@@ -120,16 +122,34 @@ private struct PhotoFacts: View {
         .help("Change the date and time")
     }
 
-    @ViewBuilder private func spot(_ place: Place) -> some View {
-        PhotoFact(symbol: "mappin.and.ellipse", title: Words.place(place)) {
+    @ViewBuilder private var spot: some View {
+        Button {
+            placing = PlaceQuestion(photos: [photo.id], place: photo.place)
+        } label: {
+            HStack(alignment: .firstTextBaseline) {
+                PhotoFact(symbol: "mappin.and.ellipse", title: photo.place.map(Words.place) ?? "Add a Place…") {
+                    if photo.placeOrigin == .nearby { Text("From photos around that time") }
+                }
+                if photo.place != nil {
+                    Image(systemName: "pencil").foregroundStyle(Design.ink3).accessibilityHidden(true)
+                }
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .help("Change the place")
+        if let place = photo.place {
             if mapped != photo.id {
                 Button("Show on a Map") { mapped = photo.id }
                     .buttonStyle(.plain)
                     .fontWeight(.semibold)
                     .foregroundStyle(Design.accentText)
+                    .font(.callout)
+                    .padding(.leading, 32)
+            } else {
+                PlaceMap(place: place)
             }
         }
-        if mapped == photo.id { PlaceMap(place: place) }
     }
 
     private var file: some View {

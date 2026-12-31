@@ -276,7 +276,7 @@ private func memory(_ id: String) -> WidgetMemory {
 // MARK: Links and pictures
 
 @Test func aLinkComesBackFromItsURL() throws {
-    for link in [WidgetLink.photos(of: "all"), .photos(of: "tag:Food & Drink/Café", photo: "photo:a"), .memory("on/12-23")] {
+    for link in [WidgetLink.photos(of: "all"), .photos(of: "tag:Food & Drink/Café", photo: "photo:a"), .memory("on/12-23"), .inPeople("person:a")] {
         #expect(WidgetLink(try #require(link.url)) == link)
     }
     #expect(WidgetLink(try #require(URL(string: "https://photos?of=all"))) == nil)

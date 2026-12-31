@@ -83,7 +83,7 @@ let package = Package(
         .target(name: "GalleryFiles", dependencies: ["GalleryModel", "GallerySealed"]),
         .testTarget(name: "GalleryFilesTests", dependencies: ["GalleryFiles", "GalleryModel", "GallerySealed"]),
         // What the app and the People app leave for each other.
-        .target(name: "GalleryPeople", dependencies: ["GalleryModel", "GallerySealed", "GalleryWidgets"]),
+        .target(name: "GalleryPeople", dependencies: ["GalleryModel", "GallerySealed", "GalleryWidgets", .product(name: "Crypto", package: "swift-crypto")]),
         .testTarget(
             name: "GalleryPeopleTests",
             dependencies: ["GalleryModel", "GalleryPeople", "GallerySealed", .product(name: "Crypto", package: "swift-crypto")]),

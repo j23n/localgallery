@@ -54,19 +54,32 @@ import Testing
 
 /// Stands in for the People app.
 private actor FakePeopleApp: PeopleApp {
-    private var names: [PeopleEntry]?
+    private var names: PeopleNames?
     private(set) var left: [PhotosOfEntry]?
+    private(set) var pictures: [Data] = []
     private var isLocked = false
 
-    init(_ names: [PeopleEntry]?) { self.names = names }
+    init(_ entries: [PeopleEntry], wantsPortraits: Bool = false) {
+        names = PeopleNames(entries, wantsPortraits: wantsPortraits)
+    }
 
-    func entries() throws -> [PeopleEntry]? {
+    func names() throws -> PeopleNames? {
         if isLocked { throw CocoaError(.fileReadNoPermission) }
         return names
     }
-    func leave(_ photos: [PhotosOfEntry]) { left = photos }
+    func leave(
+        _ photos: [PhotosOfEntry], _ portraits: EntryPortraits?,
+        cut: @escaping @Sendable (EntryPortrait) async throws -> Data
+    ) async throws -> Bool {
+        pictures = []
+        for photo in photos {
+            if let best = portraits?.best(for: photo.id) { pictures.append(try await cut(best.portrait)) }
+        }
+        left = photos
+        return true
+    }
     func clear() { left = nil }
-    func share(_ names: [PeopleEntry]?) { self.names = names }
+    func stopSharing() { names = nil }
     func lock(_ isLocked: Bool) { self.isLocked = isLocked }
 }
 
@@ -114,11 +127,28 @@ private actor FakePeopleApp: PeopleApp {
         #expect(await app.left != nil)
         #expect(library.inPeople.failure != nil && library.inPeople.book.entries == [lena])
         await app.lock(false)
-        await app.share(nil)
+        await app.stopSharing()
         await library.inPeople.finish()
         #expect(await app.left == nil)
         #expect(library.inPeople.isShared == false && library.inPeople.failure == nil)
         library.inPeople.stop()
+    }
+
+    @Test func peopleGetsPicturesOnlyWhenItWantsThem() async throws {
+        defer { defaults.removePersistentDomain(forName: suite) }
+        for wants in [true, false] {
+            let app = FakePeopleApp([lena], wantsPortraits: wants), library = try await open(app)
+            await library.inPeople.turnOn()
+            while await app.left == nil { try await Task.sleep(for: .milliseconds(5)) }
+            #expect(library.inPeople.sharesPortraits == wants)
+            #expect(await app.pictures.count == (wants ? 1 : 0))
+            if let picture = await app.pictures.first {
+                let image = try #require(Bitmap.decode(picture, longestSide: 4096)).image
+                #expect(image.width == image.height && (1...512).contains(image.width))
+            }
+            await library.inPeople.turnOff()
+            library.inPeople.stop()
+        }
     }
 
     @Test func aLinkFromPeopleOpensThePhotos() async throws {

@@ -217,7 +217,9 @@ The app changes nothing in your contacts. The library keeps only the name and th
 
 Where you type a name, the app then also suggests people from there. *Link to the People App* in a person's menu links someone who is in the library already. The same menu opens their page in People and removes the link. The links sync, so you make each only once.
 
-People gets the number of photos of everyone who's linked, and a link that opens them here. It gets no photos, and nothing about people who are hidden or not linked. Both apps encrypt what they leave for each other. When you turn the switch off, Pellicola deletes what it left, and the links stay in the library. [`docs/PEOPLE.md`](../docs/PEOPLE.md) describes the files.
+People gets the number of photos of everyone who's linked, and a link that opens them here. It gets no whole photos, and nothing about people who are hidden or not linked. Both apps encrypt what they leave for each other. When you turn the switch off, Pellicola deletes what it left, and the links stay in the library. [`docs/PEOPLE.md`](../docs/PEOPLE.md) describes the files.
+
+People has an option for pictures, which is off at first. While it's on, People also gets a small picture of the face of everyone who's linked: the one that Pellicola shows for them, or a newer photo's when no face is marked on that one. Hidden and deleted photos are never used, and neither are faces that only the app named. *Settings* here says whether pictures are shared.
 
 This needs a build with your team, the same one for both apps. Xcode registers their app group `group.com.j23n.people.pellicola` the first time.
 

@@ -77,7 +77,7 @@ screens=(
     "new-photos|-library sample -open settings -newPhotos YES"
     "new-photos-card|-library sample -show collections -newPhotos YES"
     "files|-library sample -open settings -inFiles YES"
-    "settings-people|-library sample -open settings -people on"
+    "settings-people|-library sample -open settings -people on -end YES"
     "settings-end|-library sample -open settings -end YES"
 )
 

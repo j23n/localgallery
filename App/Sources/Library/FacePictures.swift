@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 import GalleryModel
+import GalleryPeople
 import ImageIO
 import UniformTypeIdentifiers
 
@@ -104,6 +105,23 @@ final class FacePictures {
             let bitmap = whole.square(part.area, side: side)
         else { throw LibraryError.failed("This picture can’t be read.") }
         return bitmap
+    }
+
+    /// The picture for someone in the People app.
+    nonisolated static func portrait(_ portrait: EntryPortrait, from library: any Library) async throws -> Data {
+        let data = try await library.picture(of: portrait.photo, edit: portrait.edit, size: .preview)
+        try Task.checkCancellation()
+        guard let whole = Bitmap.decode(data, longestSide: PictureSize.preview.longestSide) else {
+            throw LibraryError.failed("This picture can’t be read.")
+        }
+        // Not larger than it is there.
+        let wide = portrait.area.width * Double(whole.image.width)
+        let high = portrait.area.height * Double(whole.image.height)
+        let side = min(512, Int(min(wide, high)))
+        guard side > 0, let square = whole.square(portrait.area, side: side), let picture = jpeg(square) else {
+            throw LibraryError.failed("This picture can’t be read.")
+        }
+        return picture
     }
 
     private nonisolated static func jpeg(_ bitmap: Bitmap) -> Data? {

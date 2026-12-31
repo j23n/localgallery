@@ -19,6 +19,7 @@ struct PhotoGrid<Header: View>: View {
     @Environment(LibraryModel.self) private var library
     @AppStorage("gridCell") private var cell: Double = PhotoCell.standard
     @State private var cellAtStart: Double?
+    @State private var menu = PhotoMenu()
 
     var body: some View {
         ScrollView {
@@ -49,6 +50,7 @@ struct PhotoGrid<Header: View>: View {
         // Another order starts at the top.
         .id(library.order(of: source))
         .background(Design.background)
+        .photoMenuSheets(menu)
         .simultaneousGesture(
             MagnifyGesture()
                 .onChanged { value in
@@ -82,13 +84,9 @@ struct PhotoGrid<Header: View>: View {
             .buttonStyle(.plain)
             .accessibilityAddTraits(isPicked ? .isSelected : [])
         } else {
-            let link = NavigationLink(value: Route.photo(photo.id, source)) { GridCell(photo: photo) }
+            NavigationLink(value: Route.photo(photo.id, source)) { GridCell(photo: photo) }
                 .buttonStyle(.plain)
-            if case .person(let id) = source, let person = library.index.people[id] {
-                link.contextMenu { PersonPhotoActions(person: person, photo: photo) }
-            } else {
-                link
-            }
+                .photoMenu(photo, in: source, menu)
         }
     }
 }

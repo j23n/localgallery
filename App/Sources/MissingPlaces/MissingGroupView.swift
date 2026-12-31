@@ -147,7 +147,7 @@ struct MissingGroupView: View {
         let some = group.photos.filter(picked.contains)
         let photos = some.isEmpty ? group.photos : some
         let place = group.suggestion?.place
-        let count = some.isEmpty ? "" : " \(Words.photos(some.count))"
+        let count = some.isEmpty ? "" : " \(some.count.formatted())"
         return HStack(spacing: 8) {
             if isPlaced {
                 Button("Remove") { settle(photos, nil) }.buttonStyle(SecondButtonStyle(isWide: true))

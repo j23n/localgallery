@@ -25,6 +25,7 @@ struct PlacePicker: View {
     @State private var towns: [FoundTown] = []
     /// Apple sends the map, and so learns the area. That's why it takes a tap.
     @State private var showsMap = false
+    @FocusState private var isTyping: Bool
 
     init(question: PlaceQuestion, onDone: @escaping () -> Void = {}) {
         self.question = question
@@ -44,7 +45,7 @@ struct PlacePicker: View {
                 if showsMap { PointMap(place: $place).frame(minHeight: 260) }
                 List {
                     if !showsMap {
-                        Button("Choose on a Map", systemImage: "map") { showsMap = true }
+                        Button("Choose on a Map", systemImage: "map") { (showsMap, isTyping) = (true, false) }
                             .foregroundStyle(Design.accentText)
                     }
                     if !text.isEmpty {
@@ -59,7 +60,8 @@ struct PlacePicker: View {
             }
             .background(Design.background)
             #if os(iOS)
-                .navigationTitle(title)
+                // The whole title has no room between the buttons.
+                .navigationTitle(Words.photos(question.photos.count))
                 .inlineTitle()
             #endif
             .toolbar {
@@ -71,6 +73,10 @@ struct PlacePicker: View {
                         dismiss()
                     }
                     .disabled(place == nil)
+                    #if os(iOS)
+                        // The app's text color would hide that it's off.
+                        .foregroundStyle(place == nil ? Design.ink3 : Design.ink)
+                    #endif
                 }
             }
             .safeAreaInset(edge: .bottom) {
@@ -94,6 +100,7 @@ struct PlacePicker: View {
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass").foregroundStyle(Design.ink3).accessibilityHidden(true)
             TextField("Search for a Town", text: $text).textFieldStyle(.plain).autocorrectionDisabled()
+                .focused($isTyping)
         }
         .padding(.horizontal, 12)
         .frame(height: 40)
@@ -104,7 +111,7 @@ struct PlacePicker: View {
 
     private func row(_ name: String, _ detail: String, _ town: Place) -> some View {
         Button {
-            place = town
+            (place, isTyping) = (town, false)
         } label: {
             HStack {
                 VStack(alignment: .leading, spacing: 1) {

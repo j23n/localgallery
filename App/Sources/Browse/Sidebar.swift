@@ -22,7 +22,10 @@ struct Sidebar: View {
                 row("People", "person.crop.circle", .people)
                 row("Places", "map", .places)
                 row("Favorites", "heart", .favorites)
+            }
+            Section("Utilities") {
                 row("Similar Photos", "square.stack.3d.down.right", .similar, badge: library.state.similar.count)
+                row("Missing Places", "mappin.slash", .missingPlaces, badge: library.missing.found.suggested.count)
                 row("To Review", "square.on.square", .reviews, badge: library.state.reviews.count)
                 row("Recently Deleted", "trash", .trash)
             }

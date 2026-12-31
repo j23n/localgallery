@@ -1,0 +1,283 @@
+import GalleryModel
+import GalleryPlaces
+import SwiftUI
+
+/// The photos without a place in groups, with a suggestion where there's one,
+/// and those that got their place.
+struct MissingPlacesView: View {
+    enum Part: String, CaseIterable {
+        case check = "To Check"
+        case unknown = "Unknown"
+        case placed = "Placed"
+    }
+
+    @Environment(LibraryModel.self) private var library
+    @State private var chosen: Part?
+    /// The row that the keys are for.
+    @State private var current: MissingPlaces.Group.ID?
+    @State private var placing: PlaceQuestion?
+    @State private var isWide = false
+    @FocusState private var isFocused: Bool
+
+    var body: some View {
+        let found = library.missing.found
+        let part = part(found)
+        let groups = groups(part, found)
+        ScrollViewReader { scroll in
+            ScrollView {
+                LazyVStack(spacing: 0) {
+                    summary(found, part).padding(.bottom, 16)
+                    ForEach(groups) { group in
+                        MissingPlacesRow(
+                            group: group, part: part, isWide: isWide, isCurrent: group.id == current,
+                            isFirst: group.id == groups.first?.id, isLast: group.id == groups.last?.id,
+                            confirm: { settle(group, $0) }, change: { placing = PlaceQuestion(group) })
+                    }
+                }
+                .padding(16)
+            }
+            .onChange(of: current) { if let current { withAnimation { scroll.scrollTo(current) } } }
+        }
+        .onGeometryChange(for: Bool.self) {
+            $0.size.width > 720
+        } action: {
+            isWide = $0
+        }
+        .background(Design.background)
+        .overlay { if library.missing.isLoaded, groups.isEmpty { nothing(part) } }
+        .navigationTitle("Missing Places")
+        .sheet(item: $placing) { PlacePicker(question: $0) }
+        .focusable()
+        .focusEffectDisabled()
+        .focused($isFocused)
+        .onKeyPress(.downArrow) { move(1, groups) }
+        .onKeyPress(.upArrow) { move(-1, groups) }
+        .onKeyPress(.return) {
+            guard part == .check, let group = groups.first(where: { $0.id == current }),
+                let place = group.suggestion?.place
+            else { return .ignored }
+            _ = move(group.id == groups.last?.id ? -1 : 1, groups)
+            settle(group, place)
+            return .handled
+        }
+    }
+
+    /// The first that has something, until the person picks one.
+    private func part(_ found: MissingPlaces) -> Part {
+        chosen ?? Part.allCases.first { !groups($0, found).isEmpty } ?? .check
+    }
+
+    private func groups(_ part: Part, _ found: MissingPlaces) -> [MissingPlaces.Group] {
+        switch part {
+        case .check: found.suggested
+        case .unknown: found.unknown
+        case .placed: found.placed
+        }
+    }
+
+    private func move(_ step: Int, _ groups: [MissingPlaces.Group]) -> KeyPress.Result {
+        guard !groups.isEmpty else { return .ignored }
+        let place = groups.firstIndex { $0.id == current }
+        current = groups[min(groups.count - 1, max(0, place.map { $0 + step } ?? 0))].id
+        return .handled
+    }
+
+    private func settle(_ group: MissingPlaces.Group, _ place: Place?) { library.send(.setPlace(group.photos, place)) }
+
+    // MARK: The top
+
+    private func summary(_ found: MissingPlaces, _ part: Part) -> some View {
+        let counts = Part.allCases.map { part in groups(part, found).reduce(0) { $0 + $1.count } }
+        return VStack(alignment: .leading, spacing: 12) {
+            Text("\(Words.photos(counts[0] + counts[1])) without a place").font(.title3.weight(.semibold))
+            bar(counts)
+            HStack(spacing: 0) {
+                ForEach(Array(zip(Part.allCases, counts)), id: \.0) { item, count in
+                    Button {
+                        chosen = item
+                        current = nil
+                    } label: {
+                        VStack(spacing: 1) {
+                            Text(item.rawValue).fontWeight(.semibold)
+                            Text(count.formatted()).font(.callout).foregroundStyle(Design.ink2)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background {
+                            if item == part {
+                                RoundedRectangle(cornerRadius: 10).fill(Design.card).shadow(
+                                    color: .black.opacity(0.1), radius: 2, y: 1)
+                            }
+                        }
+                        .contentShape(.rect)
+                    }
+                    .accessibilityAddTraits(item == part ? .isSelected : [])
+                }
+            }
+            .buttonStyle(.plain)
+            .padding(3)
+            .background(Design.grouped, in: .rect(cornerRadius: 13))
+        }
+        .padding(16)
+        .card()
+    }
+
+    private func bar(_ counts: [Int]) -> some View {
+        let total = CGFloat(max(1, counts.reduce(0, +)))
+        let shares = counts.map { CGFloat($0) / total }
+        return GeometryReader { room in
+            HStack(spacing: 0) {
+                Design.accent.frame(width: room.size.width * shares[2])
+                Design.accent.opacity(0.45).frame(width: room.size.width * shares[0])
+                Design.grouped
+            }
+        }
+        .frame(height: 10)
+        .clipShape(.capsule)
+        .accessibilityHidden(true)
+    }
+
+    private func nothing(_ part: Part) -> some View {
+        ContentUnavailableView(
+            part == .placed ? "No places added yet" : part == .check ? "Nothing to check" : "No unknown places",
+            systemImage: "mappin.slash")
+    }
+}
+
+/// A group with its pictures, its place, and what can be done.
+private struct MissingPlacesRow: View {
+    @Environment(LibraryModel.self) private var library
+    let group: MissingPlaces.Group
+    let part: MissingPlacesView.Part
+    let isWide: Bool
+    let isCurrent: Bool
+    let isFirst: Bool
+    let isLast: Bool
+    /// Takes a place for the group, or takes its places away.
+    let confirm: (Place?) -> Void
+    let change: () -> Void
+
+    var body: some View {
+        if isWide { row } else { card.padding(.bottom, 12) }
+    }
+
+    /// In a wide window, the rows are one card.
+    private var row: some View {
+        HStack(spacing: 14) {
+            link {
+                HStack(spacing: 14) {
+                    pictures.frame(width: 262)
+                    title.frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            if let suggestion = group.suggestion { place(suggestion).frame(maxWidth: .infinity, alignment: .leading) }
+            HStack(spacing: 14) { buttons(isWide: false) }
+        }
+        .padding(12)
+        .background(isCurrent ? Design.soft : Design.card)
+        .overlay(alignment: .bottom) { if !isLast { Divider() } }
+        .clipShape(
+            .rect(
+                topLeadingRadius: isFirst ? Design.cardRadius : 0, bottomLeadingRadius: isLast ? Design.cardRadius : 0,
+                bottomTrailingRadius: isLast ? Design.cardRadius : 0, topTrailingRadius: isFirst ? Design.cardRadius : 0
+            ))
+    }
+
+    private var card: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            link {
+                VStack(alignment: .leading, spacing: 10) {
+                    pictures
+                    title
+                }
+            }
+            if let suggestion = group.suggestion { place(suggestion) }
+            HStack(spacing: 8) { buttons(isWide: true) }
+        }
+        .padding(10)
+        .card()
+        .overlay {
+            if isCurrent { RoundedRectangle(cornerRadius: Design.cardRadius).strokeBorder(Design.accent, lineWidth: 2) }
+        }
+    }
+
+    private func link(@ViewBuilder _ content: () -> some View) -> some View {
+        NavigationLink(value: Route.missingGroup(group.id)) { content().contentShape(.rect) }.buttonStyle(.plain)
+    }
+
+    private var pictures: some View {
+        // From the whole group, not only its first minutes.
+        let photos = group.photos
+        let count = min(4, photos.count)
+        return HStack(spacing: 2) {
+            ForEach(0..<4, id: \.self) { place in
+                if place < count, let photo = library.index.photos[photos[place * photos.count / count]] {
+                    ThumbView(photo: photo)
+                } else {
+                    Color.clear.aspectRatio(1, contentMode: .fit)
+                }
+            }
+        }
+        .clipShape(.rect(cornerRadius: 8))
+        .accessibilityHidden(true)
+    }
+
+    private var title: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(library.title(of: group)).font(.headline)
+            Text(library.facts(about: group)).font(.callout).foregroundStyle(Design.ink2)
+        }
+    }
+
+    private func place(_ suggestion: MissingPlaces.Suggestion) -> some View {
+        PhotoFact(
+            symbol: "mappin.and.ellipse",
+            title: part == .placed ? Words.place(suggestion.place) : Words.around(suggestion.place)
+        ) {
+            if let reason = suggestion.reasons.first { Text(library.words(for: reason)) }
+        }
+    }
+
+    @ViewBuilder private func buttons(isWide: Bool) -> some View {
+        switch part {
+        case .check:
+            Button("Change…", action: change).buttonStyle(SecondButtonStyle(isWide: isWide))
+            Button("Confirm") { if let suggestion = group.suggestion { confirm(suggestion.place) } }.buttonStyle(
+                MainButtonStyle(isWide: isWide))
+        case .unknown:
+            Button("Add Place…", action: change).buttonStyle(SecondButtonStyle(isWide: isWide))
+        case .placed:
+            Button("Remove") { confirm(nil) }.buttonStyle(SecondButtonStyle(isWide: isWide))
+            Button("Change…", action: change).buttonStyle(SecondButtonStyle(isWide: isWide))
+        }
+    }
+}
+
+extension PlaceQuestion {
+    init(_ group: MissingPlaces.Group) {
+        self.init(photos: group.photos, place: group.suggestion?.place)
+    }
+}
+
+extension LibraryModel {
+    /// Its album, or its month.
+    func title(of group: MissingPlaces.Group) -> String {
+        if let album = group.album.flatMap({ index.albums[$0] }) { return album.name }
+        return group.dates.map { Words.dates(.month($0.first.year, $0.first.month)) } ?? "Without a Date"
+    }
+
+    /// Such as "May 12 – 26, 2007, 214 photos".
+    func facts(about group: MissingPlaces.Group) -> String {
+        [group.dates.map(Words.dates), Words.photos(group.count)].compactMap(\.self).joined(separator: ", ")
+    }
+
+    func words(for reason: MissingPlaces.Reason) -> String {
+        switch reason {
+        case .photos(let ids):
+            let isPhone = ids.allSatisfy { self.index.photos[$0]?.camera?.contains("iPhone") == true }
+            return
+                "\(ids.count.formatted()) \(isPhone ? "iPhone " : "")\(ids.count == 1 ? "photo" : "photos") from around then"
+        case .album(let id): return "Album “\(index.albums[id]?.name ?? "")”"
+        case .names(let name): return "Files called “\(name)”"
+        }
+    }
+}

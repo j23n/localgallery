@@ -32,6 +32,7 @@ final class LibraryModel {
     @ObservationIgnored let faces: FacePictures
     let memories = MemoriesModel()
     let places = PlacesModel()
+    let missing = MissingPlacesModel()
     let contacts: ContactsModel
     let inPeople: PeopleModel
     let orders: SortOrders
@@ -145,10 +146,14 @@ final class LibraryModel {
         self.index = index
         changes.receive(state)
         (isLoaded, isPrepared) = (true, true)
+        missing.update(state)
     }
 
     /// The library is open and not only what it was left with (`LibrarySource`).
-    func hasOpened() { faces.prepare(state) }
+    func hasOpened() {
+        faces.prepare(state)
+        missing.fillIn(library)
+    }
 
     /// Follows the library until the task ends.
     func follow() async {
@@ -187,6 +192,7 @@ final class LibraryModel {
         // This also looks up the name of every place, so that the first search
         // doesn't have to.
         places.update(index.state)
+        missing.update(index.state)
     }
 
     // MARK: Looking up

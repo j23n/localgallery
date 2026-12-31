@@ -47,6 +47,9 @@ enum Words {
     /// Such as "Oct".
     static func shortMonth(_ day: PhotoDay) -> String { format(day, .dateTime.month(.abbreviated)) }
 
+    /// Such as "October 11".
+    static func dayAndMonth(_ day: PhotoDay) -> String { format(day, .dateTime.month(.wide).day()) }
+
     /// Such as "2026", "October 2026" or "Oct 9 – 12, 2026".
     static func dates(_ dates: PhotoDates) -> String {
         if let year = dates.wholeYear { return String(year) }
@@ -109,6 +112,12 @@ enum Words {
 
     /// The nearest town, or the coordinates where there's none.
     static func place(_ place: Place) -> String { PlaceNames.shared.name(of: place) ?? coordinates(place) }
+
+    /// Such as "Around Grainau, Germany", for a place that's only roughly known.
+    static func around(_ place: Place) -> String {
+        let name = self.place(place)
+        return name.hasPrefix("Near ") ? name : "Around \(name)"
+    }
 
     static func coordinates(_ place: Place) -> String {
         let style = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(4))

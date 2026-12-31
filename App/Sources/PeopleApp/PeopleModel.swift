@@ -1,6 +1,7 @@
 import Foundation
 import GalleryModel
 import GalleryPeople
+import GallerySample
 import Observation
 import os
 

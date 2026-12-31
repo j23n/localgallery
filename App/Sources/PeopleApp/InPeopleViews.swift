@@ -48,6 +48,8 @@ struct InPeopleRow: View {
 
 /// What a person's menu has about the People app.
 struct InPeopleActions: View {
+    private static let symbol = "person.crop.square.filled.and.at.rectangle"
+
     @Environment(LibraryModel.self) private var library
     let person: Person
 
@@ -55,7 +57,7 @@ struct InPeopleActions: View {
         if library.inPeople.isOn {
             if person.peopleID != nil {
                 let entry = library.inPeople.book.entry(of: person)
-                Menu(entry.map { "People App: \($0.name)" } ?? "People App", systemImage: "person.crop.square.filled.and.at.rectangle") {
+                Menu(entry.map { "People App: \($0.name)" } ?? "People App", systemImage: Self.symbol) {
                     if let page = entry?.page {
                         Link(destination: page) { Label("Show in the People App", systemImage: "arrow.up.forward.app") }
                     }
@@ -63,7 +65,7 @@ struct InPeopleActions: View {
                     Button("Remove Link", systemImage: "xmark") { library.send(.setPersonPeopleID(person.id, nil)) }
                 }
             } else {
-                Button("Link to the People App…", systemImage: "person.crop.square.filled.and.at.rectangle") {
+                Button("Link to the People App…", systemImage: Self.symbol) {
                     library.linkingInPeople = person
                 }
             }

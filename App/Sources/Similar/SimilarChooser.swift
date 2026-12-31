@@ -9,13 +9,15 @@ struct SimilarChooser: View {
     @State private var group: SimilarGroup.ID
     @State private var choice: SimilarChoice?
     @State private var isZoomed = false
-    /// Without the focus, the keys wouldn't reach the picture.
+    @State private var asksToDeleteAll = false
+    /// Without the focus, the keys wouldn't reach the screen.
     @FocusState private var isFocused: Bool
 
     init(group: SimilarGroup.ID) { _group = State(initialValue: group) }
 
     var body: some View {
-        Group {
+        // A view of its own that stays from group to group and keeps the focus.
+        ZStack {
             if let choice, let photo = library.index.photos[choice.current] {
                 VStack(spacing: 12) {
                     picture(photo)
@@ -29,7 +31,19 @@ struct SimilarChooser: View {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Design.background)
+        .focusable()
+        .focusEffectDisabled()
+        .focused($isFocused)
+        .onKeyPress(.leftArrow) { press { $0.move(-1) } }
+        .onKeyPress(.rightArrow) { press { $0.move(1) } }
+        .onKeyPress(.space, phases: .down) { _ in press { $0.toggle() } }
+        .onKeyPress(.escape) {
+            dismiss()
+            return .handled
+        }
+        .task(id: group) { await takeFocus() }
         .withoutTabBar()
         .inlineTitle()
         .navigationTitle(choice.map { "\($0.place + 1) of \($0.photos.count)" } ?? "Similar Photos")
@@ -38,14 +52,29 @@ struct SimilarChooser: View {
                 ToolbarItem {
                     Menu("More", systemImage: "ellipsis") {
                         Button("Keep All", systemImage: "checkmark.circle") { settle(keep: choice.photos, trash: []) }
-                        Button("Delete All", systemImage: "trash", role: .destructive) {
-                            settle(keep: [], trash: choice.photos)
-                        }
+                        Button("Delete All…", systemImage: "trash", role: .destructive) { asksToDeleteAll = true }
                     }
                 }
             }
         }
+        .alert(
+            "Delete all \(Words.photos(choice?.photos.count ?? 0))?", isPresented: $asksToDeleteAll, presenting: choice
+        ) { choice in
+            Button("Cancel", role: .cancel) {}
+            Button("Delete All", role: .destructive) { settle(keep: [], trash: choice.photos) }
+        } message: { _ in
+            Text("They stay in Recently Deleted for 30 days.")
+        }
         .onChange(of: library.isLoaded, initial: true) { open(group) }
+    }
+
+    /// The list or the sidebar can still have the focus while the screen comes
+    /// in, so it asks again until it has it.
+    private func takeFocus() async {
+        for _ in 0..<20 {
+            isFocused = true
+            guard (try? await Task.sleep(for: .milliseconds(50))) != nil, !isFocused else { return }
+        }
     }
 
     private func open(_ id: SimilarGroup.ID) {
@@ -74,13 +103,6 @@ struct SimilarChooser: View {
             }, isEnabled: !isZoomed
         )
         .overlay(alignment: .bottomTrailing) { pick }
-        .focusable()
-        .focusEffectDisabled()
-        .focused($isFocused)
-        .onAppear { isFocused = true }
-        .onKeyPress(.leftArrow) { press { $0.move(-1) } }
-        .onKeyPress(.rightArrow) { press { $0.move(1) } }
-        .onKeyPress(.space) { press { $0.toggle() } }
         .task(id: photo.id) {
             for id in choice?.neighbors ?? [] {
                 guard !Task.isCancelled, let next = library.index.photos[id] else { return }
@@ -162,16 +184,18 @@ struct SimilarChooser: View {
     // MARK: Done
 
     private func buttons(_ choice: SimilarChoice) -> some View {
-        Button(action(choice)) { settle(keep: choice.keep, trash: choice.trash) }
-            .buttonStyle(MainButtonStyle(isWide: true))
-            .disabled(choice.picked.isEmpty)
-            .frame(maxWidth: 420)
-            .padding(.horizontal, 16)
+        let deletesAll = choice.keep.isEmpty
+        return Button(action(choice)) {
+            if deletesAll { asksToDeleteAll = true } else { settle(keep: choice.keep, trash: choice.trash) }
+        }
+        .buttonStyle(MainButtonStyle(isWide: true, isDestructive: deletesAll))
+        .frame(maxWidth: 420)
+        .padding(.horizontal, 16)
     }
 
-    /// What the main button does. It never deletes everything.
+    /// What the main button does. It asks before it deletes everything.
     private func action(_ choice: SimilarChoice) -> String {
-        if choice.keep.isEmpty { return "Pick What to Keep" }
+        if choice.keep.isEmpty { return "Delete All…" }
         return choice.trash.isEmpty ? "Keep All" : "Keep \(choice.keep.count), Delete \(choice.trash.count)"
     }
 

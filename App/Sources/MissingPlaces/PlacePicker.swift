@@ -35,6 +35,12 @@ struct PlacePicker: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
+                #if os(macOS)
+                    // As the sheet's title, it would be the window's too.
+                    Text(title).font(.headline).frame(maxWidth: .infinity, alignment: .leading).padding(
+                        [.horizontal, .top], 16)
+                #endif
+                field
                 if showsMap { PointMap(place: $place).frame(minHeight: 260) }
                 List {
                     if !showsMap {
@@ -52,9 +58,10 @@ struct PlacePicker: View {
                 .scrollContentBackground(.hidden)
             }
             .background(Design.background)
-            .searchable(text: $text, placement: Self.placement, prompt: "Search for a Town")
-            .navigationTitle("Place for \(Words.photos(question.photos.count))")
-            .inlineTitle()
+            #if os(iOS)
+                .navigationTitle(title)
+                .inlineTitle()
+            #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
@@ -79,6 +86,20 @@ struct PlacePicker: View {
         .foregroundStyle(Design.ink)
         .frame(minWidth: 340, idealWidth: 520, minHeight: 440, idealHeight: 600)
         .task(id: text) { await find() }
+    }
+
+    private var title: String { "Place for \(Words.photos(question.photos.count))" }
+
+    private var field: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass").foregroundStyle(Design.ink3).accessibilityHidden(true)
+            TextField("Search for a Town", text: $text).textFieldStyle(.plain).autocorrectionDisabled()
+        }
+        .padding(.horizontal, 12)
+        .frame(height: 40)
+        .background(Design.card, in: .capsule)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
     }
 
     private func row(_ name: String, _ detail: String, _ town: Place) -> some View {
@@ -125,14 +146,6 @@ struct PlacePicker: View {
         }.value
         search = found.search
         if !Task.isCancelled { towns = found.towns }
-    }
-
-    private static var placement: SearchFieldPlacement {
-        #if os(iOS)
-            .navigationBarDrawer(displayMode: .always)
-        #else
-            .automatic
-        #endif
     }
 }
 

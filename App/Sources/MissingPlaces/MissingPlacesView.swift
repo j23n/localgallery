@@ -17,6 +17,7 @@ struct MissingPlacesView: View {
     @State private var current: MissingPlaces.Group.ID?
     @State private var placing: PlaceQuestion?
     @State private var isWide = false
+    /// Without the focus, the keys wouldn't reach the screen.
     @FocusState private var isFocused: Bool
 
     var body: some View {
@@ -27,11 +28,15 @@ struct MissingPlacesView: View {
             ScrollView {
                 LazyVStack(spacing: 0) {
                     summary(found, part).padding(.bottom, 16)
-                    ForEach(groups) { group in
-                        MissingPlacesRow(
-                            group: group, part: part, isWide: isWide, isCurrent: group.id == current,
-                            isFirst: group.id == groups.first?.id, isLast: group.id == groups.last?.id,
-                            confirm: { settle(group, $0) }, change: { placing = PlaceQuestion(group) })
+                    if isWide {
+                        rows(groups, part)
+                    } else {
+                        // One card on an iPhone, and two next to each other in a window.
+                        LazyVGrid(
+                            columns: [GridItem(.adaptive(minimum: 320), spacing: 12, alignment: .top)], spacing: 12
+                        ) {
+                            rows(groups, part)
+                        }
                     }
                 }
                 .padding(16)
@@ -39,7 +44,7 @@ struct MissingPlacesView: View {
             .onChange(of: current) { if let current { withAnimation { scroll.scrollTo(current) } } }
         }
         .onGeometryChange(for: Bool.self) {
-            $0.size.width > 720
+            $0.size.width > 900
         } action: {
             isWide = $0
         }
@@ -59,6 +64,25 @@ struct MissingPlacesView: View {
             _ = move(group.id == groups.last?.id ? -1 : 1, groups)
             settle(group, place)
             return .handled
+        }
+        .task { await takeFocus() }
+    }
+
+    /// The sidebar can still have the focus while the screen comes in, so it asks
+    /// again until it has it.
+    private func takeFocus() async {
+        for _ in 0..<20 {
+            isFocused = true
+            guard (try? await Task.sleep(for: .milliseconds(50))) != nil, !isFocused else { return }
+        }
+    }
+
+    private func rows(_ groups: [MissingPlaces.Group], _ part: Part) -> some View {
+        ForEach(groups) { group in
+            MissingPlacesRow(
+                group: group, part: part, isWide: isWide, isCurrent: group.id == current,
+                isFirst: group.id == groups.first?.id, isLast: group.id == groups.last?.id,
+                confirm: { settle(group, $0) }, change: { placing = PlaceQuestion(group) })
         }
     }
 
@@ -157,7 +181,7 @@ private struct MissingPlacesRow: View {
     let change: () -> Void
 
     var body: some View {
-        if isWide { row } else { card.padding(.bottom, 12) }
+        if isWide { row } else { card }
     }
 
     /// In a wide window, the rows are one card.
@@ -165,8 +189,8 @@ private struct MissingPlacesRow: View {
         HStack(spacing: 14) {
             link {
                 HStack(spacing: 14) {
-                    pictures.frame(width: 262)
-                    title.frame(maxWidth: .infinity, alignment: .leading)
+                    pictures.frame(width: 190)
+                    title.frame(minWidth: 190, maxWidth: .infinity, alignment: .leading)
                 }
             }
             if let suggestion = group.suggestion { place(suggestion).frame(maxWidth: .infinity, alignment: .leading) }

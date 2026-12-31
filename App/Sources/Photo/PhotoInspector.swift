@@ -69,6 +69,11 @@ private struct CaptionField: View {
             .font(.title3.weight(.semibold))
             .focused($isTyping)
             .onSubmit(save)
+            // Before the photo gets the key, and closes.
+            .onKeyPress(.escape) {
+                isTyping = false
+                return .handled
+            }
             .onChange(of: isTyping) { if !isTyping { save() } }
             .onAppear { caption = photo.caption }
             .onChange(of: photo.caption) { _, new in if !isTyping { caption = new } }

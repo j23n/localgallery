@@ -60,6 +60,8 @@ struct PhotoView: View {
         .sheet(isPresented: $isPickingAlbum) {
             AlbumPicker { album in if let photo { library.send(.addToAlbum(album, [photo.id])) } }
         }
+        // The editor closes only with its own buttons, so no edit is lost.
+        .onEscape(!isEditing) { if isMarking { isMarking = false } else { dismiss() } }
         .onChange(of: photos.map(\.id)) { before, now in
             // A deleted photo leaves its place to the next one.
             guard let current, !now.contains(current) else { return }

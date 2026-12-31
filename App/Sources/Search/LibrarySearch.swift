@@ -45,11 +45,13 @@ private struct LibrarySearch: ViewModifier {
     /// the first ones are there, the start page stays.
     @State private var found: FoundPhotos?
     @State private var state = SearchState(search: Launch.search, isPresented: Launch.startsSearch)
+    /// Whether the cursor is in the field.
+    @FocusState private var isTyping: Bool
 
     func body(content: Content) -> some View {
         Group {
             if let found, !state.search.isEmpty {
-                SearchResults(search: $state.search, found: found)
+                SearchResults(search: $state.search, found: found, isTyping: $isTyping)
             } else {
                 content.overlay {
                     if isSearching { SearchStart(search: $state.search) }
@@ -74,7 +76,8 @@ private struct LibrarySearch: ViewModifier {
         .searchable(
             text: $state.search.text, isPresented: $state.isPresented, placement: placement, prompt: "Search"
         )
-        .focusedSceneValue(\.isSearching, $state.isPresented)
+        .searchFocused($isTyping)
+        .focusedSceneValue(\.isSearching, typing)
         .task(id: wanted) {
             guard let wanted else {
                 found = nil
@@ -82,6 +85,16 @@ private struct LibrarySearch: ViewModifier {
             }
             let new = await library.find(wanted)
             if !Task.isCancelled { found = new }
+        }
+    }
+
+    /// Puts the cursor into the field, also when the search is open without it.
+    private var typing: Binding<Bool> {
+        Binding {
+            state.isPresented
+        } set: {
+            state.isPresented = $0
+            isTyping = $0
         }
     }
 
@@ -108,6 +121,7 @@ private struct LibrarySearch: ViewModifier {
 private struct SearchResults: View {
     @Binding var search: PhotoSearch
     let found: FoundPhotos
+    let isTyping: FocusState<Bool>.Binding
     @State private var selection: Set<EntityID>?
 
     var body: some View {
@@ -141,6 +155,10 @@ private struct SearchResults: View {
         .navigationSubtitle(Words.photos(photos.count))
         .selecting($selection, in: source, isEmpty: photos.isEmpty)
         .onChange(of: search) { selection = nil }
+        #if os(macOS)
+            // Or Esc closes the search instead of canceling the selection.
+            .onChange(of: selection != nil) { if selection != nil { isTyping.wrappedValue = false } }
+        #endif
     }
 }
 

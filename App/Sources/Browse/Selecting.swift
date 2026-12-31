@@ -41,6 +41,7 @@ private struct Selecting: ViewModifier {
                     .takesBottomRoom()
                 }
             }
+            .onEscape(selection != nil) { selection = nil }
             .sheet(isPresented: $isPickingAlbum) {
                 AlbumPicker { album in finish(.addToAlbum(album, ids)) }
             }

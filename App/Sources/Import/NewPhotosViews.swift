@@ -52,12 +52,9 @@ struct NewPhotosSection: View {
             if app.syncing?.isOn != true {
                 Text("Turn on sync first.").font(.subheadline).foregroundStyle(Design.ink2)
             } else if model.deletable.isEmpty, !model.isDeleting {
-                Text(
-                    app.syncing?.status.folder == nil
-                        ? "Nothing to delete yet." : "Not possible while you sync through a folder."
-                )
-                .font(.subheadline)
-                .foregroundStyle(Design.ink2)
+                Text("Nothing to delete yet. All photos stay while you sync through a folder.")
+                    .font(.subheadline)
+                    .foregroundStyle(Design.ink2)
             } else {
                 DeleteCopiedButton(
                     model: model, title: "Delete \(Words.photos(model.deletable.count)) in Apple Photos…"

@@ -89,15 +89,14 @@ struct CollectionsView: View {
     }
 
     private var people: some View {
-        let groups = library.state.faceGroups
-        let first = groups.prefix(3)
         let people = library.visiblePeople
+        // The page behind it also asks about faces without a name. They count here,
+        // so that the way there shows even before anyone has a name.
         return TileRow(
-            title: "People", link: .people, rows: 2, ready: first.count + people.count,
-            total: groups.count + people.count
+            title: "People", link: .people, rows: 2, ready: people.count,
+            total: library.state.faceGroups.count + people.count
         ) { count in
-            ForEach(first.prefix(count)) { FaceGroupCard(group: $0) }
-            ForEach(people.prefix(max(0, count - first.count))) { person in
+            ForEach(people.prefix(count)) { person in
                 NavigationLink(value: Route.person(person.id)) { PersonCard(person: person) }
             }
         }

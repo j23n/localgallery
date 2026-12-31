@@ -42,7 +42,7 @@ import Testing
 
         let changes: [LibraryChange] = [
             .setFavorite([photos[0], photos[1]], true), .setFavorite([photos[1]], false), .addTag(photos, "Lake"), .addTag([photos[0]], found), .removeTag([photos[1], photos[2]], "Lake"),
-            .removeTag([photos[3]], found), .setTaken(photos[4], taken), .setTaken(photos[5], nil), .setPlace(photos[0], Place(latitude: 47.5, longitude: 11)), .setPlace(photos[0], nil),
+            .removeTag([photos[3]], found), .setTaken(photos[4], taken), .setTaken(photos[5], nil), .setPlace([photos[0]], Place(latitude: 47.5, longitude: 11)), .setPlace([photos[0]], nil), .addFoundPlaces([photos[0]: Place(latitude: 1, longitude: 2), photos[1]: Place(latitude: 3, longitude: 4)]),
             .setCaption(photos[0], "Eibsee"), .setCaption(photos[0], ""), .showEdit(photos[2], nil), .showEdit(photos[2], edit),
             .addToAlbum(album, [photos[3], photos[1], photos[6]]), .addToAlbum(album, [photos[1], photos[2]]), .setAlbumCover(album, photos[1]), .renameAlbum(album, "B"),
             .removeFromAlbum(album, [photos[1]]), .setAlbumCover(album, photos[2]), .setPersonCover(ada, photos[3]), .renamePerson(ada, "Ben"), .setPersonFeatured(ada, true),

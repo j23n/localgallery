@@ -17,6 +17,7 @@ import Testing
         case .removeTag: "removeTag"
         case .setTaken: "setTaken"
         case .setPlace: "setPlace"
+        case .addFoundPlaces: "addFoundPlaces"
         case .setCaption: "setCaption"
         case .saveEdit: "saveEdit"
         case .showEdit: "showEdit"
@@ -104,7 +105,8 @@ import Testing
         try await change(.addTag([a, b], "Objects/Dog"))
         try await change(.removeTag([b], "Objects/Dog"))
         try await change(.setTaken(a, CaptureDate(text: "2020-07-01T12:00:00+02:00")))
-        try await change(.setPlace(a, Place(latitude: 41.9, longitude: 12.5)))
+        try await change(.addFoundPlaces([b: Place(latitude: 41.8, longitude: 12.4)]))
+        try await change(.setPlace([a], Place(latitude: 41.9, longitude: 12.5)))
         try await change(.setCaption(a, "Rome"))
         try await change(.saveEdit(a, EditSteps(mono: .init()), base: nil))
         try await change(.showEdit(a, nil))
@@ -162,6 +164,6 @@ import Testing
         try await world.settle(mac, phone, pad)
         #expect(await pad.state().photos.map(\.id) == [a])
         #expect(await shared(pad) == shared(mac))
-        #expect(done.count == 43)
+        #expect(done.count == 44)
     }
 }

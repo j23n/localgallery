@@ -90,7 +90,7 @@ private struct NumberTagger: PhotoTagger {
         try #require(photos.count == 6)
         let album = Album.newID(), ada = Person.newID(), ben = Person.newID(), face = Face.newID(), area = FaceArea(x: 0.2, y: 0.2, width: 0.3, height: 0.4)
         let changes: [LibraryChange] = [
-            .setFindsFaces(true), .setFavorite([photos[0]], true), .setCaption(photos[1], "Rome"), .setPlace(photos[1], Place(latitude: 41.9, longitude: 12.5)),
+            .setFindsFaces(true), .setFavorite([photos[0]], true), .setCaption(photos[1], "Rome"), .setPlace([photos[1]], Place(latitude: 41.9, longitude: 12.5)),
             .setTaken(photos[2], CaptureDate(text: "2020-07-01T12:00:00+02:00")), .saveEdit(photos[0], EditSteps(crop: .init(x: 0, y: 0, width: 1, height: 0.5), mono: .init()), base: nil),
             .makeAlbum(id: album, name: "Rome", kind: .album, parent: nil), .addToAlbum(album, [photos[1], photos[0]]), .setAlbumCover(album, photos[0]),
             .addPerson([photos[0]], .new(id: ada, name: "Ada")), .addFace(photos[3], id: face, area, .new(id: ben, name: "Ben", contact: ContactLink(id: "1", name: "Ben B"))),

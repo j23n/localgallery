@@ -116,14 +116,14 @@ import Testing
         let face = Face(id: "f", area: FaceArea(x: 0.1, y: 1 / 3, width: 0.2, height: 0.3), person: "person:ada", isGuess: true)
         let full = Photo(
             id: "photo:full", name: "ü 🙂.heic", kind: .video, width: 4032, height: 3024, duration: 2.5, camera: "iPhone", originalBytes: 3_000_000_000, added: taken.date, taken: taken,
-            place: Place(latitude: -41.9, longitude: 12.5), caption: "Rome", isFavorite: true, isHidden: true, trashed: taken.date, tags: ["Food/Cake", "Food"], foundTags: ["Food"],
+            place: Place(latitude: -41.9, longitude: 12.5), placeOrigin: .person, caption: "Rome", isFavorite: true, isHidden: true, trashed: taken.date, tags: ["Food/Cake", "Food"], foundTags: ["Food"],
             people: ["person:ada", "person:ben"], faces: [face, Face(id: "g", area: face.area), Face(id: "h", area: face.area, person: "person:ben")], edits: edits, shownEdit: "e",
             burst: "x", isPick: false, isLive: true, hasRaw: true, onDevice: [.thumb, .original])
         // One that's new needs a line in `KeptState`, and one here.
-        #expect(Mirror(reflecting: full).children.count == 26)
+        #expect(Mirror(reflecting: full).children.count == 27)
         let faces = [FaceRef(photo: "photo:full", face: "g"), FaceRef(photo: "photo:3", face: "a"), FaceRef(photo: "photo:gone", face: "b")]
         var state = LibraryState(
-            photos: [full] + (0..<(KeptState.partSize + 5)).map { Photo(id: "photo:\($0)", name: "\($0).jpg", width: $0, height: 1, added: taken.date, tags: ["Food"]) },
+            photos: [full] + (0..<(KeptState.partSize + 5)).map { Photo(id: "photo:\($0)", name: "\($0).jpg", width: $0, height: 1, added: taken.date, placeOrigin: [.file, .nearby, .removed][$0 % 3], tags: ["Food"]) },
             albums: [Album(id: "album:a", name: "A", parent: "album:f", order: "b", cover: "photo:7", photos: ["photo:7", "photo:full"]), Album(id: "album:f", name: "F", kind: .folder)],
             people: [Person(id: "person:ada", name: "Ada", isFeatured: true, cover: "photo:full", contact: ContactLink(id: "1", name: "Ada L"))], hiddenMemories: ["on/12-23"],
             reviews: [

@@ -297,7 +297,12 @@ public actor SampleLibrary: Library {
         case .resetTags(let reset): resetTags(reset)
         case .resetFaces(let reset): resetFaces(reset)
         case .setTaken(let id, let date): try edit([id]) { $0.taken = date }
-        case .setPlace(let id, let place): try edit([id]) { $0.place = place }
+        case .setPlace(let ids, let place): try edit(ids) { ($0.place, $0.placeOrigin) = (place, place == nil ? .removed : .person) }
+        case .addFoundPlaces(let places):
+            try edit(Array(places.keys)) { photo in
+                guard photo.place == nil, photo.placeOrigin != .removed, let place = places[photo.id] else { return }
+                (photo.place, photo.placeOrigin) = (place, .nearby)
+            }
         case .setCaption(let id, let text): try edit([id]) { $0.caption = text }
         case .saveEdit(let id, let steps, let base):
             let version = PhotoEdit(id: UUID().uuidString, steps: steps, base: base, author: here)

@@ -89,7 +89,7 @@ extension Photo {
     public func copy(id: EntityID) -> Photo {
         Photo(
             id: id, name: name, kind: kind, width: width, height: height, duration: duration, camera: camera,
-            originalBytes: originalBytes, added: added, taken: taken, place: place, caption: caption,
+            originalBytes: originalBytes, added: added, taken: taken, place: place, placeOrigin: placeOrigin, caption: caption,
             isFavorite: isFavorite, isHidden: isHidden, trashed: trashed, tags: tags, foundTags: foundTags,
             people: people, faces: faces,
             edits: edits, shownEdit: shownEdit, burst: burst, isPick: isPick, isLive: isLive, hasRaw: hasRaw,

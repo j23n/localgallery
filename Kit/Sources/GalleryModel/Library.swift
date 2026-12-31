@@ -105,7 +105,8 @@ public struct ImportProgress: Hashable, Sendable {
     }
 }
 
-/// One change by the person. Each is one step: it happens whole or not at all.
+/// One change, by the person if it doesn't say otherwise. Each is one step: it
+/// happens whole or not at all.
 public enum LibraryChange: Hashable, Sendable {
     case setFavorite([EntityID], Bool)
     case setHidden([EntityID], Bool)
@@ -117,7 +118,12 @@ public enum LibraryChange: Hashable, Sendable {
     /// finds tags.
     case resetTags(LookReset)
     case setTaken(EntityID, CaptureDate?)
-    case setPlace(EntityID, Place?)
+    /// Says where photos were taken. Nil takes their places away, also those that
+    /// the app found.
+    case setPlace([EntityID], Place?)
+    /// Gives photos the places that the app found for them (`MissingPlaces` in
+    /// GalleryPlaces). One that has a place, or lost it to the person, keeps that.
+    case addFoundPlaces([EntityID: Place])
     case setCaption(EntityID, String)
 
     /// Saves a version and shows it. `base` is the finished picture it starts from, or nil.

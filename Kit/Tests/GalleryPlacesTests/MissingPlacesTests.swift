@@ -55,6 +55,9 @@ private func album(_ name: String, _ photos: [String], kind: Album.Kind = .album
         let found = MissingPlaces([photo("a", 0.5, origin: .removed), phone("p", 0)], albums: [album("Grainau", ["a"])])
         #expect(found.certain.isEmpty)
         #expect(found.groups.count == 1 && found.groups[0].suggestion == nil)
+        // It isn't in the suggestion for the others from that day either.
+        let others = MissingPlaces([photo("a", 2, origin: .removed), photo("b", 2), photo("c", nil, origin: .removed), photo("d", nil), phone("p", 0)], albums: [])
+        #expect(others.suggested.map(\.photos) == [["b"]] && Set(others.unknown.map(\.photos)) == [["a"], ["c"], ["d"]])
     }
 
     /// Without a camera, it can be from someone else.

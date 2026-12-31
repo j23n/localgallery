@@ -97,16 +97,18 @@ public struct MissingPlaces: Equatable, Sendable {
         }
         placed.sort(by: Self.isBefore)
 
-        let outings = Self.outings(open)
+        // Where the person took a place away, nothing is suggested again. These
+        // photos are in groups of their own, so that they get no place with others.
+        func isRemoved(_ photo: Photo) -> Bool { photo.placeOrigin == .removed }
+        let outings = Self.outings(open.filter { !isRemoved($0.photo) })
         var found = outings.map { Self.group($0, shelf) }
-        for photos in shelf.sort(undated) { found.append(Group(days: [Day(photos: photos)], album: shelf.album(of: photos))) }
+        func groups(_ undated: [Photo]) -> [Group] { shelf.sort(undated).map { Group(days: [Day(photos: $0)], album: shelf.album(of: $0)) } }
+        found += groups(undated.filter { !isRemoved($0) })
         let byID = Dictionary((open.map(\.photo) + undated).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let hints = found.map { group in (albums: shelf.albums(of: group.photos), names: Self.sharedName(group.photos.compactMap { byID[$0]?.name })) }
         let texts = Set(hints.flatMap { hint in hint.albums.map(\.name) + [hint.names].compactMap(\.self) })
         let named = NameHints(texts, known: Visited(photos.lazy.filter { $0.placeOrigin != .nearby }.compactMap(\.place)), towns: towns)
         for index in found.indices {
-            // The person said no to all of it.
-            guard !found[index].days.allSatisfy({ $0.photos.allSatisfy { byID[$0]?.placeOrigin == .removed } }) else { continue }
             var ideas: [(place: Place, reason: Reason)] = []
             if index < outings.count, let near = Self.nearby(outings[index]) { ideas.append((near.place, .photos(near.photos))) }
             if let album = hints[index].albums.first(where: { named[$0.name] != nil }), let town = named[album.name] { ideas.append((town.place, .album(album.id))) }
@@ -115,7 +117,8 @@ public struct MissingPlaces: Equatable, Sendable {
             let same = ideas.filter { $0.place.kilometers(to: best.place) < Self.area }
             found[index].suggestion = Suggestion(place: best.place, reasons: same.map(\.reason))
         }
-        groups = found.sorted(by: Self.isBefore)
+        found += Self.outings(open.filter { isRemoved($0.photo) }).map { Self.group($0, shelf) } + groups(undated.filter(isRemoved))
+        self.groups = found.sorted(by: Self.isBefore)
     }
 
     // MARK: Times

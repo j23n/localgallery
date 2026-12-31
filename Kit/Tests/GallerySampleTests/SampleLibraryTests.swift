@@ -230,4 +230,9 @@ private func state(of library: SampleLibrary) async throws -> LibraryState {
     try await library.perform(.addFoundPlaces(found.certain))
     let placed = try #require(await updates.next())
     #expect(MissingPlaces(placed.photos, albums: placed.albums).placed.reduce(0) { $0 + $1.count } == found.certain.count)
+    // One that the person takes away stays unknown.
+    try await library.perform(.setPlace(["photo:lakeside-0"], nil))
+    let taken = try #require(await updates.next())
+    let after = MissingPlaces(taken.photos, albums: taken.albums)
+    #expect(after.certain.isEmpty && after.unknown.contains { $0.photos == ["photo:lakeside-0"] })
 }

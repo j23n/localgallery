@@ -10,6 +10,10 @@ enum LookKind: String, CaseIterable, Identifiable {
     var symbol: String { self == .faces ? "person.crop.circle" : "tag" }
     /// The name of its switch.
     var setting: String { self == .faces ? "Find people in photos" : "Find tags in photos" }
+    /// What else the switch does.
+    var note: String {
+        self == .faces ? "Turning this off deletes the faces found. Names stay." : "Similar Photos needs this too."
+    }
 }
 
 /// How the app is doing with faces or tags, and what the activity says about it.

@@ -31,6 +31,20 @@ public final class PlaceNames: Sendable {
         }
     }
 
+    /// The towns by their names. It holds all of them, so keep it only while
+    /// someone searches. Nil without a list.
+    public func search() -> TownSearch? {
+        towns.map { towns in TownSearch(towns) { [cache] in cache.country($0) } }
+    }
+
+    /// The towns that have exactly these names, which are as `TownSearch.plain`
+    /// makes them.
+    func towns(called names: Set<String>) -> [String: [FoundTown]] {
+        let new = cache.unread(names)
+        if !new.isEmpty, let search = search() { cache.note(new, search.towns(called: new)) }
+        return cache.read(names)
+    }
+
     /// The nearest town and its country, apart.
     public func town(at place: Place) -> TownName? { names(of: place)?.town }
 
@@ -62,6 +76,17 @@ public final class PlaceNames: Sendable {
         private let lock = NSLock()
         private var known: [Place: Names?] = [:]
         private var countries: [String: String?] = [:]
+        private var called: [String: [FoundTown]] = [:]
+
+        func unread(_ names: Set<String>) -> Set<String> { lock.withLock { names.filter { called[$0] == nil } } }
+
+        func note(_ new: Set<String>, _ found: [String: [FoundTown]]) {
+            lock.withLock { for name in new { called[name] = found[name] ?? [] } }
+        }
+
+        func read(_ names: Set<String>) -> [String: [FoundTown]] {
+            lock.withLock { names.reduce(into: [:]) { if let towns = called[$1], !towns.isEmpty { $0[$1] = towns } } }
+        }
 
         func unknown(_ places: some Sequence<Place>) -> [Place] {
             lock.withLock {
@@ -210,7 +235,34 @@ struct Towns: Sendable {
         return 12742 * asin(min(1, sqrt(a * a + cos(latitude1) * cos(latitude2) * b * b)))
     }
 
-    private func town(_ record: Int) -> Town {
+    /// Goes through all names of all towns, as they are in the list.
+    func eachName(_ body: (Int, UnsafeRawBufferPointer) -> Void) {
+        data.withUnsafeBytes { bytes in
+            for record in 0..<count {
+                var start = min(names + Int(Self.number(bytes, records + Self.recordSize * record + 12, UInt32.self)), bytes.count), end = start
+                while end < bytes.count {
+                    let byte = bytes[end]
+                    if byte == 0 || byte == 9 {
+                        body(record, UnsafeRawBufferPointer(rebasing: bytes[start..<end]))
+                        start = end + 1
+                    }
+                    if byte == 0 { break }
+                    end += 1
+                }
+            }
+        }
+    }
+
+    /// Where a town is, and its radius in kilometers.
+    func spot(_ record: Int) -> (place: Place, radius: Double) {
+        let offset = records + Self.recordSize * record
+        return (
+            Place(latitude: Double(number(at: offset, as: Int32.self)) / 1e5, longitude: Double(number(at: offset + 4, as: Int32.self)) / 1e5),
+            Double(number(at: offset + 8, as: UInt16.self)) / 10
+        )
+    }
+
+    func town(_ record: Int) -> Town {
         let offset = records + Self.recordSize * record
         let start = min(names + Int(number(at: offset + 12, as: UInt32.self)), data.count)
         let end = data[start...].firstIndex(of: 0) ?? data.count

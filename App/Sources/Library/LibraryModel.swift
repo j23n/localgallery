@@ -33,6 +33,7 @@ final class LibraryModel {
     let memories = MemoriesModel()
     let places = PlacesModel()
     let contacts: ContactsModel
+    let inPeople: PeopleModel
     let orders: SortOrders
     let sharing = Sharing()
     private(set) var index = LibraryIndex() {
@@ -77,6 +78,10 @@ final class LibraryModel {
     var choosingPicture: Person?
     /// Someone to link to a contact.
     var linking: Person?
+    /// Someone to link to the People app.
+    var linkingInPeople: Person?
+    /// Everyone that a link from the People app may mean, until the person picks one.
+    var whoIsMeant: [Person] = []
     /// A contact whose card is open.
     var showingContact: Contact?
     /// A change that can't be taken back, until the person says yes or no.
@@ -115,9 +120,13 @@ final class LibraryModel {
 
     var state: LibraryState { index.state }
 
-    init(_ library: any Library, addressBook: any AddressBook, orders: SortOrders = SortOrders()) {
+    init(
+        _ library: any Library, addressBook: any AddressBook, inPeople: PeopleModel = PeopleModel(),
+        orders: SortOrders = SortOrders()
+    ) {
         self.library = library
         self.orders = orders
+        self.inPeople = inPeople
         contacts = ContactsModel(addressBook)
         pictures = PictureCache(library)
         faces = FacePictures(library)
@@ -255,6 +264,11 @@ final class LibraryModel {
     /// Contacts who aren't in the library yet, for the same text.
     func newContacts(matching text: String) -> [Contact] {
         contacts.book.newContacts(matching: text, people: state.people)
+    }
+
+    /// The same from the People app.
+    func newInPeople(matching text: String) -> [PeopleEntry] {
+        inPeople.book.newEntries(matching: text, people: state.people)
     }
 
     // MARK: Changing

@@ -38,7 +38,7 @@ struct ExtensionPlace: Sendable {
     /// Whether this build was signed without a team.
     static var isTest: Bool { setting("LocalGalleryAppGroup") == nil }
 
-    private static func setting(_ name: String) -> String? {
+    static func setting(_ name: String) -> String? {
         let value = Bundle.main.object(forInfoDictionaryKey: name) as? String
         return value.flatMap { $0.isEmpty ? nil : $0 }
     }

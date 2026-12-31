@@ -1,4 +1,8 @@
+import Foundation
 import GalleryModel
+import GalleryPeople
+import GallerySample
+import GalleryWidgets
 import Testing
 
 @testable import LocalGallery
@@ -45,5 +49,86 @@ import Testing
         await contacts.ask()
         #expect(contacts.access == access)
         #expect(contacts.book.contacts.isEmpty)
+    }
+}
+
+/// Stands in for the People app.
+private actor FakePeopleApp: PeopleApp {
+    private var names: [PeopleEntry]?
+    private(set) var left: [PhotosOfEntry]?
+    private var isLocked = false
+
+    init(_ names: [PeopleEntry]?) { self.names = names }
+
+    func entries() throws -> [PeopleEntry]? {
+        if isLocked { throw CocoaError(.fileReadNoPermission) }
+        return names
+    }
+    func leave(_ photos: [PhotosOfEntry]) { left = photos }
+    func clear() { left = nil }
+    func share(_ names: [PeopleEntry]?) { self.names = names }
+    func lock(_ isLocked: Bool) { self.isLocked = isLocked }
+}
+
+@MainActor struct InPeopleTests {
+    private let suite = UUID().uuidString
+    private var defaults: UserDefaults { UserDefaults(suiteName: suite) ?? .standard }
+    private let lena = PeopleEntry(id: "person:in-people-lena", joined: ["person:in-people-old"], name: "Lena Berg")
+    private let mira = PeopleEntry(id: "person:in-people-mira", name: "Mira Costa")
+
+    private func open(_ app: FakePeopleApp) async throws -> LibraryModel {
+        let library = LibraryModel(
+            SampleLibrary(filled: true, render: Renderer.jpeg), addressBook: SampleAddressBook(),
+            inPeople: PeopleModel(app, defaults: defaults))
+        await library.prepare()
+        library.inPeople.follow(library.library)
+        return library
+    }
+
+    @Test func peopleGetsNumbersOnlyWhileItIsOn() async throws {
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let app = FakePeopleApp([lena, mira]), library = try await open(app)
+        #expect(library.inPeople.isPossible && !library.inPeople.isOn)
+        #expect(library.newInPeople(matching: "").isEmpty)
+        await library.inPeople.turnOn()
+        while await app.left == nil { try await Task.sleep(for: .milliseconds(5)) }
+        let count = try #require(library.index.photosOfPerson["person:lena"]?.count)
+        #expect(await app.left?.map(\.id) == [lena.id])
+        #expect(await app.left?.first?.photos == count)
+        #expect(library.newInPeople(matching: "") == [mira])
+
+        await library.inPeople.turnOff()
+        #expect(await app.left == nil)
+        #expect(library.inPeople.book.entries.isEmpty)
+        #expect(library.index.people["person:lena"]?.peopleID == lena.id)
+        library.inPeople.stop()
+    }
+
+    @Test func whatIsLeftGoesOnlyWhenPeopleStopsSharing() async throws {
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let app = FakePeopleApp([lena]), library = try await open(app)
+        await library.inPeople.turnOn()
+        while await app.left == nil { try await Task.sleep(for: .milliseconds(5)) }
+        await app.lock(true)
+        await library.inPeople.finish()
+        #expect(await app.left != nil)
+        #expect(library.inPeople.failure != nil && library.inPeople.book.entries == [lena])
+        await app.lock(false)
+        await app.share(nil)
+        await library.inPeople.finish()
+        #expect(await app.left == nil)
+        #expect(library.inPeople.isShared == false && library.inPeople.failure == nil)
+        library.inPeople.stop()
+    }
+
+    @Test func aLinkFromPeopleOpensThePhotos() async throws {
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let library = try await open(FakePeopleApp([lena, mira]))
+        await library.inPeople.turnOn()
+        #expect(library.screens(for: .inPeople(lena.id)) == [.person("person:lena")])
+        #expect(library.screens(for: .inPeople("person:in-people-old")) == [.person("person:lena")])
+        #expect(library.screens(for: .inPeople(mira.id)) == [.people])
+        #expect(WidgetLink.inPeople(lena.id).section == .collections)
+        library.inPeople.stop()
     }
 }

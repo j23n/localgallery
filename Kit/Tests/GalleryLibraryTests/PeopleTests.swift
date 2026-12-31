@@ -140,6 +140,25 @@ import Testing
         #expect(await mac.state().people.map(\.contact) == [second])
     }
 
+    @Test func aPersonIsLinkedToThePeopleApp() async throws {
+        let (world, mac, phone, id) = try await two(), ada = Person.newID(), addie = Person.newID(), lena = Person.newID()
+        let first = "person:in-people-1", second = "person:in-people-2", contact = ContactLink(id: "1", name: "Lena Berg")
+        try await mac.perform(.addPerson([id], .new(id: ada, name: "Ada", peopleID: first)))
+        try await mac.perform(.addPerson([id], .new(id: addie, name: "Addie")))
+        try await mac.perform(.addPerson([id], .new(id: lena, name: "Lena", contact: contact, peopleID: second)))
+        try await world.settle(mac, phone)
+        #expect(await phone.state().people.first { $0.id == ada }?.peopleID == first)
+        // It goes along to someone without one, and doesn't take the place of another one.
+        try await phone.perform(.mergePeople(into: addie, from: ada))
+        try await world.settle(phone, mac)
+        #expect(await mac.state().people.first { $0.id == addie }?.peopleID == first)
+        try await mac.perform(.mergePeople(into: addie, from: lena))
+        #expect(await mac.state().people == [Person(id: addie, name: "Addie", contact: contact, peopleID: first)])
+        try await mac.perform(.setPersonPeopleID(addie, nil))
+        #expect(await mac.state().people.first?.peopleID == nil)
+        await #expect(throws: LibraryError.notFound) { try await mac.perform(.setPersonPeopleID("person:nobody", first)) }
+    }
+
     @Test func twoDevicesMarkOneFace() async throws {
         let (world, mac, phone, id) = try await two(), ada = Person.newID()
         try await mac.perform(.addPerson([id], .new(id: ada, name: "Ada")))

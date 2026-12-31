@@ -95,6 +95,7 @@ struct LibraryView: View {
         .modifier(RenameAlert())
         .modifier(QuestionAlert())
         .modifier(FacesQuestion())
+        .modifier(WhoIsMeant())
         .modifier(SettingsSheet())
         .modifier(UnsavedEditQuestion(choice: choice))
     }
@@ -222,6 +223,10 @@ struct Screens<Content: View>: View {
         .onChange(of: library.isLoaded ? app.linkToShow : nil, initial: true) { _, link in
             guard let link, link.section == following else { return }
             let routes = library.screens(for: link)
+            if case .inPeople(let id) = link {
+                let people = library.inPeople.book.linked(to: id, in: library.state.people)
+                library.whoIsMeant = people.count > 1 ? people : []
+            }
             app.link = nil
             // On an iPad, a section stays white if it opens its screens while it takes
             // the place of one that has some open too.
@@ -316,6 +321,7 @@ private struct FacesQuestion: ViewModifier {
             .sheet(item: $library.choosingPicture) { PersonPictureSheet(person: $0) }
             .sheet(item: $library.linking) { LinkContactSheet(person: $0) }
             .sheet(item: $library.showingContact) { ContactSheet(contact: $0) }
+            .sheet(item: $library.linkingInPeople) { LinkInPeopleSheet(person: $0) }
             .onChange(of: library.isLoaded, initial: true) {
                 if Launch.asksWho, let group = library.state.faceGroups.first {
                     library.asking = FaceQuestion(kind: .who(likely: group.likely), faces: group.faces)
@@ -323,6 +329,7 @@ private struct FacesQuestion: ViewModifier {
                 guard library.isLoaded, case .person(let id) = Launch.route else { return }
                 let person = library.index.people[id]
                 if Launch.linksContact { library.linking = person }
+                if Launch.linksInPeople { library.linkingInPeople = person }
                 if Launch.showsContact {
                     library.showingContact = person?.contact.map { Contact(id: $0.id, name: $0.name) }
                 }

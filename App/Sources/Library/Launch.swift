@@ -24,6 +24,8 @@ import GalleryModel
 /// - `-type lu`: a text in the field of such a question.
 /// - `-contact link`: the contacts to link a person to, or `show` for the card
 ///   of the one they're linked to.
+/// - `-people on`: links people to the made-up ones in the People app. `link`
+///   opens those to link a person to.
 /// - `-select YES`: an album with its first photos picked.
 /// - `-share 20`: shares the open photo, or the picked ones, after as many
 ///   seconds each as if they had to be downloaded.
@@ -93,6 +95,8 @@ enum Launch {
     static var typed: String { text("type") ?? "" }
     static var linksContact: Bool { text("contact") == "link" }
     static var showsContact: Bool { text("contact") == "show" }
+    static var usesPeople: Bool { ["on", "link"].contains(text("people")) }
+    static var linksInPeople: Bool { text("people") == "link" }
     static var selects: Bool { isOn("select") }
     static var shareTakes: Int? { text("share").flatMap { Int($0) } }
     static var plays: Bool { isOn("play") }

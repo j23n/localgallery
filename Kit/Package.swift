@@ -29,6 +29,7 @@ let package = Package(
         .library(name: "GalleryWidgets", targets: ["GalleryWidgets"]),
         .library(name: "GalleryFiles", targets: ["GalleryFiles"]),
         .library(name: "GallerySealed", targets: ["GallerySealed"]),
+        .library(name: "GalleryPeople", targets: ["GalleryPeople"]),
     ],
     dependencies: [
         synckit,
@@ -81,6 +82,11 @@ let package = Package(
         // What the app hands to the Files app, and the extension that shows it there.
         .target(name: "GalleryFiles", dependencies: ["GalleryModel", "GallerySealed"]),
         .testTarget(name: "GalleryFilesTests", dependencies: ["GalleryFiles", "GalleryModel", "GallerySealed"]),
+        // What the app and the People app leave for each other.
+        .target(name: "GalleryPeople", dependencies: ["GalleryModel", "GallerySealed", "GalleryWidgets"]),
+        .testTarget(
+            name: "GalleryPeopleTests",
+            dependencies: ["GalleryModel", "GalleryPeople", "GallerySealed", .product(name: "Crypto", package: "swift-crypto")]),
         // A library in memory with drawn photos, to try the screens without a
         // real one. Its sync ends in a temporary folder.
         .target(name: "GallerySample", dependencies: ["GalleryModel", .product(name: "SyncKit", package: "synckit"), .product(name: "SyncKitUI", package: "synckit")], resources: [.copy("Pictures")]),

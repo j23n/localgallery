@@ -113,6 +113,7 @@ extension LibraryState {
             let isThere = photos.contains { $0.id == photo && $0.trashed == nil && $0.people.contains(id) }
             new.state.editPerson(id) { if isThere { $0.cover = photo } }
         case .setPersonContact(let id, let link): new.state.editPerson(id) { $0.contact = link }
+        case .setPersonPeopleID(let id, let peopleID): new.state.editPerson(id) { $0.peopleID = peopleID }
         case .setMemoriesHidden(let ids, true): new.state.hiddenMemories.formUnion(ids)
         case .setMemoriesHidden(let ids, false): new.state.hiddenMemories.subtract(ids)
 

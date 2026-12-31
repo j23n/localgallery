@@ -39,6 +39,16 @@ WIDGETS_KEYCHAIN_signed = $(DEVELOPMENT_TEAM).com.j23n.localgallery.next.widgets
 WIDGETS_KEYCHAIN_unsigned =
 WIDGETS_KEYCHAIN = $(WIDGETS_KEYCHAIN_$(SIGNING))
 
+// What the app shares with the People app, and with nothing else. The extensions
+// aren't in these, and People isn't in the ones above.
+PEOPLE_APP_GROUP_signed = group.com.j23n.people.pellicola
+PEOPLE_APP_GROUP_unsigned =
+PEOPLE_APP_GROUP = $(PEOPLE_APP_GROUP_$(SIGNING))
+
+PEOPLE_KEYCHAIN_signed = $(DEVELOPMENT_TEAM).com.j23n.people.pellicola
+PEOPLE_KEYCHAIN_unsigned =
+PEOPLE_KEYCHAIN = $(PEOPLE_KEYCHAIN_$(SIGNING))
+
 // The Mac shows only widgets in a sandbox. Without a team, that one lets them
 // read the test folder.
 WIDGETS_ENTITLEMENTS_signed[sdk=macosx*] = App/Signing/MacWidgets.entitlements

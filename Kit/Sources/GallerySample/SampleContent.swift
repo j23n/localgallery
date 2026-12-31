@@ -66,7 +66,7 @@ struct SampleContent: Sendable {
 
     private mutating func addPeople() {
         state.people = [
-            Person(id: "person:lena", name: "Lena", isFeatured: true, cover: "photo:p1", contact: SampleContacts.lena.link),
+            Person(id: "person:lena", name: "Lena", isFeatured: true, cover: "photo:p1", contact: SampleContacts.lena.link, peopleID: SamplePeople.lena.id),
             Person(id: "person:ada", name: "Ada", cover: "photo:p5"),
             Person(id: "person:tom", name: "Tom", cover: "photo:p2"),
             Person(id: "person:mira", name: "Mira", cover: "photo:p3"),

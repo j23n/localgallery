@@ -213,7 +213,8 @@ struct PersonEntry: Hashable, Codable, Sendable {
     init?(_ id: DocumentID, _ document: Document) {
         guard let name = document.string("name") else { return nil }
         person = Person(id: id.description, name: name, isHidden: document.flag("hidden") ?? false, isFeatured: document.flag("featured") ?? false,
-                        cover: document.string("cover"), contact: document.string("contact").flatMap { StoredContact(text: $0) }?.link)
+                        cover: document.string("cover"), contact: document.string("contact").flatMap { StoredContact(text: $0) }?.link,
+                        peopleID: document.string("peopleID"))
         merged = document.string("merged")
         contest = Contest("name", in: Fields(document)) { History(document) }
         if let first = document.getHistory().first.flatMap({ document.change(hash: $0) }) {

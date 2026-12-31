@@ -47,6 +47,8 @@ screens=(
     "people-contacts|-library sample-faces -show people -who YES -type l"
     "contact-link|-library sample -open person:ada -contact link"
     "contact-card|-library sample -open person:lena -contact show"
+    "people-link|-library sample -open person:ada -people link"
+    "people-names|-library sample-faces -show people -people on -who YES -type l"
     "person|-library sample-faces -open person:lena"
     "details-people|-library sample -open photo:p2 -details YES"
     "select|-library sample -open album:eibsee -select YES"
@@ -75,6 +77,7 @@ screens=(
     "new-photos|-library sample -open settings -newPhotos YES"
     "new-photos-card|-library sample -show collections -newPhotos YES"
     "files|-library sample -open settings -inFiles YES"
+    "settings-people|-library sample -open settings -people on"
     "settings-end|-library sample -open settings -end YES"
 )
 

@@ -389,6 +389,7 @@ public actor SampleLibrary: Library {
         case .setPersonFeatured(let id, let on): try editPerson(id) { $0.isFeatured = on }
         case .setPersonCover(let id, let photo): try editPerson(id) { $0.cover = photo }
         case .setPersonContact(let id, let link): try editPerson(id) { $0.contact = link }
+        case .setPersonPeopleID(let id, let peopleID): try editPerson(id) { $0.peopleID = peopleID }
         case .mergePeople(let into, let from): merge(from, into: into)
         case .setMemoriesHidden(let ids, true): state.hiddenMemories.formUnion(ids)
         case .setMemoriesHidden(let ids, false): state.hiddenMemories.subtract(ids)
@@ -423,8 +424,8 @@ public actor SampleLibrary: Library {
         case .known(let id):
             guard state.people.contains(where: { $0.id == id }) else { throw LibraryError.notFound }
             return id
-        case .new(let id, let name, let contact):
-            state.people.append(Person(id: id, name: name, contact: contact))
+        case .new(let id, let name, let contact, let peopleID):
+            state.people.append(Person(id: id, name: name, contact: contact, peopleID: peopleID))
             return id
         }
     }
@@ -460,10 +461,11 @@ public actor SampleLibrary: Library {
                 state.photos[index].faces[face].person = into
             }
         }
-        let contact = state.people.first { $0.id == from }?.contact
+        let old = state.people.first { $0.id == from }
         state.people.removeAll { $0.id == from }
-        if let index = state.people.firstIndex(where: { $0.id == into }), state.people[index].contact == nil {
-            state.people[index].contact = contact
+        if let index = state.people.firstIndex(where: { $0.id == into }) {
+            state.people[index].contact = state.people[index].contact ?? old?.contact
+            state.people[index].peopleID = state.people[index].peopleID ?? old?.peopleID
         }
     }
 

@@ -19,6 +19,10 @@
 	<string>$(APP_GROUP)</string>
 	<key>LocalGalleryKeychainGroup</key>
 	<string>$(WIDGETS_KEYCHAIN)</string>
+	<key>LocalGalleryPeopleAppGroup</key>
+	<string>$(PEOPLE_APP_GROUP)</string>
+	<key>LocalGalleryPeopleKeychainGroup</key>
+	<string>$(PEOPLE_KEYCHAIN)</string>
 	<key>LocalGalleryCloudContainer</key>
 	<string>$(CLOUD_CONTAINER)</string>
 	<key>UTExportedTypeDeclarations</key>

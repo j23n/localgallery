@@ -178,6 +178,8 @@ public enum LibraryChange: Hashable, Sendable {
     case setPersonCover(EntityID, EntityID)
     /// Links a person to someone in the address book, or takes the link away for nil.
     case setPersonContact(EntityID, ContactLink?)
+    /// Says who they are in the People app.
+    case setPersonPeopleID(EntityID, String?)
     case mergePeople(into: EntityID, from: EntityID)
 
     /// Hides memories on all devices, or shows them again. The IDs are those of `Memory` in GalleryMemories.

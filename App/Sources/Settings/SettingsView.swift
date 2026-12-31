@@ -84,6 +84,7 @@ struct SettingsView: View {
             TaggingSection()
             if library.state.faceFinding.isPossible { FacesSection() }
             ContactsSection()
+            if library.inPeople.isPossible { InPeopleSection() }
             Section("Places") {
                 Text(
                     "The names of places come from a list of towns in the app, so nobody learns where you took your photos. The small map over your places is in the app too. Only when you open the large one, or show a photo’s place on one, does Apple send a map and learn the area. It doesn’t get your photos. The list is by [GeoNames](https://www.geonames.org), under the [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) license."

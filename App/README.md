@@ -254,8 +254,8 @@ Every album and person keeps an order of its own. Other pages share one with tho
 When you take several photos of the same thing in a row, *Similar Photos* puts them into a group. Open one to keep the best and delete the rest:
 
 - **Look:** swipe, use the arrow keys or click the small photos below. Every photo shows in the same place and stays zoomed, so you can compare details.
-- **Pick:** choose *Keep* on each photo you want, or press the space bar. Favorites are picked already.
-- **Finish:** *Keep 3, Delete 47* moves the others to *Recently Deleted*, where they stay for 30 days, and opens the next group. *Keep All* and *Delete All* are in the menu.
+- **Pick:** choose *Keep* on each photo you want, or press the space bar. Favorites are picked already. Without a pick, the button at the bottom is *Delete All*, which asks first.
+- **Finish:** *Keep 3, Delete 47* moves the others to *Recently Deleted*, where they stay for 30 days, and opens the next group. *Keep All* and *Delete All* are in the menu too. Esc goes back to the list, and nothing changes.
 
 The *Sort* button puts the newest or the oldest groups first, or those with the most or the fewest photos. The next group follows that order.
 

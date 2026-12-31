@@ -53,6 +53,7 @@ struct MissingGroupView: View {
         .background(Design.background)
         .inlineTitle()
         .withoutTabBar()
+        .onEscape(placing == nil) { dismiss() }
         .sheet(item: $placing) { question in PlacePicker(question: question) { leave(question.photos) } }
     }
 

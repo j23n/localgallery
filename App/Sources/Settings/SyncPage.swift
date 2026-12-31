@@ -24,10 +24,6 @@ struct SyncPage: View {
                 } set: { uploads in
                     library.settle { try await $0.setUploadsOnCellular(uploads) }
                 })
-        } footer: {
-            Text(
-                "When this is off, new photos and videos wait until this \(SyncText.deviceNoun) is on another connection, such as Wi-Fi. A personal hotspot counts as cellular data. In Low Data Mode, they always wait. Downloads go on, and so do changes such as albums and favorites."
-            )
         }
     }
 
@@ -51,11 +47,9 @@ struct SyncPage: View {
     private var note: String? {
         if storage.keepsOriginals {
             guard storage.missing > 0 else { return nil }
-            return
-                "That’s not so for \(Words.bytes(storage.missing)) that don’t fit on this \(SyncText.deviceNoun). They’re downloaded when you need them, or once there’s room."
+            return "\(Words.bytes(storage.missing)) of originals don’t fit on this \(SyncText.deviceNoun)."
         }
-        return
-            "Small versions of your photos always stay. When this \(SyncText.deviceNoun) gets full, the originals of your oldest photos are deleted here first."
+        return "When this \(SyncText.deviceNoun) is full, the oldest originals that have synced are deleted here."
     }
 }
 

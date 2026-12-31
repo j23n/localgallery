@@ -201,10 +201,6 @@ struct InPeopleSection: View {
             }
         } header: {
             Text("The People app")
-        } footer: {
-            Text(
-                "Pellicola suggests names from the People app on this device, and you can link someone to who they are there. People then shows how many photos you have of them, and opens them here. If you turn on pictures there, it also gets a small picture of each one’s face. It gets no whole photos, and learns nothing about people who are hidden or not linked. Your library keeps only the links, and syncs them encrypted."
-            )
         }
         .task { await model.finish() }
     }

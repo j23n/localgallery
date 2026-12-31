@@ -57,31 +57,20 @@ struct ResetSheet: View {
 
     private var choices: some View {
         VStack(spacing: 0) {
-            choice(
-                .found, "Keep what I did",
-                isFaces
-                    ? "Forgets what Pellicola found itself, and looks again."
-                    : "Forgets the tags that Pellicola found itself, and looks again.")
+            choice(.found, "Keep what I did")
             Divider()
-            choice(
-                .everything, "Delete everything",
-                isFaces
-                    ? "Your people and names go too, as if you had never named anyone."
-                    : "The tags that you added go too.")
+            choice(.everything, "Delete everything")
         }
         .card()
     }
 
-    private func choice(_ value: LookReset, _ name: String, _ text: String) -> some View {
+    private func choice(_ value: LookReset, _ name: String) -> some View {
         Button {
             reset = value
         } label: {
-            HStack(alignment: .top, spacing: 12) {
+            HStack(spacing: 12) {
                 ChoiceMark(isOn: reset == value)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(name).fontWeight(.semibold)
-                    Text(text).font(.callout).foregroundStyle(Design.ink2).fixedSize(horizontal: false, vertical: true)
-                }
+                Text(name).fontWeight(.semibold)
                 Spacer(minLength: 0)
             }
             .multilineTextAlignment(.leading)
@@ -147,13 +136,7 @@ struct ResetSheet: View {
     }
 
     private var note: some View {
-        let state = look.state
-        let count = state.done + state.waiting + state.failed
-        let next =
-            look.isOn
-            ? "Pellicola then looks at \(Words.photos(count)) again."
-            : "Pellicola looks again once you turn on “\(kind.setting)”."
-        return Text("This counts for all your devices. \(next)\(reset == .everything ? " You can’t undo it." : "")")
+        Text("This counts for all your devices.\(reset == .everything ? " You can’t undo it." : "")")
             .font(.callout)
             .foregroundStyle(Design.ink2)
             .fixedSize(horizontal: false, vertical: true)

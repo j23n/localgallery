@@ -116,8 +116,6 @@ struct MapCard: View {
 
 struct NoPlaces: View {
     var body: some View {
-        ContentUnavailableView(
-            "No places yet", systemImage: "map",
-            description: Text("Photos show up here when they know where they were taken."))
+        ContentUnavailableView("No places yet", systemImage: "map")
     }
 }

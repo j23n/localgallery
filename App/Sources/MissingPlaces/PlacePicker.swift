@@ -40,7 +40,6 @@ struct PlacePicker: View {
                     if !showsMap {
                         Button("Choose on a Map", systemImage: "map") { showsMap = true }
                             .foregroundStyle(Design.accentText)
-                            .help("Apple sends the map and learns which area you look at.")
                     }
                     if !text.isEmpty {
                         ForEach(towns) { town in

@@ -45,7 +45,6 @@ struct PlacesHeader: View {
                 .overlay(alignment: .bottom) { title }
                 .modifier(Hero())
         }
-        .help("Opens Apple’s map. Apple learns the area, but doesn’t get your photos.")
         .accessibilityLabel("Map, \(name), \(details)")
         .task(id: Work(width: width, scale: scale, version: library.places.version)) { await draw() }
     }

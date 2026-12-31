@@ -53,7 +53,7 @@ struct SourceView: View {
         PhotoGrid(blocks: [GridBlock(id: "all", title: nil, photos: photos)], source: source, selection: $selection) {
             if case .memory(let id) = source { MemoryHeader(id: id) }
             if source == .trashed, !photos.isEmpty {
-                Text("Photos stay here for 30 days. Then they’re erased from all your devices.")
+                Text("Erased from all your devices after 30 days")
                     .font(.callout)
                     .foregroundStyle(Design.ink2)
                     .padding(16)
@@ -124,8 +124,6 @@ struct EmptyLibrary: View {
     var body: some View {
         ContentUnavailableView {
             Label("No photos yet", systemImage: "photo.on.rectangle")
-        } description: {
-            Text("Import copies photos and videos into Pellicola. Your files stay where they are.")
         } actions: {
             AddPhotosMenu(title: "Import Photos…")
                 .labelStyle(.titleOnly)

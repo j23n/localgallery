@@ -22,9 +22,7 @@
                     .environment(library)
                     .onAppear { if app.activityTopic == nil { app.activityTopic = start(library) } }
                 } else {
-                    ContentUnavailableView(
-                        "Open your library first", systemImage: "photo.stack",
-                        description: Text("Then this window shows what Pellicola works on."))
+                    ContentUnavailableView("Open your library first", systemImage: "photo.stack")
                 }
             }
             .frame(minWidth: 820, idealWidth: 880, minHeight: 560, idealHeight: 640)
@@ -80,24 +78,12 @@
                     }
                 }
                 Spacer()
-                Text(note)
-                    .font(.callout)
-                    .foregroundStyle(Design.ink2)
-                    .padding(.horizontal, 10)
             }
             .padding(12)
             .padding(.bottom, 12)
             .frame(width: 236, alignment: .leading)
             .frame(maxHeight: .infinity)
             .background(Design.grouped)
-        }
-
-        private var note: String {
-            switch chosen {
-            case .applePhotos: "Apple Photos stays as it is. The import only copies."
-            case .sync: "Everything is encrypted before it leaves this Mac. Only your devices can read it."
-            case .files, .faces, .tags: "Faces and tags are found on your devices. Nobody else learns of them."
-            }
         }
 
         private func row(_ topic: Activity.Kind) -> some View {
@@ -190,7 +176,7 @@
         let progress: ImportProgress
 
         var body: some View {
-            StepPage(title: "Importing files", text: "You can go on using Pellicola meanwhile.") {
+            StepPage(title: "Importing files") {
                 BarCard(
                     fraction: Double(progress.done) / Double(max(1, progress.total)),
                     text: "\(progress.done.formatted()) of \(progress.total.formatted())")
@@ -240,7 +226,7 @@
         @State private var isResetting = Launch.reset != nil
 
         var body: some View {
-            StepPage(title: look.kind.name, text: text) {
+            StepPage(title: look.kind.name) {
                 status
                 HStack(spacing: 12) {
                     ForEach(look.numbers(library.state), id: \.name) {
@@ -250,7 +236,7 @@
                 HStack(spacing: 16) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(look.kind.setting).font(.headline)
-                        Text(note).font(.callout).foregroundStyle(Design.ink2)
+                        Text(look.kind.note).font(.callout).foregroundStyle(Design.ink2)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: 0)
@@ -290,23 +276,8 @@
             case .failed: Fact("exclamationmark.triangle", look.brief, look.reason)
             case .away: Fact("arrow.down.circle", look.brief, look.reason)
             case .done:
-                Fact("checkmark.circle", "Up to date", "Pellicola has looked at \(Words.photos(look.state.done)).")
+                Fact("checkmark.circle", "Up to date", Words.photos(look.state.done))
             }
-        }
-
-        private var text: String {
-            switch look.status {
-            case .off: "Pellicola doesn’t look for \(look.kind.rawValue)."
-            case .running: "Pellicola is finding \(look.kind.rawValue). You can go on using it."
-            case .paused, .failed, .away: "Pellicola hasn’t looked at every photo yet."
-            case .done: "Pellicola looks at each new photo when it comes in."
-            }
-        }
-
-        private var note: String {
-            look.kind == .faces
-                ? "Puts faces together that look alike. Turned off, what it learned about faces is deleted, and the names that you gave stay."
-                : "Sees what’s on a photo, such as a dog or a beach, so that a search finds it. Turned off, the tags it found don’t show."
         }
     }
 

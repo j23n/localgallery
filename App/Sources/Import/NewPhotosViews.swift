@@ -21,7 +21,7 @@ struct NewPhotosSection: View {
         } header: {
             Text("New photos from Apple Photos")
         } footer: {
-            Text(note)
+            if model.isOn, model.access == .all, model.offersToDelete { Text(Self.aboutDeleting) }
         }
         .task { await model.findDeletable() }
     }
@@ -50,14 +50,11 @@ struct NewPhotosSection: View {
             })
         if model.offersToDelete {
             if app.syncing?.isOn != true {
-                Text("Turn on sync first. Until then, the copies are only on this device.").font(.subheadline)
-                    .foregroundStyle(Design.ink2)
+                Text("Turn on sync first.").font(.subheadline).foregroundStyle(Design.ink2)
             } else if model.deletable.isEmpty, !model.isDeleting {
-                Text(
-                    "Nothing to delete now. A photo can go once its copy has gone up with sync. While you sync through a folder, all photos stay, because the folder may be on this device only."
-                )
-                .font(.subheadline)
-                .foregroundStyle(Design.ink2)
+                Text("Nothing to delete yet. All photos stay while you sync through a folder.")
+                    .font(.subheadline)
+                    .foregroundStyle(Design.ink2)
             } else {
                 DeleteCopiedButton(
                     model: model, title: "Delete \(Words.photos(model.deletable.count)) in Apple Photos…"
@@ -68,15 +65,7 @@ struct NewPhotosSection: View {
         }
     }
 
-    private var note: String {
-        var text =
-            "Pellicola copies what’s added to Apple Photos when you open it, and at times in the background. An earlier day brings older photos too. Photos that are here already don’t come twice."
-        if model.isOn, model.access == .all, model.offersToDelete { text += " " + Self.aboutDeleting }
-        return text
-    }
-
-    static let aboutDeleting =
-        "The system asks you before anything is deleted. If you use iCloud Photos, the photos go from Apple Photos on all your devices. They stay in its Recently Deleted album for up to 30 days."
+    static let aboutDeleting = "If you use iCloud Photos, this deletes them on all your devices."
 }
 
 /// In Collections: the offer to copy new photos, and later the one to delete
@@ -101,10 +90,7 @@ struct NewPhotosCards: View {
     }
 
     private var offer: some View {
-        card(
-            "Copy new photos by itself?",
-            "Pellicola can copy the photos you take from now on. It does that when you open it, and at times in the background. Apple Photos keeps them too, until you delete them there."
-        ) {
+        card("Copy new photos by itself?", "Apple Photos keeps them too.") {
             Button("Copy New Photos") { Task { await model.turnOn() } }.buttonStyle(MainButtonStyle())
             Button("Not Now") { model.turnOff() }.buttonStyle(SecondButtonStyle())
         }
@@ -113,8 +99,7 @@ struct NewPhotosCards: View {
     private var delete: some View {
         card(
             "\(Words.photos(model.deletable.count)) copied from Apple Photos",
-            "They’re in your library and have gone up with sync, so you can delete them in Apple Photos. "
-                + NewPhotosSection.aboutDeleting
+            "They’re in your library and synced. \(NewPhotosSection.aboutDeleting)"
         ) {
             DeleteCopiedButton(model: model, title: "Delete in Apple Photos…").buttonStyle(MainButtonStyle())
             Button("Not Now") { model.isDeletingLater = true }.buttonStyle(SecondButtonStyle())
@@ -174,7 +159,7 @@ private struct AllowPhotosRow: View {
     var body: some View {
         Text(
             access == .limited
-                ? "Pellicola may see only some of your photos, so it doesn’t learn of new ones. Allow all of them in Settings."
+                ? "Pellicola may see only some of your photos. Allow all of them in Settings."
                 : "Pellicola may not see your photos. Allow all of them in Settings."
         )
         .font(.subheadline)

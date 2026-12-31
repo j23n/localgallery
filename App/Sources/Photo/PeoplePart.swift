@@ -77,7 +77,7 @@ struct PeoplePart: View {
         .menuStyle(.button)
         .menuIndicator(.hidden)
         .buttonStyle(.plain)
-        .accessibilityLabel(guesses.isEmpty ? person.name : "\(person.name), recognized by LocalGallery")
+        .accessibilityLabel(guesses.isEmpty ? person.name : "\(person.name), recognized by Pellicola")
     }
 
     /// Says that the app recognized the person, and nobody has confirmed it.

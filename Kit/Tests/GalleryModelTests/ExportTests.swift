@@ -72,7 +72,7 @@ import Testing
             Album(id: "album:s", name: "rome- 1-2", parent: "album:t", order: "z"),
         ])
         let progress = try await export(.everything, of: state)
-        #expect(progress.total == 3 && progress.failed.isEmpty && progress.folder.lastPathComponent.hasPrefix("LocalGallery 2026-"))
+        #expect(progress.total == 3 && progress.failed.isEmpty && progress.folder.lastPathComponent.hasPrefix("Pellicola 2026-"))
         let top = progress.folder.lastPathComponent
         #expect(files() == [
             "Albums/Trips/Rome- 1-2.txt", "Albums/Trips/rome- 1-2 2.txt",

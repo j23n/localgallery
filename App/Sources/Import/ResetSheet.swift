@@ -60,8 +60,8 @@ struct ResetSheet: View {
             choice(
                 .found, "Keep what I did",
                 isFaces
-                    ? "Forgets what LocalGallery found itself, and looks again."
-                    : "Forgets the tags that LocalGallery found itself, and looks again.")
+                    ? "Forgets what Pellicola found itself, and looks again."
+                    : "Forgets the tags that Pellicola found itself, and looks again.")
             Divider()
             choice(
                 .everything, "Delete everything",
@@ -131,13 +131,13 @@ struct ResetSheet: View {
         let people = library.state.people.count
         return switch (kind, reset) {
         case (.faces, .found):
-            ["Faces without a name", "Names that LocalGallery suggested", "What it learned about faces"]
+            ["Faces without a name", "Names that Pellicola suggested", "What it learned about faces"]
         case (.faces, .everything):
             [
                 people == 1 ? "1 person with a name" : "All \(people.formatted()) people and their names",
                 "All faces, also those that you marked", "Links to your contacts", "Your answers about who it isn’t",
             ]
-        case (.tags, .found): ["The tags that LocalGallery found"]
+        case (.tags, .found): ["The tags that Pellicola found"]
         case (.tags, .everything):
             [
                 "All tags, also those that you added", "Tags that came with an import",
@@ -151,8 +151,8 @@ struct ResetSheet: View {
         let count = state.done + state.waiting + state.failed
         let next =
             look.isOn
-            ? "LocalGallery then looks at \(Words.photos(count)) again."
-            : "LocalGallery looks again once you turn on “\(kind.setting)”."
+            ? "Pellicola then looks at \(Words.photos(count)) again."
+            : "Pellicola looks again once you turn on “\(kind.setting)”."
         return Text("This counts for all your devices. \(next)\(reset == .everything ? " You can’t undo it." : "")")
             .font(.callout)
             .foregroundStyle(Design.ink2)

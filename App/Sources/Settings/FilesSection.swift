@@ -23,7 +23,7 @@ struct FilesSection: View {
             }
             if model.isTurnedOffInFiles {
                 Label(
-                    "LocalGallery is turned off in the Files app. Choose Edit in the menu of its Browse tab, and turn it on.",
+                    "Pellicola is turned off in the Files app. Choose Edit in the menu of its Browse tab, and turn it on.",
                     systemImage: "exclamationmark.triangle"
                 )
                 .font(.subheadline)
@@ -40,7 +40,7 @@ struct FilesSection: View {
     }
 
     private var note: String {
-        "Where another app lets you choose a file, you find LocalGallery there with your \(FilesPlan.mostPhotos) newest photos and videos and your \(FilesPlan.mostPhotos) newest favorites. Pickers that show Apple Photos can’t show LocalGallery.\n\n"
-            + "They’re copies. LocalGallery encrypts its own, but the system knows their names, can find them in Search, and keeps the ones that you open unencrypted. Turn this off, and all copies are deleted."
+        "Where another app lets you choose a file, you find Pellicola there with your \(FilesPlan.mostPhotos) newest photos and videos and your \(FilesPlan.mostPhotos) newest favorites. Pickers that show Apple Photos can’t show Pellicola.\n\n"
+            + "They’re copies. Pellicola encrypts its own, but the system knows their names, can find them in Search, and keeps the ones that you open unencrypted. Turn this off, and all copies are deleted."
     }
 }

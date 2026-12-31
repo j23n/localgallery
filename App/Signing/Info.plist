@@ -27,7 +27,7 @@
 			<key>UTTypeIdentifier</key>
 			<string>com.j23n.localgallery.album</string>
 			<key>UTTypeDescription</key>
-			<string>LocalGallery album</string>
+			<string>Pellicola album</string>
 			<key>UTTypeConformsTo</key>
 			<array>
 				<string>public.data</string>

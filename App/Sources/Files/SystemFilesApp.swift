@@ -7,7 +7,7 @@
         private static let identifier = NSFileProviderDomainIdentifier("photos")
 
         private var domain: NSFileProviderDomain {
-            NSFileProviderDomain(identifier: Self.identifier, displayName: "LocalGallery")
+            NSFileProviderDomain(identifier: Self.identifier, displayName: "Pellicola")
         }
 
         func add() async throws {

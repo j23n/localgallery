@@ -3,7 +3,7 @@ import Foundation
 import FoundationXML
 #endif
 
-/// The tags, people and caption of an `.xmp` file, as LocalGallery and
+/// The tags, people and caption of an `.xmp` file, as Pellicola and
 /// photo-tools write them: tag paths such as `Objects/Dog` in
 /// `digiKam:TagsList`, with people under `People/`.
 struct Sidecar: Sendable {

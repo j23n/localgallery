@@ -253,7 +253,7 @@
         }
     }
 
-    /// LocalGallery itself, for nil, or a folder in it.
+    /// Pellicola itself, for nil, or a folder in it.
     final class ProvidedFolder: NSObject, NSFileProviderItem {
         private let folder: FilesFolder?
 
@@ -261,7 +261,7 @@
 
         var itemIdentifier: NSFileProviderItemIdentifier { folder.map { .init($0.rawValue) } ?? .rootContainer }
         var parentItemIdentifier: NSFileProviderItemIdentifier { .rootContainer }
-        var filename: String { folder?.name ?? "LocalGallery" }
+        var filename: String { folder?.name ?? "Pellicola" }
         var contentType: UTType { .folder }
         var capabilities: NSFileProviderItemCapabilities { [.allowsReading, .allowsContentEnumerating] }
         var itemVersion: NSFileProviderItemVersion {

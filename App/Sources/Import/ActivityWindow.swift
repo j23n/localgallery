@@ -24,7 +24,7 @@
                 } else {
                     ContentUnavailableView(
                         "Open your library first", systemImage: "photo.stack",
-                        description: Text("Then this window shows what LocalGallery works on."))
+                        description: Text("Then this window shows what Pellicola works on."))
                 }
             }
             .frame(minWidth: 820, idealWidth: 880, minHeight: 560, idealHeight: 640)
@@ -190,7 +190,7 @@
         let progress: ImportProgress
 
         var body: some View {
-            StepPage(title: "Importing files", text: "You can go on using LocalGallery meanwhile.") {
+            StepPage(title: "Importing files", text: "You can go on using Pellicola meanwhile.") {
                 BarCard(
                     fraction: Double(progress.done) / Double(max(1, progress.total)),
                     text: "\(progress.done.formatted()) of \(progress.total.formatted())")
@@ -290,16 +290,16 @@
             case .failed: Fact("exclamationmark.triangle", look.brief, look.reason)
             case .away: Fact("arrow.down.circle", look.brief, look.reason)
             case .done:
-                Fact("checkmark.circle", "Up to date", "LocalGallery has looked at \(Words.photos(look.state.done)).")
+                Fact("checkmark.circle", "Up to date", "Pellicola has looked at \(Words.photos(look.state.done)).")
             }
         }
 
         private var text: String {
             switch look.status {
-            case .off: "LocalGallery doesn’t look for \(look.kind.rawValue)."
-            case .running: "LocalGallery is finding \(look.kind.rawValue). You can go on using it."
-            case .paused, .failed, .away: "LocalGallery hasn’t looked at every photo yet."
-            case .done: "LocalGallery looks at each new photo when it comes in."
+            case .off: "Pellicola doesn’t look for \(look.kind.rawValue)."
+            case .running: "Pellicola is finding \(look.kind.rawValue). You can go on using it."
+            case .paused, .failed, .away: "Pellicola hasn’t looked at every photo yet."
+            case .done: "Pellicola looks at each new photo when it comes in."
             }
         }
 

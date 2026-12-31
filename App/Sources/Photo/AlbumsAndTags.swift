@@ -54,7 +54,7 @@ struct TagsPart: View {
     private func chip(_ tag: String) -> some View {
         let isFound = photo.foundTags.contains(tag)
         return Chip(title: TagList.name(of: tag), isFound: isFound) {
-            Section(isFound ? "\(Words.tag(tag)), found by LocalGallery" : Words.tag(tag)) {
+            Section(isFound ? "\(Words.tag(tag)), found by Pellicola" : Words.tag(tag)) {
                 if isFound {
                     Button("Keep This Tag", systemImage: "checkmark") { library.send(.addTag([photo.id], tag)) }
                 }

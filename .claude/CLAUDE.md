@@ -2,7 +2,7 @@
 @../.apple-ci/claude/apps.md
 @../.apple-ci/claude/synckit.md
 
-# LocalGallery
+# Pellicola
 
 A photo library for iPhone, iPad and Mac. The library is in the app, encrypted, and syncs between one person's devices with [SyncKit](https://github.com/j23n/synckit). `App/README.md` explains how to run it and what's missing.
 
@@ -48,6 +48,8 @@ The app itself builds only on a Mac. CI builds and tests it on `main`, and on a 
 
 ## Rules
 
+- **People see "Pellicola", and the code says "LocalGallery".** Every text for people, the app's file and its process are called Pellicola. The repository, the Xcode project, the targets, the module and every identifier are called LocalGallery.
+- **Never rename what stored data depends on:** the bundle IDs, the app group, the iCloud container, the Keychain names, the `SyncApp`'s ID, the folder `LocalGallery` in Application Support and the folder `LocalGallery Sync` (`placeName`). Installed apps and synced devices find their data by them.
 - **Edits never change an original.** An edit is a list of steps beside it.
 - **Each change to the library is one transaction in SyncKit** (`SyncedLibrary+Changes.swift`).
 - **Photos and places stay on the device or go out encrypted.** Tell another service about them only when the person asks for it.

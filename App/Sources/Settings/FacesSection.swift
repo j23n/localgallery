@@ -20,7 +20,7 @@ struct FacesSection: View {
             Text("People")
         } footer: {
             Text(
-                "LocalGallery looks for faces and puts together those that look alike. That happens on your devices. What it learns about faces syncs encrypted, so that each photo is looked at once. Turned off, all of that is deleted, and the names that you gave stay."
+                "Pellicola looks for faces and puts together those that look alike. That happens on your devices. What it learns about faces syncs encrypted, so that each photo is looked at once. Turned off, all of that is deleted, and the names that you gave stay."
             )
         }
     }

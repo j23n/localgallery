@@ -70,7 +70,7 @@ struct NewPhotosSection: View {
 
     private var note: String {
         var text =
-            "LocalGallery copies what’s added to Apple Photos when you open it, and at times in the background. An earlier day brings older photos too. Photos that are here already don’t come twice."
+            "Pellicola copies what’s added to Apple Photos when you open it, and at times in the background. An earlier day brings older photos too. Photos that are here already don’t come twice."
         if model.isOn, model.access == .all, model.offersToDelete { text += " " + Self.aboutDeleting }
         return text
     }
@@ -103,7 +103,7 @@ struct NewPhotosCards: View {
     private var offer: some View {
         card(
             "Copy new photos by itself?",
-            "LocalGallery can copy the photos you take from now on. It does that when you open it, and at times in the background. Apple Photos keeps them too, until you delete them there."
+            "Pellicola can copy the photos you take from now on. It does that when you open it, and at times in the background. Apple Photos keeps them too, until you delete them there."
         ) {
             Button("Copy New Photos") { Task { await model.turnOn() } }.buttonStyle(MainButtonStyle())
             Button("Not Now") { model.turnOff() }.buttonStyle(SecondButtonStyle())
@@ -174,8 +174,8 @@ private struct AllowPhotosRow: View {
     var body: some View {
         Text(
             access == .limited
-                ? "LocalGallery may see only some of your photos, so it doesn’t learn of new ones. Allow all of them in Settings."
-                : "LocalGallery may not see your photos. Allow all of them in Settings."
+                ? "Pellicola may see only some of your photos, so it doesn’t learn of new ones. Allow all of them in Settings."
+                : "Pellicola may not see your photos. Allow all of them in Settings."
         )
         .font(.subheadline)
         #if os(iOS)

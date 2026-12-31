@@ -125,7 +125,7 @@ struct EmptyLibrary: View {
         ContentUnavailableView {
             Label("No photos yet", systemImage: "photo.on.rectangle")
         } description: {
-            Text("Import copies photos and videos into LocalGallery. Your files stay where they are.")
+            Text("Import copies photos and videos into Pellicola. Your files stay where they are.")
         } actions: {
             AddPhotosMenu(title: "Import Photos…")
                 .labelStyle(.titleOnly)

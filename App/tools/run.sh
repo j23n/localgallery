@@ -63,7 +63,7 @@ mac)
     [[ $# -gt 0 ]] && shift
     build "platform=macOS"
     # -n opens another copy when one runs already.
-    open -n "$products/Debug/LocalGallery.app" --args -profile "$profile" -store "$store" "$@"
+    open -n "$products/Debug/Pellicola.app" --args -profile "$profile" -store "$store" "$@"
     ;;
 iphone | ipad)
     kind="iPhone"
@@ -76,12 +76,12 @@ iphone | ipad)
     build "platform=iOS Simulator,id=$device"
     xcrun simctl bootstatus "$device" -b >/dev/null
     show_simulators
-    xcrun simctl install "$device" "$products/Debug-iphonesimulator/LocalGallery.app"
+    xcrun simctl install "$device" "$products/Debug-iphonesimulator/Pellicola.app"
     xcrun simctl launch --terminate-running-process "$device" "$id" -store "$store" "$@"
     ;;
 reset)
-    if pgrep -x LocalGallery >/dev/null; then
-        echo "Quit LocalGallery first, on the Mac and in the simulator." >&2
+    if pgrep -x Pellicola >/dev/null; then
+        echo "Quit Pellicola first, on the Mac and in the simulator." >&2
         exit 1
     fi
     libraries="$HOME/Library/Application Support/LocalGallery Test"

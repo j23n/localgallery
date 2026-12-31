@@ -173,7 +173,7 @@
         var body: some View {
             VStack(alignment: .leading, spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("LocalGallery hasn’t looked at every photo").fontWeight(.semibold)
+                    Text("Pellicola hasn’t looked at every photo").fontWeight(.semibold)
                     if let reason = look.reason { Text(reason).font(.subheadline).foregroundStyle(Design.ink2) }
                 }
                 Button("Resume") { library.settle { await $0.resumeLooking() } }

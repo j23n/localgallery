@@ -92,7 +92,7 @@ struct LinkContactSheet: View {
                 case .all, .limited: list
                 case .denied:
                     ContentUnavailableView(
-                        "LocalGallery can’t see your contacts", systemImage: "person.crop.circle",
+                        "Pellicola can’t see your contacts", systemImage: "person.crop.circle",
                         description: Text(ContactsSection.howToAllow))
                 case .notAsked: ProgressView()
                 }

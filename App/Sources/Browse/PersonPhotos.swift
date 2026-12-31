@@ -43,7 +43,7 @@ struct WrongPhotosSheet: View {
                         }
                         .accessibilityHidden(true)
                         Text(
-                            "The photos stay in your library, and LocalGallery doesn’t put \(wrong.person.name)’s name back."
+                            "The photos stay in your library, and Pellicola doesn’t put \(wrong.person.name)’s name back."
                         )
                         .foregroundStyle(Design.ink2)
                         .fixedSize(horizontal: false, vertical: true)

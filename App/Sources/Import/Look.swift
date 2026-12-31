@@ -87,13 +87,13 @@ struct Look {
     var reason: String? {
         switch status {
         case .paused(.lowPower):
-            "\(Words.thisDevice) is in Low Power Mode. LocalGallery resumes when that’s off, or now if you want."
+            "\(Words.thisDevice) is in Low Power Mode. Pellicola resumes when that’s off, or now if you want."
         case .paused(.hot):
-            "\(Words.thisDevice) is hot. LocalGallery resumes when it has cooled down, or now if you want."
+            "\(Words.thisDevice) is hot. Pellicola resumes when it has cooled down, or now if you want."
         case .paused(.tooHot):
-            "\(Words.thisDevice) is too hot. LocalGallery resumes when it has cooled down."
+            "\(Words.thisDevice) is too hot. Pellicola resumes when it has cooled down."
         case .failed:
-            "LocalGallery couldn’t look at \(Words.photos(state.failed)). It tries again the next time you open it, or now if you want."
+            "Pellicola couldn’t look at \(Words.photos(state.failed)). It tries again the next time you open it, or now if you want."
         case .away: "The pictures of \(Words.photos(state.away)) aren’t on this device yet."
         case .off, .running, .done: nil
         }

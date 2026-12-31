@@ -67,10 +67,10 @@ struct SyncLook {
     var text: String {
         switch status {
         case .starting:
-            "LocalGallery sends your albums, people and what it knows about each photo. The photos themselves follow. You can go on using it."
+            "Pellicola sends your albums, people and what it knows about each photo. The photos themselves follow. You can go on using it."
         case .uploading:
-            "Your photos go up encrypted, so that your other devices can get them. You can go on using LocalGallery. If you quit it, the upload goes on the next time you open it."
-        case .busy: headline.detail ?? "LocalGallery brings your devices up to date. You can go on using it."
+            "Your photos go up encrypted, so that your other devices can get them. You can go on using Pellicola. If you quit it, the upload goes on the next time you open it."
+        case .busy: headline.detail ?? "Pellicola brings your devices up to date. You can go on using it."
         case .waiting: headline.detail ?? "It’s tried again by itself."
         case .asking:
             [

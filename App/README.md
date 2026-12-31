@@ -24,7 +24,7 @@ The script can do more:
 | `App/tools/run.sh reset` | Deletes all of these libraries with every photo in them, after it asked |
 
 1. **Start a library.** On the Mac, choose *Get Started*. Then import some photos, or drag files or a folder into the window.
-2. **Turn on sync.** Choose *Turn On Sync* on the card in *Collections*, or in *LocalGallery > Settings > Sync*. The app shows a recovery code. Confirm that you saved it. The rest happens in the background, and *Activity* shows how far it is.
+2. **Turn on sync.** Choose *Turn On Sync* on the card in *Collections*, or in *Pellicola > Settings > Sync*. The app shows a recovery code. Confirm that you saved it. The rest happens in the background, and *Activity* shows how far it is.
 3. **Add the second device.** On the Mac, choose *Add a Device* on the *Sync* page. On the second device, choose *Join Another Device* and type the code from the Mac. Check that both show the same number, and approve it on both. Then the photos appear.
 4. **Make a conflict.** Open *Settings* on both and turn off *Connected to the other devices*. Edit the same photo on both, such as a crop on one and black and white on the other. Turn the switch on again on both. The question appears on both, and one answer settles it everywhere.
 
@@ -39,13 +39,13 @@ Other conflicts to try: a different date or caption on each device, a photo dele
 Needs a Mac with macOS 27, and Xcode 27 to build it. Choose *Import from Apple Photos* in the *File* menu, in *Settings*, or where the library is still empty. It opens in the *Activity* window. The import only reads the Photos library of this Mac.
 
 1. **Look first** counts what's there and says what comes over. Nothing is copied yet.
-2. **Try one album** copies one album. Look at it in LocalGallery before you go on.
+2. **Try one album** copies one album. Look at it in Pellicola before you go on.
 3. **Copy** brings everything, the newest photos first: originals with their RAW files and Live Photo videos, finished edits, dates, places, captions, keywords, ratings, favorites, hidden photos, bursts, albums and folders. You can pause or quit at any time, and it resumes where it left off.
 4. **Check** reads every file back and compares the albums. *Catch Up* brings what's new or changed in Photos since.
 
 Good to know:
 
-- What you change or delete in LocalGallery stays that way. *Copy* and *Check* say where the two libraries differ.
+- What you change or delete in Pellicola stays that way. *Copy* and *Check* say where the two libraries differ.
 - An edit comes as a finished picture beside the original, because only Photos can read its steps. People and titles aren't in Apple's API either.
 - Photos leaves out hidden photos while its Hidden album is locked. Turn the lock off in Photos' settings first.
 - A photo keeps the time zone that Photos knows, from macOS 27.3 on. Otherwise the one in the file counts.
@@ -55,14 +55,14 @@ Good to know:
 
 ## New photos from the iPhone's camera
 
-The Camera app always saves to Apple Photos. LocalGallery can copy new photos from there by itself, on an iPhone or iPad. Choose *Copy New Photos* on the card in *Collections*, or turn it on in *Settings*, and allow access to all photos.
+The Camera app always saves to Apple Photos. Pellicola can copy new photos from there by itself, on an iPhone or iPad. Choose *Copy New Photos* on the card in *Collections*, or turn it on in *Settings*, and allow access to all photos.
 
-- **When:** as soon as you open LocalGallery, for some seconds after you leave it, and in the background when the system gives it time. Nobody can say when that is, and it does nothing after you swipe the app away in the app switcher.
+- **When:** as soon as you open Pellicola, for some seconds after you leave it, and in the background when the system gives it time. Nobody can say when that is, and it does nothing after you swipe the app away in the app switcher.
 - **What:** everything that's added to Apple Photos, also screenshots and photos from other apps, with what the import from Apple Photos brings. Captions, keywords and ratings need iOS 27. *Added since* in *Settings* starts at the day you turned it on. An earlier day brings older photos.
-- **Later changes:** a new edit, date or favorite in Apple Photos comes along the next time. What you changed in LocalGallery stays.
-- **No photo twice:** one that's in the library already, such as from the import on your Mac, is found by its original. What you deleted in LocalGallery doesn't come back.
+- **Later changes:** a new edit, date or favorite in Apple Photos comes along the next time. What you changed in Pellicola stays.
+- **No photo twice:** one that's in the library already, such as from the import on your Mac, is found by its original. What you deleted in Pellicola doesn't come back.
 
-*Offer to delete copied photos* is off at first. Turned on, LocalGallery offers to delete those photos in Apple Photos that it copied and whose files have all gone up with sync. While you sync through a folder it offers none, because the folder may be on this device only. Before that, it reads each copy back and compares the original with the one in Apple Photos. Then the system asks you. If you use iCloud Photos, they go from Apple Photos on all your devices, and stay in its *Recently Deleted* album for up to 30 days. Test sync with a second device before you use it.
+*Offer to delete copied photos* is off at first. Turned on, Pellicola offers to delete those photos in Apple Photos that it copied and whose files have all gone up with sync. While you sync through a folder it offers none, because the folder may be on this device only. Before that, it reads each copy back and compares the original with the one in Apple Photos. Then the system asks you. If you use iCloud Photos, they go from Apple Photos on all your devices, and stay in its *Recently Deleted* album for up to 30 days. Test sync with a second device before you use it.
 
 A simulator has photos to try this with, but no background time. `-library sample -show collections -newPhotos YES` uses drawn ones.
 
@@ -91,9 +91,9 @@ An app from Xcode uses the container's development environment. Apps from TestFl
 
 ## Sync through a folder or Nextcloud
 
-*Use Another Place* on the *Sync* page has the library sync through another place than iCloud. The app makes a folder called *LocalGallery Sync* there, and everything in it is encrypted.
+*Use Another Place* on the *Sync* page has the library sync through another place than iCloud. The app makes a folder called *LocalGallery Sync* there, and everything in it is encrypted. Don't rename it: your devices find it by this name.
 
-- **A folder** that you pick, such as one in iCloud Drive or on a server. LocalGallery deletes originals here to make room only where the folder says that it has uploaded them. Only iCloud Drive and services like it do.
+- **A folder** that you pick, such as one in iCloud Drive or on a server. Pellicola deletes originals here to make room only where the folder says that it has uploaded them. Only iCloud Drive and services like it do.
 - **Nextcloud,** with your server's address, which needs HTTPS. You sign in on the server's own page. The app gets a password of its own there, which opens all of your files. A build without a team doesn't offer Nextcloud, because it couldn't protect that password.
 
 Both devices have to use the same place. No push comes from either, so a device looks for changes once a minute while the app is open. To move to another place, turn sync off and set it up again.
@@ -111,7 +111,7 @@ On an iPhone or iPad, swipe up or down to go back to the screen you came from. T
 A photo with *LIVE* at the top left moves. Press and hold it on an iPhone or iPad, or force click it on a Mac with a Force Touch trackpad. It goes back to the photo when you let go. A click on *LIVE* plays it once, also with a mouse. The speaker next to it turns the sound off for all Live Photos.
 
 - **The video** is fetched when you play it the first time, if it isn't on this device. That needs a connection.
-- **Edits:** a photo that you edit in LocalGallery doesn't move, because the video doesn't have the edit. *Show Original* brings it back. One that was edited in Apple Photos plays with that edit.
+- **Edits:** a photo that you edit in Pellicola doesn't move, because the video doesn't have the edit. *Show Original* brings it back. One that was edited in Apple Photos plays with that edit.
 
 `App/tools/run.sh mac main -library sample -open photo:snow` opens a drawn one, and `-play YES` plays it.
 
@@ -166,17 +166,17 @@ With a team, the app, its widgets and its extension for the Files app share the 
 
 ## Photos in the Files app
 
-On an iPhone or iPad, *Show photos in the Files app* in *Settings* is off at first. Turned on, LocalGallery is a place in the Files app, and in every app that lets you choose a file. A picker that shows Apple Photos can't show other galleries. A Mac doesn't have the switch.
+On an iPhone or iPad, *Show photos in the Files app* in *Settings* is off at first. Turned on, Pellicola is a place in the Files app, and in every app that lets you choose a file. A picker that shows Apple Photos can't show other galleries. A Mac doesn't have the switch.
 
 There are two folders: *Recents* with the 100 newest photos and videos, and *Favorites* with the 100 newest favorites. Each file is what other apps get when you share the photo: the original, or a JPEG with your edit. Nothing you do in the Files app changes the library.
 
 - **Left out:** hidden and deleted photos, photos of people you hid, files over 250 MB, and originals that aren't on this device.
 - **Room:** the files are copies, because the Files app can't open the library. Together they take at most 1 GB, and less when under 6 GB are free.
-- **When:** LocalGallery updates them while it's open, for some seconds after you leave it, and when it works in the background.
+- **When:** Pellicola updates them while it's open, for some seconds after you leave it, and when it works in the background.
 - **Encryption:** the copies that the app leaves are encrypted with a key of their own, like those for the widgets. The system knows the files' names and dates, and its search finds the names. Files that you open are copied by the system, and the app can't encrypt those.
 - **Turned off,** all of these copies are deleted, also the system's.
 
-If LocalGallery isn't in the list in the Files app, choose *Edit* in the menu of its *Browse* tab and turn it on there.
+If Pellicola isn't in the list in the Files app, choose *Edit* in the menu of its *Browse* tab and turn it on there.
 
 The extension is `App/Files`, and `Kit/Sources/GalleryFiles` does its work. It gets some 20 MB of memory from the system, so it opens files in parts.
 
@@ -205,7 +205,7 @@ Everything happens on your devices, with two small models in `../Kit/Sources/Gal
 
 ### Contacts
 
-Where you type a name, the app can suggest people from this device's address book. Choose *Suggest Names from Contacts* there or in *Settings*, and the system asks whether LocalGallery may see your contacts. On an iPhone or iPad you can allow only some of them. Choose a contact, and the new person gets their name and is linked to them.
+Where you type a name, the app can suggest people from this device's address book. Choose *Suggest Names from Contacts* there or in *Settings*, and the system asks whether Pellicola may see your contacts. On an iPhone or iPad you can allow only some of them. Choose a contact, and the new person gets their name and is linked to them.
 
 *Link to Contact* in a person's menu links someone who is in the library already. They keep their name, and are found by the contact's name too. The same menu shows the contact's card and removes the link.
 

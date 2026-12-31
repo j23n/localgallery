@@ -1,6 +1,6 @@
 # Photos import probe
 
-A small app that answers what Apple's documentation leaves open about importing an Apple Photos library. It isn't part of LocalGallery, and it goes away once the questions are answered.
+A small app that answers what Apple's documentation leaves open about importing an Apple Photos library. It isn't part of Pellicola, and it goes away once the questions are answered.
 
 It never edits a library. It has no permission to use the network itself, but Photos downloads originals for it in steps 3 and 4 and may keep them on the device. The results hold counts, sizes, times and error codes. The file for comparing devices holds only digests.
 

@@ -40,7 +40,7 @@ struct MemoryProvider: TimelineProvider {
         guard let store = try? WidgetPlace.current?.store(), let content = store.content(), let days = content.memories,
             // A device that hasn't run the app for a week.
             days[WidgetMemory.day(.now)] != nil || days.isEmpty
-        else { return message("Open LocalGallery to see your memories here.") }
+        else { return message("Open Pellicola to see your memories here.") }
         let entries = content.memories(from: .now, count: count).compactMap { date, memory -> PhotoEntry? in
             guard let data = try? store.picture(of: memory.photo),
                 let jpeg = WidgetPicture.cropped(data, toFill: size)

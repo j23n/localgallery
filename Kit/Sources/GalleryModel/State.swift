@@ -148,10 +148,13 @@ public struct Person: Identifiable, Hashable, Codable, Sendable {
     public var cover: EntityID?
     /// Who they are in the address book.
     public var contact: ContactLink?
+    /// Who they are in the People app: an ID there, the same on all devices.
+    /// It stays when People joins that person with another one (`PeopleBook`).
+    public var peopleID: String?
 
     public init(
         id: EntityID, name: String, isHidden: Bool = false, isFeatured: Bool = false, cover: EntityID? = nil,
-        contact: ContactLink? = nil
+        contact: ContactLink? = nil, peopleID: String? = nil
     ) {
         self.id = id
         self.name = name
@@ -159,6 +162,7 @@ public struct Person: Identifiable, Hashable, Codable, Sendable {
         self.isFeatured = isFeatured
         self.cover = cover
         self.contact = contact
+        self.peopleID = peopleID
     }
 
     /// The ID for a new person.

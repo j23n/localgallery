@@ -65,7 +65,7 @@ public struct FaceFinding: Hashable, Codable, Sendable {
 public enum PersonChoice: Hashable, Sendable {
     case known(EntityID)
     /// The person's app picks the ID with `Person.newID()`.
-    case new(id: EntityID, name: String, contact: ContactLink? = nil)
+    case new(id: EntityID, name: String, contact: ContactLink? = nil, peopleID: String? = nil)
 }
 
 /// A part of a picture, as fractions of its size from its top left. A face's

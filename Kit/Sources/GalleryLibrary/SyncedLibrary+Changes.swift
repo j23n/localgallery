@@ -185,6 +185,7 @@ extension SyncedLibrary {
         case .setPersonContact(let id, let link):
             let text = try link.map { try StoredContact($0).text() }
             try await person(id) { try $0.set("contact", text) }
+        case .setPersonPeopleID(let id, let peopleID): try await person(id) { try $0.set("peopleID", peopleID) }
         case .mergePeople(let into, let from): try await merge(from, into: into)
 
         case .setMemoriesHidden(let ids, let isHidden):
@@ -368,13 +369,14 @@ extension SyncedLibrary {
         case .known(let id):
             guard let root = known(id) else { throw LibraryError.notFound }
             return (root, same(as: root), [])
-        case .new(let id, let name, let link):
+        case .new(let id, let name, let link, let peopleID):
             let contact = try link.map { try StoredContact($0).text() }
             let name = name.trimmingCharacters(in: .whitespacesAndNewlines), document = try documentID(id)
             guard document.kind == Layout.person, !name.isEmpty else { throw LibraryError.failed("A person needs a name.") }
             let step: Step = (document, {
                 try $0.put("name", name)
                 try $0.set("contact", contact)
+                try $0.set("peopleID", peopleID)
             })
             return (id, [id], [step])
         }
@@ -409,6 +411,10 @@ extension SyncedLibrary {
         if catalog.people[into]?.person.contact == nil, let link = catalog.people[from]?.person.contact {
             let text = try StoredContact(link).text()
             steps.append((new, { try $0.put("contact", text) }))
+        }
+        // And who they are in the People app.
+        if catalog.people[into]?.person.peopleID == nil, let peopleID = catalog.people[from]?.person.peopleID {
+            steps.append((new, { try $0.put("peopleID", peopleID) }))
         }
         try await run(steps)
     }

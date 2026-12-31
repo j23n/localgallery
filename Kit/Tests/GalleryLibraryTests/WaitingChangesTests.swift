@@ -46,7 +46,7 @@ import Testing
             .setCaption(photos[0], "Eibsee"), .setCaption(photos[0], ""), .showEdit(photos[2], nil), .showEdit(photos[2], edit),
             .addToAlbum(album, [photos[3], photos[1], photos[6]]), .addToAlbum(album, [photos[1], photos[2]]), .setAlbumCover(album, photos[1]), .renameAlbum(album, "B"),
             .removeFromAlbum(album, [photos[1]]), .setAlbumCover(album, photos[2]), .setPersonCover(ada, photos[3]), .renamePerson(ada, "Ben"), .setPersonFeatured(ada, true),
-            .setPersonHidden(ada, true), .setPersonContact(ada, ContactLink(id: "1", name: "Ada L")), .setPersonContact(ada, nil), .setHidden([photos[6]], true), .setHidden([photos[6]], false),
+            .setPersonHidden(ada, true), .setPersonContact(ada, ContactLink(id: "1", name: "Ada L")), .setPersonContact(ada, nil), .setPersonPeopleID(ada, "person:in-people"), .setPersonPeopleID(ada, nil), .setHidden([photos[6]], true), .setHidden([photos[6]], false),
             .setMemoriesHidden(["a", "b"], true), .setMemoriesHidden(["a"], false), .trash([photos[2], photos[3]]), .restore([photos[7]]), .chooseSimilar(keep: [photos[0], photos[6], photos[7]], trash: [photos[1]]),
             .erase([photos[3], photos[6]]),
         ]

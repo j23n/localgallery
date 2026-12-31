@@ -110,6 +110,13 @@ enum Libraries {
         if case .sample = source { SampleAddressBook() } else { SystemAddressBook() }
     }
 
+    /// The People app. The samples have made-up people. Only the main library
+    /// leaves something for it.
+    static func peopleApp(for source: LibrarySource) -> (any PeopleApp)? {
+        if case .sample = source { return SamplePeopleApp() }
+        return profile == "main" ? SystemPeopleApp() : nil
+    }
+
     /// Where the widgets get their photos from. They show the main library, or
     /// in a build without a team the sample photos too.
     static func widgets(for source: LibrarySource) -> WidgetPlace? {

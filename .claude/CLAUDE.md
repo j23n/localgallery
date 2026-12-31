@@ -13,6 +13,7 @@ A photo library for iPhone, iPad and Mac. The library is in the app, encrypted, 
   - `Sources/Library/Libraries.swift` is the one place that decides which library the app opens. `Launch.swift` has the launch arguments.
   - The sync screens are SyncKit's (`SyncKitUI`). `AppModel` runs them with a `SyncModel`, and `Sources/Settings/SyncPage.swift` adds what this app has to say there. Change what they say or do in SyncKit, not here.
   - `Sources/Import/ApplePhotos.swift` reads Apple Photos. It's the only file that knows PhotoKit; `OutsideLibrary` in `GalleryModel` is what the import sees. `NewPhotos.swift` next to it copies new photos on iPhone and iPad.
+  - `Sources/PeopleApp/PeopleModel.swift` links people in the library to those in the People app.
   - `Sources/Import/Look.swift` says how the app is doing with faces and tags. `ActivityWindow.swift` shows it on the Mac, `ActivityPage.swift` on iPhone and iPad.
   - `Sources/Edit/Renderer.swift` applies an edit's steps with Core Image.
   - `Widgets/` is the widgets' own target. `Widgets/Shared/` is in the app too. `Sources/Library/WidgetPublisher.swift` leaves the photos for them.
@@ -27,7 +28,8 @@ A photo library for iPhone, iPad and Mac. The library is in the app, encrypted, 
   - `GalleryPlaces`: names for places, from a list of towns in the app that `tools/towns.py` makes. Also sorts photos by town and country, and into pins for the map. `WorldData.swift` has the outlines of all countries for the small map, made by `tools/world.py`.
   - `GalleryWidgets`: what the app hands to its widgets, sealed. The widgets don't open the library.
   - `GalleryFiles`: the same for the Files app, and `FilesProvider`, which does the extension's work.
-  - `GallerySealed`: the folder with a key of its own that both use.
+  - `GalleryPeople`: what this app and the People app leave for each other. `docs/PEOPLE.md` describes the files, and a change needs both apps.
+  - `GallerySealed`: the folder with a key of its own that all three use.
   - `GalleryMemories`: finds trips, busy days, albums and this day in earlier years, and picks some for each day.
   - `GallerySample`: a library in memory with drawn photos and every kind of conflict.
 - **`site/`** is the website. A push to `main` that changes it publishes it. Read `site/README.md` first.

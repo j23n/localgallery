@@ -187,6 +187,7 @@ final class AppModel {
         #endif
         guard isActive else { return }
         widgets?.refresh()
+        library?.inPeople.refresh()
         copyNewPhotos()
     }
 
@@ -209,6 +210,7 @@ final class AppModel {
         }
         await widgets?.finish()
         await files?.finish()
+        await library?.inPeople.finish()
         #if os(iOS)
             // The system may stop the app now, and the next start shows this.
             if !isActive { await leave() }
@@ -222,8 +224,12 @@ final class AppModel {
     }
 
     private func show(_ library: any Library) async {
-        let model = LibraryModel(library, addressBook: Libraries.addressBook(for: source), orders: SortOrders(answers))
+        self.library?.inPeople.stop()
+        let model = LibraryModel(
+            library, addressBook: Libraries.addressBook(for: source),
+            inPeople: PeopleModel(Libraries.peopleApp(for: source), defaults: answers), orders: SortOrders(answers))
         await model.prepare()
+        await model.inPeople.read()
         photosImport = Libraries.outside(for: library).map { PhotosImport(from: $0, into: library, defaults: answers) }
         newPhotos = Libraries.newPhotos(for: library).map {
             NewPhotos(from: $0, into: library, defaults: answers, canAdd: { [weak self] in self?.canAdd == true })
@@ -244,6 +250,8 @@ final class AppModel {
         widgets = Libraries.widgets(for: source).map { WidgetPublisher(library, in: $0) }
         files?.stop()
         files = Libraries.files(for: source, library, answers)
+        model.inPeople.follow(library)
+        if Launch.usesPeople { Task { await model.inPeople.turnOn() } }
         if Launch.showsInFiles { Task { [files] in await files?.turnOn() } }
         if Launch.copiesNewPhotos, let newPhotos {
             Task {

@@ -2,19 +2,23 @@ import GalleryModel
 import GalleryWidgets
 
 extension WidgetLink {
-    /// The section that a click on a widget leads to.
+    /// The section that the link leads to.
     var section: LibraryView.Section {
         if case .photos(let choice, _) = self, WidgetChoice.kind(of: choice) == .all { .photos } else { .collections }
     }
 }
 
 extension LibraryModel {
-    /// The screens that a click on a widget opens over the link's section, from
-    /// the first to the last.
+    /// The screens that a link opens over its section, from the first to the last.
     func screens(for link: WidgetLink) -> [Route] {
-        guard case .photos(let choice, let photo) = link else {
-            if case .memory(let id) = link { return [.memory(id)] }
-            return []
+        let choice: WidgetChoice.ID, photo: EntityID?
+        switch link {
+        case .photos(let of, let first): (choice, photo) = (of, first)
+        case .memory(let id): return [.memory(id)]
+        case .inPeople(let id):
+            let people = inPeople.book.linked(to: id, in: state.people)
+            // All people when nobody has the link, or several do.
+            return people.count == 1 ? [.person(people[0].id)] : [.people]
         }
         /// Empty when the section has the photos itself.
         let list: [Route]

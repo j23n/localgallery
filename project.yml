@@ -75,6 +75,8 @@ targets:
         product: GalleryFiles
       - package: Kit
         product: GallerySealed
+      - package: Kit
+        product: GalleryPeople
     settings:
       base:
         # Not the released app's, so both can be on one device.

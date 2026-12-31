@@ -211,6 +211,16 @@ Where you type a name, the app can suggest people from this device's address boo
 
 The app changes nothing in your contacts. The library keeps only the name and the ID of a contact that you linked, which sync encrypted. A contact has another ID on each device, so your other devices find it by its name. They show no card when the contact got a new name since, or when two contacts have that name. Then link it again.
 
+### The People app
+
+*Link people to the People app* in *Settings* is off at first. Turn it on, and turn on sharing with Pellicola in the People app too. It works next to your contacts, and each device has its own switch.
+
+Where you type a name, the app then also suggests people from there. *Link to the People App* in a person's menu links someone who is in the library already. The same menu opens their page in People and removes the link. The links sync, so you make each only once.
+
+People gets the number of photos of everyone who's linked, and a link that opens them here. It gets no photos, and nothing about people who are hidden or not linked. Both apps encrypt what they leave for each other. When you turn the switch off, Pellicola deletes what it left, and the links stay in the library. [`docs/PEOPLE.md`](../docs/PEOPLE.md) describes the files.
+
+This needs a build with your team, the same one for both apps. Xcode registers their app group `group.com.j23n.people.pellicola` the first time.
+
 ## Tags
 
 The app finds tags such as *Animals › Dog* or *Places › Historic › Aqueduct*. Two models look at each photo on your device: [SigLIP 2](https://github.com/google-research/big_vision/blob/main/big_vision/configs/proj/image_text/README_siglip2.md), which is part of the app, and the image classifier that's part of the system. Nothing leaves the device for them. A photo is looked at once, usually on the device that imports it, and the tags sync. An import doesn't wait for that. Photos that nobody has looked at get their tags while the app is open. The settings show how many are left, for tags and for faces. In a photo's details, found tags are lighter than your own and have a small sparkle. Click one to keep it or remove it. A removed one doesn't come back.

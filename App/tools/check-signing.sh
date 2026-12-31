@@ -32,6 +32,10 @@ for target in LocalGallery LocalGalleryWidgets; do
     check "$target" ABCDE12345 macosx APP_GROUP "group.com.j23n.localgallery.next"
     check "$target" ABCDE12345 iphoneos WIDGETS_KEYCHAIN "ABCDE12345.com.j23n.localgallery.next.widgets"
 done
+check LocalGallery "" macosx PEOPLE_APP_GROUP ""
+check LocalGallery "" iphoneos PEOPLE_KEYCHAIN ""
+check LocalGallery ABCDE12345 macosx PEOPLE_APP_GROUP "group.com.j23n.people.pellicola"
+check LocalGallery ABCDE12345 iphoneos PEOPLE_KEYCHAIN "ABCDE12345.com.j23n.people.pellicola"
 check LocalGalleryWidgets "" macosx CODE_SIGN_ENTITLEMENTS "App/Signing/TestWidgets.entitlements"
 check LocalGalleryWidgets "" iphoneos CODE_SIGN_ENTITLEMENTS ""
 check LocalGalleryWidgets ABCDE12345 macosx CODE_SIGN_ENTITLEMENTS "App/Signing/MacWidgets.entitlements"

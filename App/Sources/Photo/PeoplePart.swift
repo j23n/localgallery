@@ -115,7 +115,8 @@ struct CoverButton: View {
 }
 
 /// A field for a name, with the people it may mean below it: first those in
-/// the library, then others from the address book. Return takes the first.
+/// the library, then others from the People app and the address book. Return
+/// takes the first.
 struct PersonField: View {
     @Environment(LibraryModel.self) private var library
     let prompt: String
@@ -158,6 +159,9 @@ struct PersonField: View {
             }
             .buttonStyle(.plain)
         }
+        ForEach(inPeople) { entry in
+            InPeopleRow(entry: entry, note: "From the People app") { choose(Self.new(entry)) }
+        }
         ForEach(contacts) { contact in
             ContactRow(contact: contact, note: "From Contacts") { choose(Self.new(contact)) }
         }
@@ -180,13 +184,19 @@ struct PersonField: View {
     }
 
     /// Without a text, they only fill up a short list.
-    private var contacts: [Contact] {
+    private var inPeople: [PeopleEntry] {
         let room = name.isEmpty ? (isOpen ? 4 - people.count : 0) : 4
+        return room > 0 ? Array(library.newInPeople(matching: name).prefix(room)) : []
+    }
+
+    private var contacts: [Contact] {
+        let room = name.isEmpty ? (isOpen ? 4 - people.count - inPeople.count : 0) : 4
         return room > 0 ? Array(library.newContacts(matching: name).prefix(room)) : []
     }
 
     private var isKnown: Bool {
         people.contains { $0.isCalled(name) }
+            || inPeople.contains { $0.name.compare(name, options: .caseInsensitive) == .orderedSame }
             || contacts.contains { $0.name.compare(name, options: .caseInsensitive) == .orderedSame }
     }
 
@@ -194,10 +204,14 @@ struct PersonField: View {
         .new(id: Person.newID(), name: contact.name, contact: contact.link)
     }
 
+    private static func new(_ entry: PeopleEntry) -> PersonChoice {
+        .new(id: Person.newID(), name: entry.name, peopleID: entry.id)
+    }
+
     private func submit() {
         guard !name.isEmpty else { return }
         choose(
-            people.first.map { PersonChoice.known($0.id) } ?? contacts.first.map(Self.new)
+            people.first.map { PersonChoice.known($0.id) } ?? inPeople.first.map(Self.new) ?? contacts.first.map(Self.new)
                 ?? .new(id: Person.newID(), name: name))
     }
 

@@ -16,7 +16,7 @@ struct ContactPicture: View {
                 if let picture {
                     picture.resizable().scaledToFill()
                 } else {
-                    Text(initials).font(.caption2.weight(.semibold)).foregroundStyle(Design.ink2)
+                    Initials(name: contact.name)
                 }
             }
             .clipShape(.circle)
@@ -31,10 +31,16 @@ struct ContactPicture: View {
             data.flatMap(UIImage.init(data:)).map(Image.init(uiImage:))
         #endif
     }
+}
 
-    private var initials: String {
-        let words = contact.name.split(separator: " ")
-        return [words.first, words.count > 1 ? words.last : nil].compactMap { $0?.first.map(String.init) }.joined()
+/// The first letters of a name.
+struct Initials: View {
+    let name: String
+
+    var body: some View {
+        let words = name.split(separator: " ")
+        let letters = [words.first, words.count > 1 ? words.last : nil].compactMap { $0?.first.map(String.init) }
+        Text(letters.joined()).font(.caption2.weight(.semibold)).foregroundStyle(Design.ink2)
     }
 }
 

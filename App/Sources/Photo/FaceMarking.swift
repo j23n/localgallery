@@ -33,7 +33,7 @@ struct FaceMarking: View {
     }
 
     private var hint: some View {
-        Text("\(Self.verb) a face to name it. To mark another, drag a box around it.")
+        Text("\(Self.verb) a face to name it, or drag a box around one.")
             .font(.footnote.weight(.semibold))
             .foregroundStyle(.white)
             .multilineTextAlignment(.center)

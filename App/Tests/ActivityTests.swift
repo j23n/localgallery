@@ -117,7 +117,7 @@ import Testing
     model.appQuestions = 2
     let after = try look()
     #expect(after.status == .asking && after.brief == "2 questions for you")
-    #expect(after.text.hasSuffix(". The Sync page in the settings says what it needs from you."))
+    #expect(after.text == model.headline?.detail)
 }
 
 @MainActor @Suite struct LookTests {

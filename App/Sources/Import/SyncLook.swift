@@ -63,22 +63,11 @@ struct SyncLook {
         return files == 1 ? "1 file left" : "\(files.formatted()) files left"
     }
 
-    /// What it does now, or why it waits.
-    var text: String {
+    /// Why it waits, or what it needs. The status says the rest.
+    var text: String? {
         switch status {
-        case .starting:
-            "Pellicola sends your albums, people and what it knows about each photo. The photos themselves follow. You can go on using it."
-        case .uploading:
-            "Your photos go up encrypted, so that your other devices can get them. You can go on using Pellicola. If you quit it, the upload goes on the next time you open it."
-        case .busy: headline.detail ?? "Pellicola brings your devices up to date. You can go on using it."
-        case .waiting: headline.detail ?? "It’s tried again by itself."
-        case .asking:
-            [
-                headline.detail.map { $0.hasSuffix(".") ? $0 : $0 + "." },
-                "The Sync page in the settings says what it needs from you.",
-            ]
-            .compactMap(\.self).joined(separator: " ")
-        case .done: "What you change goes to your other devices after a few seconds."
+        case .busy, .waiting, .asking: headline.detail
+        case .starting, .uploading, .done: nil
         }
     }
 }

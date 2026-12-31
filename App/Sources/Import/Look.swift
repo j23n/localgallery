@@ -87,19 +87,15 @@ struct Look {
         }
     }
 
-    /// Why it isn't done, and what happens next.
+    /// Why it isn't done.
     var reason: String? {
         switch status {
-        case .paused(.lowPower):
-            "\(Words.thisDevice) is in Low Power Mode. Pellicola resumes when that’s off, or now if you want."
-        case .paused(.hot):
-            "\(Words.thisDevice) is hot. Pellicola resumes when it has cooled down, or now if you want."
-        case .paused(.tooHot):
-            "\(Words.thisDevice) is too hot. Pellicola resumes when it has cooled down."
-        case .failed:
-            "Pellicola couldn’t look at \(Words.photos(state.failed)). It tries again the next time you open it, or now if you want."
-        case .away: "The pictures of \(Words.photos(state.away)) aren’t on this device yet."
-        case .off, .running, .done: nil
+        case .paused(.lowPower): "\(Words.thisDevice) is in Low Power Mode."
+        case .paused(.hot): "\(Words.thisDevice) is hot."
+        case .paused(.tooHot): "\(Words.thisDevice) is too hot."
+        case .away: "Their pictures aren’t on this device yet."
+        // The status says it all.
+        case .off, .running, .failed, .done: nil
         }
     }
 

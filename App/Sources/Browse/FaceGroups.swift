@@ -22,12 +22,7 @@ struct FindPeopleCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Find people in your photos?").font(.headline)
-            Text(
-                "Pellicola looks for faces and puts together those that look alike. You say who they are. It happens on your devices, and what it learns about faces only syncs encrypted."
-            )
-            .font(.subheadline)
-            .foregroundStyle(Design.ink2)
-            .fixedSize(horizontal: false, vertical: true)
+            Text("They’re found on your devices.").font(.subheadline).foregroundStyle(Design.ink2)
             HStack(spacing: 10) {
                 Button("Find People") { library.send(.setFindsFaces(true)) }.buttonStyle(MainButtonStyle())
                 Button("Not Now") { library.send(.setFindsFaces(false)) }.buttonStyle(SecondButtonStyle())
@@ -115,11 +110,9 @@ struct FacesSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    Text(
-                        "If \(isOne ? "it’s" : "one of them is") somebody else, \(Self.verb) it to take it out. \(Self.showing)"
-                    )
-                    .foregroundStyle(Design.ink2)
-                    .fixedSize(horizontal: false, vertical: true)
+                    Text(Self.hint)
+                        .foregroundStyle(Design.ink2)
+                        .fixedSize(horizontal: false, vertical: true)
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 72), spacing: 8)], spacing: 8) {
                         ForEach(question.faces, id: \.self) { face in
                             FaceTile(face: face, isIn: !without.contains(face)) {
@@ -243,11 +236,9 @@ struct FacesSheet: View {
     }
 
     #if os(macOS)
-        private static let verb = "click"
-        private static let showing = "The button in its corner shows the whole photo."
+        private static let hint = "Click a face to take it out."
     #else
-        private static let verb = "tap"
-        private static let showing = "Hold it to see the whole photo."
+        private static let hint = "Tap a face to take it out. Hold it to see the whole photo."
     #endif
 }
 

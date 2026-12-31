@@ -42,11 +42,6 @@ struct WrongPhotosSheet: View {
                             }
                         }
                         .accessibilityHidden(true)
-                        Text(
-                            "The photos stay in your library, and Pellicola doesn’t put \(wrong.person.name)’s name back."
-                        )
-                        .foregroundStyle(Design.ink2)
-                        .fixedSize(horizontal: false, vertical: true)
                         Button("Take \(wrong.person.name) off \(Words.photos(wrong.photos.count))") { take(nil) }
                             .buttonStyle(MainButtonStyle())
                         VStack(alignment: .leading, spacing: 12) {

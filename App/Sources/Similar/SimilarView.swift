@@ -31,22 +31,21 @@ struct SimilarView: View {
 
     private func summary(_ groups: [SimilarGroup]) -> String {
         let photos = groups.reduce(0) { $0 + $1.photos.count }
-        return "\(Words.photos(photos)) in \(groups.count == 1 ? "1 group" : "\(groups.count.formatted()) groups"). "
-            + "Keep the best of each group and delete the rest."
+        return "\(Words.photos(photos)) in \(groups.count == 1 ? "1 group" : "\(groups.count.formatted()) groups")"
     }
 
     private var nothing: some View {
         let tagging = library.state.tagging
-        let text =
+        let text: String? =
             if !tagging.isOn {
-                "To compare photos, Pellicola has to look at them. Turn on “Find tags in photos” in the settings."
+                "Turn on “\(LookKind.tags.setting)” in the settings."
             } else if tagging.look.waiting > 0 {
-                "Pellicola still has to look at \(Words.photos(tagging.look.waiting))."
+                "Still looking at \(Words.photos(tagging.look.waiting))"
             } else {
-                "When you take several photos of the same thing in a row, you can choose the best ones here."
+                nil
             }
         return ContentUnavailableView(
-            "No similar photos", systemImage: "square.stack.3d.down.right", description: Text(text))
+            "No similar photos", systemImage: "square.stack.3d.down.right", description: text.map { Text($0) })
     }
 }
 

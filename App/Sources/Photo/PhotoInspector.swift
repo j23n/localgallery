@@ -122,7 +122,6 @@ private struct PhotoFacts: View {
                     .buttonStyle(.plain)
                     .fontWeight(.semibold)
                     .foregroundStyle(Design.accentText)
-                    .help("Apple sends the map and learns which area you look at.")
             }
         }
         if mapped == photo.id { PlaceMap(place: place) }

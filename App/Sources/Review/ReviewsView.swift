@@ -52,9 +52,7 @@ struct ReviewsView: View {
         .background(Design.background)
         .overlay {
             if isEmpty {
-                ContentUnavailableView(
-                    "Nothing to review", systemImage: "checkmark.circle",
-                    description: Text("Changes from your devices went together."))
+                ContentUnavailableView("Nothing to review", systemImage: "checkmark.circle")
             }
         }
         .navigationTitle("To Review")
@@ -86,23 +84,9 @@ struct ReviewsView: View {
         }
     #endif
 
-    private var explanation: some View {
-        Text("Your devices made different changes while they were apart. Both are kept until you choose.")
-    }
-
     @ViewBuilder private func rows(@ViewBuilder row: @escaping (Review) -> some View) -> some View {
         if !library.state.reviews.isEmpty {
-            Section {
-                // A list on the Mac cuts a long header off after one line.
-                if width != .compact {
-                    explanation.foregroundStyle(Design.ink2).padding(.bottom, 6).listRowBackground(Color.clear)
-                }
-                ForEach(library.state.reviews) { row($0) }
-            } header: {
-                if width == .compact {
-                    explanation.font(.subheadline).foregroundStyle(Design.ink2).textCase(nil)
-                }
-            }
+            Section { ForEach(library.state.reviews) { row($0) } }
         }
         if !library.state.merged.isEmpty {
             Section("Merged Without Asking") {
@@ -244,11 +228,8 @@ struct ReviewView: View {
             .inlineTitle()
             .withoutTabBar()
         } else {
-            ContentUnavailableView(
-                "This is answered", systemImage: "checkmark.circle",
-                description: Text("Every device shows the answer after its next sync.")
-            )
-            .background(Design.background)
+            ContentUnavailableView("This is answered", systemImage: "checkmark.circle")
+                .background(Design.background)
         }
     }
 

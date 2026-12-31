@@ -9,9 +9,14 @@ import os
 protocol PeopleApp: Sendable {
     /// Everyone there. Nil when it shares nothing, and throws when that can't be
     /// read right now.
-    func entries() async throws -> [PeopleEntry]?
-    /// Leaves it the number of photos of everyone who's linked, and the link to them.
-    func leave(_ photos: [PhotosOfEntry]) async throws
+    func names() async throws -> PeopleNames?
+    /// Leaves it the number of photos of everyone who's linked, the link to them,
+    /// and their pictures if it wants any.
+    /// - Returns: whether all pictures are there.
+    func leave(
+        _ photos: [PhotosOfEntry], _ portraits: EntryPortraits?,
+        cut: @escaping @Sendable (EntryPortrait) async throws -> Data
+    ) async throws -> Bool
     /// Deletes what this app left.
     func clear() async throws
 }
@@ -32,8 +37,11 @@ struct SystemPeopleApp: PeopleApp {
             photosKey: .keychain(group: keychain, service: "people"))
     }
 
-    @concurrent func entries() async throws -> [PeopleEntry]? { try share.entries() }
-    @concurrent func leave(_ photos: [PhotosOfEntry]) async throws { try share.write(photos, at: .now) }
+    @concurrent func names() async throws -> PeopleNames? { try share.names() }
+    @concurrent func leave(
+        _ photos: [PhotosOfEntry], _ portraits: EntryPortraits?,
+        cut: @escaping @Sendable (EntryPortrait) async throws -> Data
+    ) async throws -> Bool { try await share.write(photos, portraits, at: .now, cut: cut) }
     @concurrent func clear() async throws { try share.clear() }
 }
 
@@ -51,19 +59,32 @@ final class PeopleModel {
     private(set) var book = PeopleBook()
     /// Whether People shares its names. Nil until it's known.
     private(set) var isShared: Bool?
+    /// Whether People also gets a picture of everyone who's linked.
+    private(set) var sharesPortraits = false
     private(set) var failure: String?
     /// Whether this build can reach People.
     var isPossible: Bool { app != nil }
 
     @ObservationIgnored private let app: (any PeopleApp)?
     @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private var library: (any Library)?
     @ObservationIgnored private var state: LibraryState?
     /// What People has from this app since the launch.
-    @ObservationIgnored private var left: [PhotosOfEntry]?
+    @ObservationIgnored private var left: Left?
+    /// Whether a picture is missing there, so the next change gives it another try.
+    @ObservationIgnored private var lacksPicture = false
     @ObservationIgnored private var following: Task<Void, Never>?
     @ObservationIgnored private var work: Task<Void, Never>?
     /// Something changed since the last time began.
     @ObservationIgnored private var isDue = false
+
+    /// What decides what's in the files for People.
+    private struct Left: Equatable {
+        var photos: [PhotosOfEntry]
+        /// In the order of the photos.
+        var portraits: [EntryPortrait?]?
+        var chosen: [Bool]
+    }
 
     init(_ app: (any PeopleApp)? = nil, defaults: UserDefaults = .standard) {
         self.app = app
@@ -90,10 +111,11 @@ final class PeopleModel {
     func read() async {
         guard isOn, let app else { return }
         do {
-            let entries = try await app.entries()
+            let names = try await app.names()
             guard isOn else { return }
-            isShared = entries != nil
-            book = PeopleBook(entries ?? [])
+            isShared = names != nil
+            sharesPortraits = names?.wantsPortraits ?? false
+            book = PeopleBook(names?.entries ?? [])
             failure = nil
         } catch {
             // The names that are here stay. The next look may go well.
@@ -106,6 +128,7 @@ final class PeopleModel {
     func follow(_ library: any Library) {
         guard isPossible else { return }
         if !isOn, defaults.bool(forKey: Self.leavingKey) { Task { await clear() } }
+        self.library = library
         following?.cancel()
         following = Task { [weak self] in
             for await state in library.updates() {
@@ -162,11 +185,14 @@ final class PeopleModel {
                 left = nil
                 return
             }
-            guard let state else { return }
-            let photos = await Self.photos(state, book)
-            guard isOn, photos != left, !Task.isCancelled else { return }
-            try await app.leave(photos)
-            left = photos
+            guard let state, let library else { return }
+            let (new, portraits) = await Self.find(state, book, wantsPortraits: sharesPortraits)
+            guard isOn, new != left || lacksPicture, !Task.isCancelled else { return }
+            let isComplete = try await app.leave(new.photos, portraits) {
+                try await FacePictures.portrait($0, from: library)
+            }
+            (left, lacksPicture) = (new, !isComplete)
+        } catch is CancellationError {
         } catch {
             failure = "The People app didn’t get the links to your photos."
             Self.log.error("People didn’t get the links: \(String(describing: error), privacy: .public)")
@@ -176,7 +202,7 @@ final class PeopleModel {
     /// The next launch tries it again when it fails.
     private func clear() async {
         book = PeopleBook()
-        (isShared, left) = (nil, nil)
+        (isShared, sharesPortraits, left) = (nil, false, nil)
         do {
             try await app?.clear()
             if !isOn { defaults.removeObject(forKey: Self.leavingKey) }
@@ -186,14 +212,25 @@ final class PeopleModel {
         }
     }
 
-    @concurrent private nonisolated static func photos(_ state: LibraryState, _ book: PeopleBook) async -> [PhotosOfEntry] {
-        PhotosOfEntry.all(in: state, book)
+    @concurrent private nonisolated static func find(
+        _ state: LibraryState, _ book: PeopleBook, wantsPortraits: Bool
+    ) async -> (Left, EntryPortraits?) {
+        let photos = PhotosOfEntry.all(in: state, book)
+        guard wantsPortraits else { return (Left(photos: photos, portraits: nil, chosen: []), nil) }
+        let portraits = EntryPortraits(state, book)
+        let best = photos.map { portraits.best(for: $0.id) }
+        let left = Left(
+            photos: photos, portraits: best.map { $0?.portrait }, chosen: best.map { $0?.isChosen ?? false })
+        return (left, portraits)
     }
 }
 
 /// Made-up people for the sample library, so that it never shows real ones.
 struct SamplePeopleApp: PeopleApp {
-    func entries() async throws -> [PeopleEntry]? { SamplePeople.all }
-    func leave(_ photos: [PhotosOfEntry]) async throws {}
+    func names() async throws -> PeopleNames? { PeopleNames(SamplePeople.all, wantsPortraits: true) }
+    func leave(
+        _ photos: [PhotosOfEntry], _ portraits: EntryPortraits?,
+        cut: @escaping @Sendable (EntryPortrait) async throws -> Data
+    ) async throws -> Bool { true }
     func clear() async throws {}
 }

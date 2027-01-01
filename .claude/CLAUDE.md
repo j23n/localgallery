@@ -14,7 +14,7 @@ A photo library for iPhone, iPad and Mac. The library is in the app, encrypted, 
   - The sync screens are SyncKit's (`SyncKitUI`). `AppModel` runs them with a `SyncModel`, and `Sources/Settings/SyncPage.swift` adds what this app has to say there. Change what they say or do in SyncKit, not here.
   - `Sources/Import/ApplePhotos.swift` reads Apple Photos. It's the only file that knows PhotoKit; `OutsideLibrary` in `GalleryModel` is what the import sees. `NewPhotos.swift` next to it copies new photos on iPhone and iPad.
   - `Sources/PeopleApp/PeopleModel.swift` links people in the library to those in the People app.
-  - `Sources/MissingPlaces/` has the photos without a place. `MissingPlacesModel` writes the certain places into the library, and the person confirms the others.
+  - `Sources/MissingPlaces/` has the photos without a place. Nothing gets a place before the person confirms it. `MissingPlacesModel` writes what they confirmed, and undoes it.
   - `Sources/Import/Look.swift` says how the app is doing with faces and tags. `ActivityWindow.swift` shows it on the Mac, `ActivityPage.swift` on iPhone and iPad.
   - `Sources/Edit/Renderer.swift` applies an edit's steps with Core Image.
   - `Widgets/` is the widgets' own target. `Widgets/Shared/` is in the app too. `Sources/Library/WidgetPublisher.swift` leaves the photos for them.

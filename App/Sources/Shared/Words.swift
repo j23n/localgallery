@@ -88,6 +88,33 @@ enum Words {
         return taken.date.formatted(style)
     }
 
+    /// The time on a camera's clock, which is in seconds as in `LocatedPhoto`.
+    static func clock(_ time: Double) -> String {
+        self.time(CaptureDate(date: Date(timeIntervalSince1970: time), offset: 0))
+    }
+
+    /// Such as "9:10 – 11:05 AM" on a camera's clock.
+    static func clock(_ start: Double, to end: Double) -> String {
+        guard end - start >= 60 else { return clock(start) }
+        var style = Date.IntervalFormatStyle.interval.hour().minute()
+        style.timeZone = .gmt
+        return (Date(timeIntervalSince1970: start)..<Date(timeIntervalSince1970: end)).formatted(style)
+    }
+
+    /// Such as "9 AM" on a camera's clock, or "Oct 11" at midnight.
+    static func hour(_ time: Double) -> String {
+        let isMidnight = time.truncatingRemainder(dividingBy: 86_400) == 0
+        var style = isMidnight ? Date.FormatStyle.dateTime.month(.abbreviated).day() : .dateTime.hour()
+        style.timeZone = .gmt
+        return Date(timeIntervalSince1970: time).formatted(style)
+    }
+
+    /// Such as "8 min" or "1 hr, 5 min".
+    static func span(_ seconds: Double) -> String {
+        Duration.seconds(max(60, (seconds / 60).rounded(.up) * 60)).formatted(
+            .units(allowed: [.days, .hours, .minutes], width: .abbreviated))
+    }
+
     static func day(_ taken: CaptureDate) -> String {
         var style = Date.FormatStyle(date: .long, time: .omitted)
         style.timeZone = taken.timeZone
@@ -118,6 +145,17 @@ enum Words {
         let name = self.place(place)
         return name.hasPrefix("Near ") ? name : "Around \(name)"
     }
+
+    /// Such as "Grainau and Garmisch-Partenkirchen" when photos were in two towns.
+    static func around(_ suggestion: MissingPlaces.Suggestion) -> String {
+        guard let second = suggestion.others.first else { return around(suggestion.place) }
+        let more = suggestion.others.count - 1
+        let first = town(suggestion.place)
+        return more == 0 ? "\(first) and \(town(second))" : "\(first), \(town(second)) and \(more) more"
+    }
+
+    /// Such as "Grainau", without its country.
+    static func town(_ place: Place) -> String { PlaceNames.shared.town(at: place)?.town ?? coordinates(place) }
 
     static func coordinates(_ place: Place) -> String {
         let style = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(4))

@@ -125,11 +125,9 @@ public struct Place: Hashable, Codable, Sendable {
 public enum PlaceOrigin: String, Hashable, Codable, Sendable {
     /// Its file, or the app it was imported from.
     case file
-    /// Photos from the same time. The app copied it.
-    case nearby
     /// The person.
     case person
-    /// The person took the place away, so the app doesn't look for another.
+    /// The person took the place away, so the app doesn't suggest another.
     case removed
 }
 

@@ -9,6 +9,8 @@ struct PlaceQuestion: Identifiable {
     var photos: [EntityID]
     /// The one they have, or a suggestion.
     var place: Place?
+    /// When they were taken, if their camera's clock was off.
+    var times: [EntityID: CaptureDate] = [:]
 }
 
 /// Picks where photos were taken: a town by its name, a place where there are
@@ -68,7 +70,7 @@ struct PlacePicker: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Add Place") {
-                        library.send(.setPlace(question.photos, place))
+                        add()
                         onDone()
                         dismiss()
                     }
@@ -92,6 +94,17 @@ struct PlacePicker: View {
         .foregroundStyle(Design.ink)
         .frame(minWidth: 340, idealWidth: 520, minHeight: 440, idealHeight: 600)
         .task(id: text) { await find() }
+    }
+
+    private func add() {
+        guard let place else { return }
+        // To undo it is to have none again. Photos with a place keep the new one.
+        if question.photos.contains(where: { library.index.photos[$0]?.place != nil }) {
+            library.send(.setPlace(question.photos, place))
+        } else {
+            let places = Dictionary(question.photos.map { ($0, place) }, uniquingKeysWith: { first, _ in first })
+            library.missing.confirm(places, times: question.times, in: library)
+        }
     }
 
     private var title: String { "Place for \(Words.photos(question.photos.count))" }

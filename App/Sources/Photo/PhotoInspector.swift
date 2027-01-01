@@ -127,9 +127,7 @@ private struct PhotoFacts: View {
             placing = PlaceQuestion(photos: [photo.id], place: photo.place)
         } label: {
             HStack(alignment: .firstTextBaseline) {
-                PhotoFact(symbol: "mappin.and.ellipse", title: photo.place.map(Words.place) ?? "Add a Place…") {
-                    if photo.placeOrigin == .nearby { Text("From photos around that time") }
-                }
+                PhotoFact(symbol: "mappin.and.ellipse", title: photo.place.map(Words.place) ?? "Add a Place…") {}
                 if photo.place != nil {
                     Image(systemName: "pencil").foregroundStyle(Design.ink3).accessibilityHidden(true)
                 }

@@ -17,6 +17,8 @@ struct MissingPlacesView: View {
     @State private var current: MissingPlaces.Group.ID?
     @State private var placing: PlaceQuestion?
     @State private var isWide = false
+    /// Whether it asks if all suggestions are meant, or those that are nearly certain.
+    @State private var confirmsAll = false
     /// Without the focus, the keys wouldn't reach the screen.
     @FocusState private var isFocused: Bool
 
@@ -28,6 +30,7 @@ struct MissingPlacesView: View {
             SteadyScrollView {
                 LazyVStack(spacing: 0) {
                     summary(found, part).padding(.bottom, 16)
+                    PlacedNote().padding(.bottom, library.missing.placed == nil ? 0 : 16)
                     if isWide {
                         rows(groups, part)
                     } else {
@@ -58,14 +61,14 @@ struct MissingPlacesView: View {
         .onKeyPress(.downArrow) { move(1, groups) }
         .onKeyPress(.upArrow) { move(-1, groups) }
         .onKeyPress(.return) {
-            guard part == .check, let group = groups.first(where: { $0.id == current }),
-                let place = group.suggestion?.place
-            else { return .ignored }
+            guard part == .check, let group = groups.first(where: { $0.id == current }) else { return .ignored }
             _ = move(group.id == groups.last?.id ? -1 : 1, groups)
-            settle(group, place)
+            confirm(group)
             return .handled
         }
         .task { await takeFocus() }
+        // What was confirmed some time ago doesn't come up again.
+        .task { library.missing.forgetLast() }
     }
 
     /// The sidebar can still have the focus while the screen comes in, so it asks
@@ -82,7 +85,8 @@ struct MissingPlacesView: View {
             MissingPlacesRow(
                 group: group, part: part, isWide: isWide, isCurrent: group.id == current,
                 isFirst: group.id == groups.first?.id, isLast: group.id == groups.last?.id,
-                confirm: { settle(group, $0) }, change: { placing = PlaceQuestion(group) })
+                confirm: { confirm(group) }, remove: { library.send(.setPlace(group.photos, nil)) },
+                change: { placing = PlaceQuestion(group) })
         }
     }
 
@@ -106,7 +110,9 @@ struct MissingPlacesView: View {
         return .handled
     }
 
-    private func settle(_ group: MissingPlaces.Group, _ place: Place?) { library.send(.setPlace(group.photos, place)) }
+    private func confirm(_ group: MissingPlaces.Group) {
+        library.missing.confirm(library.missing.found.places(of: group), in: library)
+    }
 
     // MARK: The top
 
@@ -140,9 +146,30 @@ struct MissingPlacesView: View {
             .buttonStyle(.plain)
             .padding(3)
             .background(Design.grouped, in: .rect(cornerRadius: 13))
+            if part == .check, counts[0] > 0 { confirmAll(counts[0], certain: found.certain.count) }
         }
         .padding(16)
         .card()
+    }
+
+    private func confirmAll(_ count: Int, certain: Int) -> some View {
+        HStack {
+            if certain > 0 { Text("\(certain.formatted()) nearly certain").font(.callout).foregroundStyle(Design.ink2) }
+            Spacer()
+            Button("Confirm All…") { confirmsAll = true }
+                .buttonStyle(SecondButtonStyle())
+                .confirmationDialog("Confirm All", isPresented: $confirmsAll) {
+                    if certain > 0, certain < count {
+                        Button("\(certain.formatted()) Nearly Certain") { confirmAll(onlyCertain: true) }
+                    }
+                    Button("All \(count.formatted()) Photos") { confirmAll(onlyCertain: false) }
+                }
+        }
+    }
+
+    private func confirmAll(onlyCertain: Bool) {
+        current = nil
+        library.missing.confirm(library.missing.suggestions(onlyCertain: onlyCertain), in: library)
     }
 
     private func bar(_ counts: [Int]) -> some View {
@@ -176,8 +203,10 @@ private struct MissingPlacesRow: View {
     let isCurrent: Bool
     let isFirst: Bool
     let isLast: Bool
-    /// Takes a place for the group, or takes its places away.
-    let confirm: (Place?) -> Void
+    /// Takes the suggestion.
+    let confirm: () -> Void
+    /// Takes the places away.
+    let remove: () -> Void
     let change: () -> Void
 
     var body: some View {
@@ -255,7 +284,8 @@ private struct MissingPlacesRow: View {
     private func place(_ suggestion: MissingPlaces.Suggestion) -> some View {
         PhotoFact(
             symbol: "mappin.and.ellipse",
-            title: part == .placed ? Words.place(suggestion.place) : Words.around(suggestion.place)
+            title: part == .placed && suggestion.others.isEmpty
+                ? Words.place(suggestion.place) : Words.around(suggestion)
         ) {
             if let reason = suggestion.reasons.first { Text(library.words(for: reason)) }
         }
@@ -265,13 +295,37 @@ private struct MissingPlacesRow: View {
         switch part {
         case .check:
             Button("Change…", action: change).buttonStyle(SecondButtonStyle(isWide: isWide))
-            Button("Confirm") { if let suggestion = group.suggestion { confirm(suggestion.place) } }.buttonStyle(
-                MainButtonStyle(isWide: isWide))
+            Button("Confirm", action: confirm).buttonStyle(MainButtonStyle(isWide: isWide))
         case .unknown:
             Button("Add Place…", action: change).buttonStyle(SecondButtonStyle(isWide: isWide))
         case .placed:
-            Button("Remove") { confirm(nil) }.buttonStyle(SecondButtonStyle(isWide: isWide))
+            Button("Remove", action: remove).buttonStyle(SecondButtonStyle(isWide: isWide))
             Button("Change…", action: change).buttonStyle(SecondButtonStyle(isWide: isWide))
+        }
+    }
+}
+
+/// How many photos just got a place, with a way back.
+struct PlacedNote: View {
+    @Environment(LibraryModel.self) private var library
+
+    var body: some View {
+        if let count = library.missing.placed {
+            HStack(spacing: 10) {
+                Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(Design.accentText)
+                    .accessibilityHidden(true)
+                Text("Place added to \(Words.photos(count))").fontWeight(.semibold)
+                Spacer()
+                Button("Undo") { library.missing.undo(in: library) }
+                    .buttonStyle(.plain)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(Design.accentText)
+                    .frame(minWidth: 44, minHeight: 32)
+                    .contentShape(.rect)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 6)
+            .background(Design.soft, in: .rect(cornerRadius: 14))
         }
     }
 }

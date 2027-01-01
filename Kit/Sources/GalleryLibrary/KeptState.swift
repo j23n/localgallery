@@ -80,7 +80,10 @@ private struct PhotoFlags: OptionSet {
     static let isVideo = flag(0), isFavorite = flag(1), isHidden = flag(2), isNoPick = flag(3), isLive = flag(4), hasRaw = flag(5)
     static let duration = flag(6), camera = flag(7), taken = flag(8), place = flag(9), caption = flag(10), trashed = flag(11), shownEdit = flag(12), burst = flag(13)
     static let tags = flag(14), foundTags = flag(15), people = flag(16), faces = flag(17), edits = flag(18)
-    static let isPlaceFound = flag(19), isPlaceOwn = flag(20), isPlaceRemoved = flag(21)
+    /// The app once filled in places without asking. What it wrote then can have
+    /// this. Nothing sets it now, and such a place doesn't count.
+    static let isPlaceFound = flag(19)
+    static let isPlaceOwn = flag(20), isPlaceRemoved = flag(21)
 
     init(rawValue: UInt64) { self.rawValue = rawValue }
 
@@ -106,7 +109,6 @@ private struct PhotoFlags: OptionSet {
         note(.people, !photo.people.isEmpty)
         note(.faces, !photo.faces.isEmpty)
         note(.edits, !photo.edits.isEmpty)
-        note(.isPlaceFound, photo.placeOrigin == .nearby)
         note(.isPlaceOwn, photo.placeOrigin == .person)
         note(.isPlaceRemoved, photo.placeOrigin == .removed)
     }
@@ -181,7 +183,8 @@ extension ByteReader {
         if has(.camera) { photo.camera = try sharedText() }
         if has(.taken) { photo.taken = CaptureDate(date: try date(), offset: try int()) }
         if has(.place) { photo.place = Place(latitude: try double(), longitude: try double()) }
-        photo.placeOrigin = has(.isPlaceFound) ? .nearby : has(.isPlaceOwn) ? .person : has(.isPlaceRemoved) ? .removed : .file
+        if has(.isPlaceFound) { photo.place = nil }
+        photo.placeOrigin = has(.isPlaceOwn) ? .person : has(.isPlaceRemoved) ? .removed : .file
         if has(.caption) { photo.caption = try text() }
         if has(.trashed) { photo.trashed = try date() }
         if has(.shownEdit) { photo.shownEdit = try text() }

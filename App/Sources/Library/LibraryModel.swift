@@ -152,7 +152,6 @@ final class LibraryModel {
     /// The library is open and not only what it was left with (`LibrarySource`).
     func hasOpened() {
         faces.prepare(state)
-        missing.fillIn(library)
     }
 
     /// Follows the library until the task ends.
@@ -285,21 +284,33 @@ final class LibraryModel {
     /// The screens show most changes at once, and take them back when the
     /// library can't make them.
     @discardableResult
-    func perform(_ change: LibraryChange) async -> Bool {
+    func perform(_ change: LibraryChange) async -> Bool { await perform([change], inParts: [change]) == 1 }
+
+    /// Makes changes to many photos in parts, so that other changes get between
+    /// them. The screens show them whole at once.
+    /// - Returns: how many parts it made. It's fewer when one failed, or when the
+    ///   task was canceled.
+    func perform(_ whole: [LibraryChange], inParts parts: [LibraryChange]) async -> Int {
         changing += 1
         defer { changing -= 1 }
-        let id = changes.begin(change, at: Date())
-        showNow(change)
+        let ids = whole.map { changes.begin($0, at: Date()) }
+        for change in whole { showNow(change) }
+        var done = 0
         do {
-            try await library.perform(change)
-            changes.finish(id)
-            return true
+            for part in parts where done == 0 || !Task.isCancelled {
+                try await library.perform(part)
+                done += 1
+            }
         } catch {
             failure = error.localizedDescription
-            changes.drop(id)
-            if isLoaded { await arrange() }
-            return false
         }
+        if done == parts.count {
+            for id in ids { changes.finish(id) }
+        } else {
+            for id in ids { changes.drop(id) }
+            if isLoaded { await arrange() }
+        }
+        return done
     }
 
     private func showNow(_ change: LibraryChange) {

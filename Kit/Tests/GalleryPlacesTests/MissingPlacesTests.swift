@@ -3,11 +3,11 @@ import GalleryModel
 @testable import GalleryPlaces
 import Testing
 
-private let grainau = Place(latitude: 47.4565, longitude: 10.9919)
-private let munich = Place(latitude: 48.1374, longitude: 11.5755)
+let grainau = Place(latitude: 47.4565, longitude: 10.9919)
+let munich = Place(latitude: 48.1374, longitude: 11.5755)
 
 /// - Parameter hours: since the morning of June 1, 2010.
-private func photo(
+func photo(
     _ id: String, _ hours: Double?, offset: Int = 7200, at place: Place? = nil, origin: PlaceOrigin = .file, camera: String? = "Canon", name: String? = nil
 ) -> Photo {
     let start = Date(timeIntervalSince1970: 1_275_379_200)
@@ -16,7 +16,7 @@ private func photo(
         taken: hours.map { CaptureDate(date: start + $0 * 3600 - Double(offset), offset: offset) }, place: place, placeOrigin: origin)
 }
 
-private func phone(_ id: String, _ hours: Double, at place: Place = grainau) -> Photo { photo(id, hours, at: place, camera: "iPhone 4") }
+func phone(_ id: String, _ hours: Double, at place: Place = grainau) -> Photo { photo(id, hours, at: place, camera: "iPhone 4") }
 
 private func album(_ name: String, _ photos: [String], kind: Album.Kind = .album) -> Album { Album(id: "album:\(name)", name: name, kind: kind, order: "a", photos: photos) }
 
@@ -25,14 +25,23 @@ private func album(_ name: String, _ photos: [String], kind: Album.Kind = .album
 
     @Test func aPhotoFromTheSameHourGivesItsPlace() {
         let found = MissingPlaces([photo("a", 0.5), photo("b", 1.5), phone("p", 0)], albums: [])
-        #expect(found.certain == ["a": grainau])
-        #expect(found.groups.map(\.photos) == [["b"]])
+        #expect(found.certain == ["a"])
+        #expect(found.groups.map(\.photos) == [["a", "b"]])
         #expect(found.groups[0].suggestion == .init(place: grainau, reasons: [.photos(["p"])]))
+        #expect(found.places(of: found.groups[0]) == ["a": grainau, "b": grainau])
+    }
+
+    /// The group has one suggestion, but each photo gets its own place.
+    @Test func eachPhotoGetsThePlaceNextToIt() {
+        let garmisch = Place(latitude: 47.4917, longitude: 11.0955)
+        let found = MissingPlaces([phone("p", 0), photo("a", 0.1), photo("b", 0.2), phone("q", 5, at: garmisch), photo("c", 5.1)], albums: [])
+        #expect(found.groups.count == 1 && found.groups[0].suggestion?.place == grainau && found.groups[0].suggestion?.others == [garmisch])
+        #expect(found.places(of: found.groups[0]) == ["a": grainau, "b": grainau, "c": garmisch])
     }
 
     @Test func twoPhotosFromOnePlaceVouchForTheDayBetweenThem() {
         let found = MissingPlaces([phone("p", 0), photo("a", 10), phone("q", 20)], albums: [])
-        #expect(found.certain == ["a": grainau])
+        #expect(found.certain == ["a"])
         // The way from one place to another could be anywhere.
         let moved = MissingPlaces([phone("p", 0), photo("a", 0.5), phone("q", 3, at: munich)], albums: [])
         #expect(moved.certain.isEmpty && moved.groups[0].suggestion == nil)
@@ -41,14 +50,12 @@ private func album(_ name: String, _ photos: [String], kind: Album.Kind = .album
     /// An old camera doesn't know its time zone, and the import reads its clock as UTC.
     @Test func clocksAreComparedAndNotMoments() {
         let found = MissingPlaces([photo("a", 0.5, offset: 0), phone("p", 0)], albums: [])
-        #expect(found.certain == ["a": grainau])
+        #expect(found.certain == ["a"])
     }
 
     @Test func onlyPlacesFromFilesAreCopied() {
-        for origin in [PlaceOrigin.nearby, .person] {
-            let found = MissingPlaces([photo("a", 0.5), photo("b", 0, at: grainau, origin: origin)], albums: [])
-            #expect(found.certain.isEmpty && found.groups[0].suggestion == nil)
-        }
+        let found = MissingPlaces([photo("a", 0.5), photo("b", 0, at: grainau, origin: .person)], albums: [])
+        #expect(found.certain.isEmpty && found.groups[0].suggestion == nil)
     }
 
     @Test func aPlaceThatThePersonTookAwayStaysAway() {
@@ -106,11 +113,9 @@ private func album(_ name: String, _ photos: [String], kind: Album.Kind = .album
     }
 
     @Test func whatGotAPlaceIsInGroupsToo() {
-        let found = MissingPlaces([photo("a", 0.5, at: grainau, origin: .nearby), photo("b", 0.6, at: grainau, origin: .nearby), phone("p", 0)], albums: [])
+        let found = MissingPlaces([photo("a", 0.5, at: munich, origin: .person), photo("b", 0.6, at: munich, origin: .person), phone("p", 0)], albums: [])
         #expect(found.groups.isEmpty && found.certain.isEmpty)
-        #expect(found.placed.map(\.photos) == [["a", "b"]] && found.placed[0].suggestion == .init(place: grainau, reasons: [.photos(["p"])]))
-        let own = MissingPlaces([photo("a", 0.5, at: munich, origin: .person)], albums: [])
-        #expect(own.placed.map(\.suggestion) == [.init(place: munich, reasons: [])])
+        #expect(found.placed.map(\.photos) == [["a", "b"]] && found.placed[0].suggestion == .init(place: munich, reasons: []))
     }
 
     // MARK: Names
@@ -164,7 +169,7 @@ private func album(_ name: String, _ photos: [String], kind: Album.Kind = .album
         let photos = (0..<20_000).map { photo("\($0)", Double($0) * 1.7, name: "Trip \($0 % 300) 001.jpg") } + (0..<20_000).map { phone("p\($0)", Double($0) * 3.1) }
         let start = ContinuousClock.now
         let found = MissingPlaces(photos, albums: [])
-        #expect(found.certain.count + found.groups.reduce(0) { $0 + $1.count } == 20_000)
+        #expect(found.groups.reduce(0) { $0 + $1.count } == 20_000)
         #expect(ContinuousClock.now - start < .seconds(10))
     }
 }

@@ -25,7 +25,7 @@ struct MissingPlacesView: View {
         let part = part(found)
         let groups = groups(part, found)
         ScrollViewReader { scroll in
-            ScrollView {
+            SteadyScrollView {
                 LazyVStack(spacing: 0) {
                     summary(found, part).padding(.bottom, 16)
                     if isWide {

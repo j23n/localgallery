@@ -137,6 +137,7 @@ struct CameraClock: View {
         .font(.callout.weight(.semibold))
         .foregroundStyle(Design.ink2)
         .lineLimit(1)
+        .minimumScaleFactor(0.6)
     }
 
     // MARK: The same moment

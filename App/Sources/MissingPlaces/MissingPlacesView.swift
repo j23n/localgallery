@@ -133,7 +133,8 @@ struct MissingPlacesView: View {
                             Text(count.formatted()).font(.callout).foregroundStyle(Design.ink2)
                         }
                         .lineLimit(1)
-                        .minimumScaleFactor(0.5)
+                        // Larger, the names wouldn't fit next to each other.
+                        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .background {
                             if item == part {
@@ -157,12 +158,12 @@ struct MissingPlacesView: View {
 
     private func confirmAll(_ count: Int, certain: Int) -> some View {
         // Next to each other, or below where large text has no room for that.
+        let isBelow = textSize >= .xxxLarge
         let layout =
-            textSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout())
+            isBelow ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout())
         return layout {
             if certain > 0 { Text("\(certain.formatted()) nearly certain").font(.callout).foregroundStyle(Design.ink2) }
-            if !textSize.isAccessibilitySize { Spacer() }
+            if !isBelow { Spacer() }
             Button("Confirm All…") { confirmsAll = true }
                 .buttonStyle(SecondButtonStyle())
                 .confirmationDialog("Confirm All", isPresented: $confirmsAll) {

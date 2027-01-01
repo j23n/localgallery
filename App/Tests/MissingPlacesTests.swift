@@ -58,10 +58,49 @@ import Testing
         #expect(!missing.found.unknown.isEmpty)
     }
 
+    /// The camera was two hours behind, in another time zone than the phone.
+    @Test func aCorrectedClockAlsoCorrectsTheTimes() async throws {
+        let library = sample()
+        let missing = library.missing
+        let following = Task { await library.follow() }
+        defer { following.cancel() }
+        try await wait { missing.isLoaded }
+        let group = try #require(missing.found.groups.first { $0.photos.contains("photo:dscf-3") })
+        let clocks = ["FUJIFILM X-T3": 7200.0]
+        let old = library.index.photos["photo:dscf-3"]?.taken
+        let details = MissingGroupDetails(
+            group, in: missing.found, photos: library.index.photos, clocks: clocks)
+        missing.confirm(
+            details.places, times: details.times(library.index.photos, clocks: clocks), in: library)
+        let phone = try #require(library.index.photos["photo:phone-2"])
+        try await wait { library.index.photos["photo:dscf-3"]?.taken == phone.taken }
+        #expect(library.index.photos["photo:dscf-3"]?.place == phone.place)
+        missing.undo(in: library)
+        try await wait { library.index.photos["photo:dscf-3"]?.taken == old }
+        #expect(library.index.photos["photo:dscf-3"]?.place == nil)
+    }
+
+    @Test func picksARange() {
+        var picks = PhotoPicks()
+        let all = ["a", "b", "c", "d", "e"]
+        picks.toggle("d")
+        picks.extend(to: "b", in: all)
+        #expect(picks.ids == ["b", "c", "d"])
+        picks.toggle("c")
+        #expect(picks.ids == ["b", "d"] && !picks.contains(all: ["b", "c"]))
+        picks.toggle(all: ["b", "c"])
+        #expect(picks.ids == ["b", "c", "d"])
+        picks.toggle(all: ["b", "c"])
+        #expect(picks.ids == ["d"])
+        picks.clear()
+        #expect(picks.isEmpty)
+    }
+
     @Test func words() {
         let library = LibraryModel(
             SampleLibrary(filled: true, render: Renderer.jpeg), addressBook: SampleAddressBook())
         #expect(library.words(for: .names("Kopenhagen")) == "Files called “Kopenhagen”")
         #expect(library.words(for: .photos(["photo:gone"])) == "1 photo from around then")
+        #expect([0, 7200, -4500, 97_200].map(CameraClock.words) == ["0 h", "+2 h", "−1 h 15 min", "+1 d 3 h"])
     }
 }

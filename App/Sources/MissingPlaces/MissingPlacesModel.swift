@@ -112,3 +112,38 @@ final class MissingPlacesModel {
         stride(from: 0, to: ids.count, by: part).map { Set(ids[$0..<min($0 + part, ids.count)]) }
     }
 }
+
+/// Photos that the person picks from a longer list.
+struct PhotoPicks: Equatable {
+    private(set) var ids: Set<EntityID> = []
+    /// Where a range starts.
+    private var last: EntityID?
+
+    var isEmpty: Bool { ids.isEmpty }
+    func contains(_ id: EntityID) -> Bool { ids.contains(id) }
+    func contains(all photos: [EntityID]) -> Bool { !photos.isEmpty && ids.isSuperset(of: photos) }
+
+    mutating func toggle(_ id: EntityID) {
+        if ids.remove(id) == nil { ids.insert(id) }
+        last = id
+    }
+
+    /// Picks all of them, or none when they all were.
+    mutating func toggle(all photos: [EntityID]) {
+        if contains(all: photos) { ids.subtract(photos) } else { ids.formUnion(photos) }
+        last = nil
+    }
+
+    /// Picks everything from the last one to this one.
+    mutating func extend(to id: EntityID, in photos: [EntityID]) {
+        guard let last, let start = photos.firstIndex(of: last), let end = photos.firstIndex(of: id) else {
+            ids.insert(id)
+            self.last = id
+            return
+        }
+        ids.formUnion(photos[min(start, end)...max(start, end)])
+        self.last = id
+    }
+
+    mutating func clear() { self = PhotoPicks() }
+}

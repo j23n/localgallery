@@ -284,7 +284,8 @@ The app draws the small map itself, from outlines of all countries made from [Na
 - **A town in a name counts** when there are other photos from there. A town without any has to be the whole name, apart from numbers, and not a very small one.
 - **The photos are in groups.** A group ends when a day passes without a photo, or when the next day was somewhere else. *Confirm* gives each photo of a group the place next to it. On the Mac, the arrow keys go through the list and Return confirms.
 - **Confirm All** takes all suggestions, or only the nearly certain ones. *Undo* takes back what you confirmed last.
-- **A group's page** has its days. Pick some of them to give them another place. Esc goes back on the Mac.
+- **A group's page** has its days, and a day opens into parts, by time and place. The marks pick a day, a part or single photos for another place, or to confirm only those. On the Mac, a click with Shift picks all up to there. On an iPhone or iPad, *Pick Up to Here* is in a photo's menu. Esc clears them, and then goes back.
+- **The timeline** there shows when the photos were taken, below the photos that say where you were. When the camera's clock was off, pick a photo of each that show the same moment, or move the clock in steps of 15 minutes. The places follow. *Confirm* can correct the photos' times too.
 
 A photo's details, its menu in a grid, and *Select* on the Mac and iPad change the place too. The app works all of it out on the device. `Kit/Sources/GalleryPlaces/MissingPlaces.swift` and `NameHints.swift` have the limits and what they were measured with. `-library sample-missing -open missing` shows it with sample photos.
 

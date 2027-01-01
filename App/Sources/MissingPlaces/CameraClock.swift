@@ -326,10 +326,13 @@ private struct TimelineChart: View {
                 Design.grouped
                 bands
                 ForEach(line.located) { photo in
+                    let isPicked = picked.contains(photo.id)
+                    let size: CGFloat = isPicked ? 18 : 12
                     Circle().fill(Design.accentText)
-                        .overlay { if picked.contains(photo.id) { Circle().strokeBorder(Design.accent, lineWidth: 3) } }
-                        .frame(width: 12, height: 12)
-                        .offset(x: x(photo.time) - 6, y: Self.dots - 6)
+                        .overlay { if isPicked { Circle().strokeBorder(.white, lineWidth: 2) } }
+                        .frame(width: size, height: size)
+                        .offset(x: x(photo.time) - size / 2, y: Self.dots - size / 2)
+                        .zIndex(isPicked ? 1 : 0)
                 }
                 ForEach(width > 0 ? line.spread(Int(width / 8)) : []) { shot in
                     if let photo = library.index.photos[shot.id] {
@@ -371,8 +374,10 @@ private struct TimelineChart: View {
             Self.colors[(order.firstIndex(of: name) ?? 0) % Self.colors.count]
                 .overlay(alignment: .topLeading) {
                     if room > 60 {
-                        Text(name).font(.callout.weight(.semibold)).lineLimit(1).padding(.horizontal, 10)
-                            .padding(.top, 8)
+                        Text(name).font(.callout.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.75).padding(
+                            .horizontal, 10
+                        )
+                        .padding(.top, 8)
                     }
                 }
                 .frame(width: max(0, room - 1), height: Self.height)

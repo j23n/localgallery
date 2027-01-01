@@ -270,7 +270,9 @@ struct MissingGroupView: View {
                 .accessibilityElement(children: .combine)
             }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: isWide ? 104 : 78), spacing: 4)], spacing: 4) {
-                ForEach(part.photos.compactMap { library.index.photos[$0] }) { photo in cell(photo, day) }
+                ForEach(part.shots) { shot in
+                    if let photo = library.index.photos[shot.id] { cell(photo, at: shot.time) }
+                }
             }
         }
         .padding(.top, 4)
@@ -289,15 +291,15 @@ struct MissingGroupView: View {
 
     /// The mark picks a photo, and the photo opens. Once there's a picked one, the
     /// whole photo picks.
-    private func cell(_ photo: Photo, _ day: MissingGroupDetails.Day) -> some View {
+    private func cell(_ photo: Photo, at time: Double?) -> some View {
         let isPicked = picks.contains(photo.id)
         return Button {
-            if picks.isEmpty, !Self.holdsShift { show(photo, day) } else { pick(photo.id) }
+            if picks.isEmpty, !Self.holdsShift { show(photo) } else { pick(photo.id) }
         } label: {
             ThumbView(photo: photo, radius: 4)
                 .overlay { if isPicked { RoundedRectangle(cornerRadius: 4).strokeBorder(Design.accent, lineWidth: 4) } }
         }
-        .accessibilityLabel(photo.taken.map(Words.time) ?? photo.name)
+        .accessibilityLabel(time.map(Words.clock) ?? photo.name)
         .accessibilityAddTraits(isPicked ? .isSelected : [])
         .overlay(alignment: .bottomTrailing) {
             Button {
@@ -307,7 +309,8 @@ struct MissingGroupView: View {
                     .symbolRenderingMode(.palette)
                     .foregroundStyle(isPicked ? Design.ink : .white, isPicked ? Design.accent : .white)
                     .font(.title3)
-                    .shadow(radius: 2)
+                    // White alone is hard to see on a light photo.
+                    .background(.black.opacity(0.3), in: .circle)
                     .padding(6)
                     .frame(width: 44, height: 44, alignment: .bottomTrailing)
                     .contentShape(.rect)
@@ -315,7 +318,7 @@ struct MissingGroupView: View {
             .accessibilityLabel("Pick")
         }
         .contextMenu {
-            Button("Open", systemImage: "photo") { show(photo, day) }
+            Button("Open", systemImage: "photo") { show(photo) }
             if !picks.isEmpty {
                 Button("Pick Up to Here", systemImage: "checkmark.circle") { extend(to: photo.id) }
             }
@@ -335,7 +338,7 @@ struct MissingGroupView: View {
     }
 
     /// Next to a photo are all from that day, also those with a place.
-    private func show(_ photo: Photo, _ day: MissingGroupDetails.Day) {
+    private func show(_ photo: Photo) {
         let day = photo.taken.map { PhotoDay($0.date, in: $0.timeZone) }
         path.open(.photo(photo.id, day.map { .search(PhotoSearch(dates: PhotoDates($0, $0))) } ?? .all))
     }

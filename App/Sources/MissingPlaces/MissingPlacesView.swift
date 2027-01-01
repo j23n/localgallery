@@ -12,6 +12,7 @@ struct MissingPlacesView: View {
     }
 
     @Environment(LibraryModel.self) private var library
+    @Environment(\.dynamicTypeSize) private var textSize
     @State private var chosen: Part?
     /// The row that the keys are for.
     @State private var current: MissingPlaces.Group.ID?
@@ -131,6 +132,8 @@ struct MissingPlacesView: View {
                             Text(item.rawValue).fontWeight(.semibold)
                             Text(count.formatted()).font(.callout).foregroundStyle(Design.ink2)
                         }
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .background {
                             if item == part {
@@ -153,9 +156,13 @@ struct MissingPlacesView: View {
     }
 
     private func confirmAll(_ count: Int, certain: Int) -> some View {
-        HStack {
+        // Next to each other, or below where large text has no room for that.
+        let layout =
+            textSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout())
+        return layout {
             if certain > 0 { Text("\(certain.formatted()) nearly certain").font(.callout).foregroundStyle(Design.ink2) }
-            Spacer()
+            if !textSize.isAccessibilitySize { Spacer() }
             Button("Confirm All…") { confirmsAll = true }
                 .buttonStyle(SecondButtonStyle())
                 .confirmationDialog("Confirm All", isPresented: $confirmsAll) {

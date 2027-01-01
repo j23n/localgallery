@@ -54,7 +54,7 @@ final class MissingPlacesModel {
 
     /// How many photos go into the library at once. After each part, other
     /// changes can come in.
-    private static let part = 200
+    nonisolated private static let part = 200
 
     /// Gives photos their places, and the times that their camera should have shown.
     /// - Parameter times: for some of the photos, or none.
@@ -108,7 +108,7 @@ final class MissingPlacesModel {
 
     func forgetLast() { (last, placed) = (nil, nil) }
 
-    private static func parts(_ ids: [EntityID]) -> [Set<EntityID>] {
+    nonisolated private static func parts(_ ids: [EntityID]) -> [Set<EntityID>] {
         stride(from: 0, to: ids.count, by: part).map { Set(ids[$0..<min($0 + part, ids.count)]) }
     }
 }

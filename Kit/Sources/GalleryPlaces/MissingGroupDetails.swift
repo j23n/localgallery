@@ -56,7 +56,7 @@ public struct MissingGroupDetails: Equatable, Sendable {
 
     /// - Parameter clocks: how many seconds to add to the times of a camera, by
     ///   its name, or by an empty text for photos that don't name theirs.
-    public init(_ group: MissingPlaces.Group, in found: MissingPlaces, photos: [EntityID: Photo], clocks: [String: Double] = [:]) {
+    public init(_ group: MissingPlaces.Group, in found: MissingPlaces, photos: PhotosByID, clocks: [String: Double] = [:]) {
         located = found.located
         let own = found.places(of: group), isMoved = clocks.values.contains { $0 != 0 }
         // An album's name holds for any clock, and other photos don't.
@@ -206,7 +206,7 @@ public struct MissingGroupDetails: Equatable, Sendable {
 
     /// When the photos were taken by the corrected clock. They get the time zone
     /// of the photos next to them.
-    public func times(_ photos: [EntityID: Photo], clocks: [String: Double]) -> [EntityID: CaptureDate] {
+    public func times(_ photos: PhotosByID, clocks: [String: Double]) -> [EntityID: CaptureDate] {
         days.reduce(into: [:]) { all, day in
             for shot in day.shots {
                 guard let time = shot.time, let photo = photos[shot.id], let old = photo.taken, clocks[photo.camera ?? ""] ?? 0 != 0 else { continue }

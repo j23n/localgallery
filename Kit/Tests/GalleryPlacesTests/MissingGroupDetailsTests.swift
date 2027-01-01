@@ -6,8 +6,8 @@ import Testing
 @Suite struct MissingGroupDetailsTests {
     private let garmisch = Place(latitude: 47.4917, longitude: 11.0955)
 
-    private func details(_ photos: [Photo], clocks: [String: Double] = [:]) throws -> (details: MissingGroupDetails, photos: [EntityID: Photo]) {
-        let found = MissingPlaces(photos, albums: []), all = Dictionary(uniqueKeysWithValues: photos.map { ($0.id, $0) })
+    private func details(_ photos: [Photo], clocks: [String: Double] = [:]) throws -> (details: MissingGroupDetails, photos: PhotosByID) {
+        let found = MissingPlaces(photos, albums: []), all = PhotosByID(photos)
         return (MissingGroupDetails(try #require(found.groups.first ?? found.placed.first), in: found, photos: all, clocks: clocks), all)
     }
 

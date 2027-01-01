@@ -399,7 +399,7 @@ struct MissingGroupView: View {
     }
 }
 
-extension Button {
+@MainActor extension Button {
     /// In the Mac's toolbar, buttons look like the system's. Elsewhere they're in a
     /// bar at the bottom.
     @ViewBuilder fileprivate func secondInBar() -> some View {

@@ -14,6 +14,7 @@ struct MissingGroupView: View {
     @Environment(LibraryModel.self) private var library
     @Environment(ScreenPath.self) private var path
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var textSize
     let id: MissingPlaces.Group.ID
     /// Its photos when it opened. The group has another ID once some have a place.
     @State private var photos: Set<EntityID> = []
@@ -181,34 +182,49 @@ struct MissingGroupView: View {
             }
         }
         .accessibilityHidden(true)
+        let count = Text(Words.photos(photos.count)).font(.callout).monospacedDigit().foregroundStyle(Design.ink2)
+            .lineLimit(1).fixedSize()
+        let label = HStack(spacing: 14) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title(day)).font(.headline)
+                if let places = places(day) {
+                    Text(places).font(.callout).foregroundStyle(Design.ink2).lineLimit(isWide ? 2 : nil)
+                }
+                if textSize.isAccessibilitySize { count }
+            }
+            .multilineTextAlignment(.leading)
+            .frame(width: isWide && !isOpen ? 190 : nil, alignment: .leading)
+            if isWide, !isOpen { strip } else { Spacer(minLength: 0) }
+            if !textSize.isAccessibilitySize {
+                ZStack(alignment: .trailing) {
+                    // As wide for "7 photos" as for "10 photos", so that the strips end below each other.
+                    if isWide {
+                        Text(Words.photos(99)).font(.callout).monospacedDigit().lineLimit(1).fixedSize().hidden()
+                    }
+                    count
+                }
+            }
+            if !isAlone {
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold))
+                    .foregroundStyle(Design.ink3).rotationEffect(.degrees(isOpen ? 90 : 0))
+                    .accessibilityHidden(true)
+            }
+        }
+        .contentShape(.rect)
         return VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 12) {
                 PickMark(isPicked: picks.contains(all: photos), name: title(day)) { picks.toggle(all: photos) }
-                Button {
-                    withAnimation(.snappy) { if open.remove(day.id) == nil { open.insert(day.id) } }
-                } label: {
-                    HStack(spacing: 14) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(title(day)).font(.headline)
-                            if let places = places(day) {
-                                Text(places).font(.callout).foregroundStyle(Design.ink2).lineLimit(2)
-                            }
-                        }
-                        .multilineTextAlignment(.leading)
-                        .frame(width: isWide && !isOpen ? 190 : nil, alignment: .leading)
-                        if isWide, !isOpen { strip } else { Spacer(minLength: 0) }
-                        Text(Words.photos(photos.count)).font(.callout).foregroundStyle(Design.ink2).lineLimit(1)
-                            .fixedSize()
-                        if !isAlone {
-                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold))
-                                .foregroundStyle(Design.ink3).rotationEffect(.degrees(isOpen ? 90 : 0))
-                                .accessibilityHidden(true)
-                        }
+                // A day on its own is always open. A disabled button would be gray.
+                if isAlone {
+                    label.accessibilityElement(children: .combine)
+                } else {
+                    Button {
+                        withAnimation(.snappy) { if open.remove(day.id) == nil { open.insert(day.id) } }
+                    } label: {
+                        label
                     }
-                    .contentShape(.rect)
+                    .accessibilityValue(isOpen ? "Open" : "Closed")
                 }
-                .disabled(isAlone)
-                .accessibilityValue(isAlone ? "" : isOpen ? "Open" : "Closed")
             }
             if isOpen {
                 ForEach(day.parts) { part in self.part(part, of: day) }
@@ -343,9 +359,14 @@ struct MissingGroupView: View {
         }
         .secondInBar()
         if !isPlaced, hasPlaces {
-            Button("Confirm\(count)") { confirm(photos) }
-                .mainInBar()
-                .keyboardShortcut(.defaultAction)
+            Button {
+                confirm(photos)
+            } label: {
+                // The toolbar would make it white, which is hard to read on the accent.
+                Text("Confirm\(count)").foregroundStyle(Design.ink)
+            }
+            .mainInBar()
+            .keyboardShortcut(.defaultAction)
         }
     }
 
@@ -362,9 +383,25 @@ struct MissingGroupView: View {
             }
             HStack(spacing: 8) { buttons(group, isPlaced: isPlaced) }
         }
+        // Larger, the words wouldn't fit next to each other.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .frame(maxWidth: 520)
         .padding(.horizontal, 16)
+        .padding(.top, 24)
         .padding(.bottom, 12)
+        .frame(maxWidth: .infinity)
+        // The photos fade out behind the buttons.
+        .background {
+            VStack(spacing: 0) {
+                LinearGradient(
+                    colors: [Design.background.opacity(0), Design.background], startPoint: .top, endPoint: .bottom
+                )
+                .frame(height: 32)
+                Design.background
+            }
+            .ignoresSafeArea(edges: .bottom)
+            .allowsHitTesting(false)
+        }
     }
 
     /// The picked photos, or all when there are none.
@@ -412,7 +449,7 @@ struct MissingGroupView: View {
 
     @ViewBuilder fileprivate func mainInBar() -> some View {
         #if os(macOS)
-            buttonStyle(.glassProminent).tint(Design.accent).foregroundStyle(Design.ink)
+            buttonStyle(.glassProminent).tint(Design.accent)
         #else
             buttonStyle(MainButtonStyle(isWide: true))
         #endif

@@ -19,6 +19,8 @@ struct CameraClock: View {
     @State private var chosenCamera: String?
     @State private var pickedLocated: EntityID?
     @State private var pickedShot: EntityID?
+    /// All as wide, so that the cameras' names start below each other.
+    @ScaledMetric(relativeTo: .callout) private var symbolWidth: CGFloat = 20
 
     var body: some View {
         let lines = lines
@@ -49,6 +51,8 @@ struct CameraClock: View {
                     }
                 } content: {
                     TimelineChart(line: line, picked: [pickedShot, pickedLocated].compactMap(\.self))
+                        // Larger, the names would cover the dots.
+                        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 }
                 if !isPlaced {
                     if !isWide { stepper(camera) }
@@ -124,10 +128,15 @@ struct CameraClock: View {
     }
 
     private func label(_ name: String, isCamera: Bool = false) -> some View {
-        Label(name, systemImage: isCamera ? "camera" : name.contains("iPhone") ? "iphone" : "mappin.and.ellipse")
-            .font(.callout.weight(.semibold))
-            .foregroundStyle(Design.ink2)
-            .lineLimit(1)
+        Label {
+            Text(name)
+        } icon: {
+            Image(systemName: isCamera ? "camera" : name.contains("iPhone") ? "iphone" : "mappin.and.ellipse")
+                .frame(width: symbolWidth)
+        }
+        .font(.callout.weight(.semibold))
+        .foregroundStyle(Design.ink2)
+        .lineLimit(1)
     }
 
     // MARK: The same moment
@@ -239,6 +248,8 @@ struct CameraClock: View {
                         }
                     }
                 Text(Words.clock(time)).font(.caption2).foregroundStyle(Design.ink2).lineLimit(1).fixedSize()
+                    // Larger, it would run into the next one.
+                    .dynamicTypeSize(...DynamicTypeSize.xLarge)
                     .frame(width: size)
             }
         }

@@ -20,14 +20,9 @@ struct PhotoGrid<Header: View>: View {
     @AppStorage("gridCell") private var cell: Double = PhotoCell.standard
     @State private var cellAtStart: Double?
     @State private var menu = PhotoMenu()
-    #if os(macOS)
-        /// Together with the scroll bar.
-        @State private var width: CGFloat?
-        @State private var bar = NSScroller.preferredScrollerStyle
-    #endif
 
     var body: some View {
-        ScrollView {
+        SteadyScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
                 header
                 ForEach(blocks) { block in
@@ -51,18 +46,7 @@ struct PhotoGrid<Header: View>: View {
                 }
             }
             .padding(.bottom, 24)
-            #if os(macOS)
-                .frame(width: widthBesideBar)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            #endif
         }
-        #if os(macOS)
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-            // Also shortly after the start, when the system has found the mouse.
-            .onReceive(
-                NotificationCenter.default.publisher(for: NSScroller.preferredScrollerStyleDidChangeNotification)
-            ) { _ in bar = NSScroller.preferredScrollerStyle }
-        #endif
         // Another order starts at the top.
         .id(library.order(of: source))
         .background(Design.background)
@@ -77,16 +61,6 @@ struct PhotoGrid<Header: View>: View {
                 .onEnded { _ in cellAtStart = nil }
         )
     }
-
-    #if os(macOS)
-        /// With a mouse, the scroll bar takes room. It narrows the cells, and if the
-        /// lower grid then fits, the bar goes, the cells grow, and it comes back,
-        /// until the app crashes. So its room always stays free.
-        private var widthBesideBar: CGFloat? {
-            guard let width, bar == .legacy else { return nil }
-            return max(0, width - NSScroller.scrollerWidth(for: .regular, scrollerStyle: bar))
-        }
-    #endif
 
     @ViewBuilder private func item(_ photo: Photo) -> some View {
         if selection != nil {

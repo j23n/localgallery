@@ -235,8 +235,32 @@ struct SampleContent: Sendable {
         }
         _ = add("garden", ["tulips", "plant", "oranges", "wheat"], 41, camera: "NIKON D70", from: day(2004, 6, 5, 11), every: 3.1, name: number(217, "DSC_0"))
         _ = add("winter", ["snow", "stars"], 7, camera: "NIKON D70", from: day(2004, 12, 26, 11), every: 0.6, name: number(633, "DSC_0"))
+        addCameraBesidePhone()
         state.albums.append(Album(id: "album:hamburg", name: "Hamburg 2007", order: "d", photos: hamburg))
         state.photos.sort { ($0.sortDate, $0.id) > ($1.sortDate, $1.id) }
+    }
+
+    /// Adds a day with a phone and a camera. The camera's clock is two hours behind.
+    private mutating func addCameraBesidePhone() {
+        func add(_ kind: String, _ camera: String, _ shots: [(picture: String, hour: Int, minute: Int)], offset: Int, at place: (Int) -> Place?) {
+            for (number, shot) in shots.enumerated() {
+                let date = Self.day(2019, 10, 10, shot.hour, offset: offset).addingTimeInterval(Double(shot.minute) * 60)
+                let photo = Photo(
+                    id: "photo:\(kind)-\(number)", name: "\(kind.uppercased())\(4101 + number).JPG", width: 560, height: 560, camera: camera, originalBytes: 2_400_000, added: date,
+                    taken: CaptureDate(date: date, offset: offset), place: place(shot.hour))
+                let shift = Double(number * 7 % 11) / 100
+                pictures[photo.id] = .shot(shot.picture, EditSteps(crop: .init(x: shift, y: 0.1 - shift, width: 0.86, height: 0.86)))
+                state.photos.append(photo)
+            }
+        }
+        let grainau = Place(latitude: 47.4755, longitude: 11.0235), garmisch = Place(latitude: 47.4917, longitude: 11.0955)
+        add("phone", "iPhone XS", [("mist", 9, 10), ("lake", 9, 24), ("lakepink", 10, 48), ("meadow", 11, 5), ("wheat", 12, 38), ("facades", 15, 6), ("autumn", 16, 18)], offset: 7200) {
+            $0 < 14 ? grainau : garmisch
+        }
+        add("dscf", "FUJIFILM X-T3", [
+            ("mist", 7, 12), ("mist", 7, 16), ("lake", 7, 21), ("lakepink", 8, 48), ("lake", 8, 53), ("lakepink", 8, 57), ("lake", 9, 2), ("meadow", 10, 35), ("wheat", 10, 41),
+            ("facades", 13, 4), ("facades", 13, 9), ("coffee", 13, 16), ("autumn", 14, 22), ("autumn", 14, 30), ("facades", 14, 41), ("coffee", 14, 52),
+        ], offset: 0) { _ in nil }
     }
 
     private mutating func addAlbums() {

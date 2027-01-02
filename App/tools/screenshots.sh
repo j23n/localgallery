@@ -66,6 +66,7 @@ screens=(
     "collections-similar|-library sample-similar -show collections"
     "missing|-library sample-missing -open missing"
     "missing-group|-library sample-missing -open missing:photo:hamburg-0"
+    "missing-clock|-library sample-missing -open missing:photo:dscf-0"
     "missing-place|-library sample-missing -open missing:photo:hamburg-0 -add place"
     "collections-missing|-library sample-missing -show collections"
     "working|-library sample-looking -show photos"

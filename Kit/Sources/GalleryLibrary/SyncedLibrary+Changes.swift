@@ -47,11 +47,10 @@ extension SyncedLibrary {
             try await run([library] + photos)
             startLooking()
         case .setTaken(let id, let date): try await edit([id]) { try $0.set("taken", date?.text) }
+        case .setTimes(let dates): try await run(dates.flatMap { id, date in try steps([id]) { try $0.put("taken", date.text) } })
         case .setPlace(let ids, let place): try await edit(ids) { try StoredPlace.set(place, in: $0) }
-        case .addFoundPlaces(let places):
-            // Like a tag that the app finds, it isn't a change by the person.
-            let known = try places.filter { catalog.has($0.key) }.map { id, place -> Step in try (documentID(id), { try StoredPlace.find(place, in: $0) }) }
-            try await run(known)
+        case .setPlaces(let places): try await run(places.flatMap { id, place in try steps([id]) { try StoredPlace.set(place, in: $0) } })
+        case .forgetPlaces(let ids): try await edit(ids) { try StoredPlace.take(nil, in: $0) }
         case .setCaption(let id, let caption): try await edit([id]) { try $0.set("caption", caption.isEmpty ? nil : caption) }
 
         case .saveEdit(let id, let steps, let base): try await save(steps, base: base, of: id)

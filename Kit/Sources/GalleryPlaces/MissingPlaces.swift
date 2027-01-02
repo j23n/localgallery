@@ -4,10 +4,11 @@ import GalleryModel
 /// The photos of a library that don't say where they were taken, and what the
 /// others tell about it.
 ///
-/// A camera without GPS is often next to a phone that has it. When a photo with
-/// a place was taken at nearly the same time, the place is ``certain``. For the
-/// rest, a suggestion goes to the person: photos that were taken without a longer
-/// pause are one ``Group``, and most of those are in one area.
+/// Photos that were taken without a longer pause are one ``Group``, and most of
+/// those are in one area. A camera without GPS is often next to a phone that has
+/// it, so each photo gets the place of one that was taken around the same time,
+/// as a suggestion. When that was nearly the same time, the photo is in
+/// ``certain``. Nothing has a place before the person confirms it.
 public struct MissingPlaces: Equatable, Sendable {
     /// Photos that were taken around the same time, probably in one area.
     public struct Group: Identifiable, Hashable, Sendable {
@@ -34,9 +35,18 @@ public struct MissingPlaces: Equatable, Sendable {
     }
 
     public struct Suggestion: Hashable, Sendable {
+        /// Where most of the photos were.
         public var place: Place
+        /// One place for each other town where a good part of them were.
+        public var others: [Place] = []
         /// The strongest first. Empty when the person said so.
         public var reasons: [Reason]
+
+        public init(place: Place, others: [Place] = [], reasons: [Reason] = []) {
+            self.place = place
+            self.others = others
+            self.reasons = reasons
+        }
     }
 
     public enum Reason: Hashable, Sendable {
@@ -48,14 +58,18 @@ public struct MissingPlaces: Equatable, Sendable {
         case names(String)
     }
 
-    /// Places that the app can fill in without asking.
-    public private(set) var certain: [EntityID: Place] = [:]
-    /// The others in groups, those with the most photos first. No photo in
-    /// ``certain`` is here.
+    /// The groups with the most photos come first.
     public private(set) var groups: [Group] = []
-    /// The photos that got a place from the app or the person, in groups with that
-    /// place as the suggestion.
+    /// The photos in ``groups`` whose place is nearly certain.
+    public private(set) var certain: Set<EntityID> = []
+    /// The photos that the person gave a place, in groups with that place as the
+    /// suggestion.
     public private(set) var placed: [Group] = []
+    /// What the photos in the groups get from others. Those of ``placed`` have
+    /// their own place here.
+    private var near: [EntityID: Near] = [:]
+    /// The photos whose place is from their file.
+    private(set) var located = Located([])
 
     public init() {}
 
@@ -66,33 +80,29 @@ public struct MissingPlaces: Equatable, Sendable {
 
     /// - Parameter towns: finds the towns with some names.
     init(_ photos: [Photo], albums: [Album], towns: (Set<String>) -> [String: [FoundTown]]) {
-        let neighbors = Neighbors(photos)
+        located = Located(photos)
         var open: [Shot] = [], undated: [Photo] = [], filled: [Shot] = []
         for photo in photos where photo.trashed == nil {
             if photo.place != nil {
                 guard photo.placeOrigin != .file, photo.isBrowsable, let time = photo.clock else { continue }
-                filled.append(Shot(photo: photo, time: time, near: photo.place.map { Near(place: $0, photo: photo.id, isCertain: true) }))
+                filled.append(Shot(photo: photo, time: time, near: photo.place.map { Near(place: $0, photo: photo.id, gap: 0, isCertain: true) }))
                 continue
             }
-            guard photo.isFromCamera else { continue }
+            guard photo.isFromCamera, photo.isBrowsable else { continue }
             guard let time = photo.clock else {
-                if photo.isBrowsable { undated.append(photo) }
+                undated.append(photo)
                 continue
             }
-            let shot = Shot(photo: photo, time: time, near: neighbors.near(time))
-            if let near = shot.near, near.isCertain, photo.camera != nil, photo.placeOrigin != .removed { certain[photo.id] = near.place } else if photo.isBrowsable {
-                open.append(shot)
-            }
+            open.append(Shot(photo: photo, time: time, near: photo.placeOrigin == .removed ? nil : located.near(time)))
         }
+        for shot in open + filled { near[shot.photo.id] = shot.near }
+        // Without a camera, it can be from someone else.
+        certain = Set(open.lazy.filter { $0.near?.isCertain == true && $0.photo.camera != nil }.map(\.photo.id))
 
         let shelf = Shelf(albums)
         placed = Self.outings(filled).map { shots in
             var group = Self.group(shots, shelf)
-            let isFound = shots.allSatisfy { $0.photo.placeOrigin == .nearby }
-            group.suggestion = Self.nearby(shots).map { spot in
-                let sources = isFound ? shots.compactMap { neighbors.near($0.time)?.photo } : []
-                return Suggestion(place: spot.place, reasons: sources.isEmpty ? [] : [.photos(Set(sources).sorted())])
-            }
+            group.suggestion = Self.nearby(shots).map { Suggestion(place: $0.place, others: Self.others(shots, than: $0.place), reasons: []) }
             return group
         }
         placed.sort(by: Self.isBefore)
@@ -107,7 +117,7 @@ public struct MissingPlaces: Equatable, Sendable {
         let byID = Dictionary((open.map(\.photo) + undated).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let hints = found.map { group in (albums: shelf.albums(of: group.photos), names: Self.sharedName(group.photos.compactMap { byID[$0]?.name })) }
         let texts = Set(hints.flatMap { hint in hint.albums.map(\.name) + [hint.names].compactMap(\.self) })
-        let named = NameHints(texts, known: Visited(photos.lazy.filter { $0.placeOrigin != .nearby }.compactMap(\.place)), towns: towns)
+        let named = NameHints(texts, known: Visited(photos.lazy.compactMap(\.place)), towns: towns)
         for index in found.indices {
             var ideas: [(place: Place, reason: Reason)] = []
             if index < outings.count, let near = Self.nearby(outings[index]) { ideas.append((near.place, .photos(near.photos))) }
@@ -115,22 +125,32 @@ public struct MissingPlaces: Equatable, Sendable {
             if let name = hints[index].names, let town = named[name] { ideas.append((town.place, .names(name))) }
             guard let best = ideas.first else { continue }
             let same = ideas.filter { $0.place.kilometers(to: best.place) < Self.area }
-            found[index].suggestion = Suggestion(place: best.place, reasons: same.map(\.reason))
+            let others = index < outings.count ? Self.others(outings[index], than: best.place) : []
+            found[index].suggestion = Suggestion(place: best.place, others: others, reasons: same.map(\.reason))
         }
         found += Self.outings(open.filter { isRemoved($0.photo) }).map { Self.group($0, shelf) } + groups(undated.filter(isRemoved))
         self.groups = found.sorted(by: Self.isBefore)
+    }
+
+    /// What each photo of a group gets when the person confirms its suggestion:
+    /// its own place where there's one, and otherwise the group's.
+    public func places(of group: Group) -> [EntityID: Place] {
+        guard let suggestion = group.suggestion else { return [:] }
+        return Dictionary(group.photos.map { ($0, near[$0]?.place ?? suggestion.place) }, uniquingKeysWith: { first, _ in first })
     }
 
     // MARK: Times
 
     /// How far apart two places in one area are at most, in kilometers.
     static let area = 25.0
-    private static let hour = 3600.0
+    static let hour = 3600.0
 
-    fileprivate struct Near {
+    struct Near: Hashable, Sendable {
         var place: Place
         /// The photo that was taken there.
         var photo: EntityID
+        /// How many seconds are between the two.
+        var gap: Double
         var isCertain: Bool
     }
 
@@ -146,26 +166,43 @@ public struct MissingPlaces: Equatable, Sendable {
     /// The limits come from 41,000 photos of 188 people with a camera and a phone.
     /// A certain place was right to 25 km for 98 % of them, and a likely one for
     /// 94 %, or for about 85 % on the way from one place to another.
-    private struct Neighbors {
-        private let known: [(time: Double, place: Place, photo: EntityID)]
+    struct Located: Hashable, Sendable {
+        private let known: [LocatedPhoto]
 
         init(_ photos: [Photo]) {
             known = photos.compactMap { photo in
                 guard photo.placeOrigin == .file, let place = photo.place, let time = photo.clock else { return nil }
-                return (time, place, photo.id)
-            }.sorted { $0.time < $1.time }
+                return LocatedPhoto(id: photo.id, time: time, place: place)
+            }.sorted { ($0.time, $0.id) < ($1.time, $1.id) }
         }
 
-        func near(_ time: Double) -> Near? {
+        /// The place in the list of the first from this time on.
+        private func first(from time: Double) -> Int {
             var low = 0, high = known.count
             while low < high {
                 let middle = (low + high) / 2
                 if known[middle].time < time { low = middle + 1 } else { high = middle }
             }
+            return low
+        }
+
+        func between(_ start: Double, _ end: Double) -> ArraySlice<LocatedPhoto> {
+            let from = first(from: start)
+            return known[from..<max(from, first(from: end))]
+        }
+
+        /// The last before this time and the first after it.
+        func around(_ time: Double) -> [LocatedPhoto] {
+            let next = first(from: time)
+            return [next - 1, next].filter(known.indices.contains).map { known[$0] }
+        }
+
+        func near(_ time: Double) -> Near? {
+            let low = first(from: time)
             let before = low > 0 ? known[low - 1] : nil, after = low < known.count ? known[low] : nil
             guard let nearest = [before, after].compactMap(\.self).min(by: { abs($0.time - time) < abs($1.time - time) }) else { return nil }
             let gap = abs(nearest.time - time)
-            func near(_ isCertain: Bool) -> Near { Near(place: nearest.place, photo: nearest.photo, isCertain: isCertain) }
+            func near(_ isCertain: Bool) -> Near { Near(place: nearest.place, photo: nearest.id, gap: gap, isCertain: isCertain) }
             guard let before, let after else { return gap < hour ? near(true) : gap < 6 * hour ? near(false) : nil }
             let span = after.time - before.time, distance = before.place.kilometers(to: after.place)
             if gap < hour, distance <= area { return near(true) }
@@ -236,6 +273,22 @@ public struct MissingPlaces: Equatable, Sendable {
         return best.map { ($0.place, $0.photos.sorted()) }
     }
 
+    /// A place for each town where at least a tenth of these photos were, without
+    /// the town of another place.
+    private static func others(_ shots: [Shot], than place: Place) -> [Place] {
+        let names = PlaceNames.shared
+        var spots: [Place: Int] = [:], towns: [TownName: (place: Place, count: Int)] = [:]
+        for near in shots.compactMap(\.near) { spots[near.place, default: 0] += 1 }
+        let sorted = spots.sorted { ($1.value, $0.key.latitude, $0.key.longitude) < ($0.value, $1.key.latitude, $1.key.longitude) }
+        for (spot, count) in sorted {
+            guard let town = names.town(at: spot) else { continue }
+            towns[town, default: (spot, 0)].count += count
+        }
+        towns[names.town(at: place) ?? TownName(town: "", country: nil, countryCode: "")] = nil
+        return towns.values.filter { $0.count * 10 >= shots.count }
+            .sorted { ($1.count, $0.place.latitude, $0.place.longitude) < ($0.count, $1.place.latitude, $1.place.longitude) }.map(\.place)
+    }
+
     private static func group(_ shots: [Shot], _ shelf: Shelf) -> Group {
         var days: [Day] = [], last: Int?
         for shot in shots {
@@ -303,7 +356,7 @@ extension MissingPlaces.Shot {
 extension Photo {
     /// What the camera's clock showed, as if it were in UTC. Two devices agree on
     /// that more often than on the time zone.
-    fileprivate var clock: Double? { taken.map { $0.date.timeIntervalSince1970 + Double($0.offset) } }
+    var clock: Double? { taken.map { $0.date.timeIntervalSince1970 + Double($0.offset) } }
 
     /// Whether it can be from a camera. Screenshots and pictures from the web are nowhere.
     fileprivate var isFromCamera: Bool {

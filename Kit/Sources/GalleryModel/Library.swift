@@ -118,12 +118,16 @@ public enum LibraryChange: Hashable, Sendable {
     /// finds tags.
     case resetTags(LookReset)
     case setTaken(EntityID, CaptureDate?)
-    /// Says where photos were taken. Nil takes their places away, also those that
-    /// the app found.
+    /// The same for many photos, such as those of a camera whose clock was off.
+    case setTimes([EntityID: CaptureDate])
+    /// Says where photos were taken. Nil takes their places away, and the app
+    /// suggests none for them again.
     case setPlace([EntityID], Place?)
-    /// Gives photos the places that the app found for them (`MissingPlaces` in
-    /// GalleryPlaces). One that has a place, or lost it to the person, keeps that.
-    case addFoundPlaces([EntityID: Place])
+    /// Gives each photo a place of its own, such as those that the app suggested
+    /// (`MissingPlaces` in GalleryPlaces).
+    case setPlaces([EntityID: Place])
+    /// Undoes that for photos that had no place. The app can suggest one again.
+    case forgetPlaces([EntityID])
     case setCaption(EntityID, String)
 
     /// Saves a version and shows it. `base` is the finished picture it starts from, or nil.

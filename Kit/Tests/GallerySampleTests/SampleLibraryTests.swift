@@ -224,15 +224,20 @@ private func state(of library: SampleLibrary) async throws -> LibraryState {
     var updates = library.updates().makeAsyncIterator()
     let state = try #require(await updates.next())
     let found = MissingPlaces(state.photos, albums: state.albums)
-    #expect(found.certain.keys.filter { $0.hasPrefix("photo:lakeside") }.count == 12)
-    #expect(found.suggested.prefix(3).map(\.count) == [86, 34, 9])
+    #expect(found.certain.filter { $0.hasPrefix("photo:lakeside") }.count == 12)
+    #expect(found.suggested.prefix(5).map(\.count) == [86, 34, 16, 13, 9])
     #expect(found.unknown.contains { $0.count == 41 })
-    try await library.perform(.addFoundPlaces(found.certain))
-    let placed = try #require(await updates.next())
-    #expect(MissingPlaces(placed.photos, albums: placed.albums).placed.reduce(0) { $0 + $1.count } == found.certain.count)
+    let places = found.suggested.reduce(into: [:]) { $0.merge(found.places(of: $1)) { first, _ in first } }
+    try await library.perform(.setPlaces(places))
+    let placed = try #require(await updates.next()), sorted = MissingPlaces(placed.photos, albums: placed.albums)
+    #expect(sorted.placed.reduce(0) { $0 + $1.count } == places.count && sorted.suggested.isEmpty)
+    // Taken back, everything is suggested again.
+    try await library.perform(.forgetPlaces(Array(places.keys)))
+    let back = try #require(await updates.next())
+    #expect(MissingPlaces(back.photos, albums: back.albums) == found)
     // One that the person takes away stays unknown.
     try await library.perform(.setPlace(["photo:lakeside-0"], nil))
     let taken = try #require(await updates.next())
     let after = MissingPlaces(taken.photos, albums: taken.albums)
-    #expect(after.certain.isEmpty && after.unknown.contains { $0.photos == ["photo:lakeside-0"] })
+    #expect(!after.certain.contains("photo:lakeside-0") && after.unknown.contains { $0.photos == ["photo:lakeside-0"] })
 }
